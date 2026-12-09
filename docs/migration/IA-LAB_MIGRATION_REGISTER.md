@@ -88,6 +88,7 @@ Los botones de los ocho módulos actualizan `activeModule` y el tooltip. En el c
 | Resultados ARE-EVAL-03 | EXISTENTE | Mantener evidencia original; verificar integridad y metadatos antes de consolidar |
 | Runtime y scripts GPU | EXISTENTE | Auditar secretos, rutas absolutas, supuestos de hardware y reproducibilidad |
 | Cockpit React | TRANSFERIDO / NO INTEGRADO | Resolver imports, rutas, package manifest, servicios y pruebas |
+| Training & Fine-Tuning UI | MIGRADO COMO PÁGINA Y TEST | `client/src/pages/TrainingFineTuningPage.tsx` y `.test.tsx`; adaptación de `sicl-web@a7707cd`; falta package manifest, ruta, integración de servicios y ejecutar tests en IA-LAB |
 | Copiloto IA-LAB | NO LOCALIZADO EN ÁRBOL CONSULTADO | Recuperar fuente exacta y dependencias desde la rama/commit correcto |
 | Calibración UI/estado | NO LOCALIZADO EN ÁRBOL CONSULTADO | Recuperar hook, primitivas, tipos, tests y contratos |
 | Backend/API propios de IA-LAB | NO VERIFICADO | Inventariar fuentes; definir contratos y persistencia autónomos |
@@ -97,7 +98,19 @@ Los botones de los ocho módulos actualizan `activeModule` y el tooltip. En el c
 | Benchmark & Evidence | BASE EXISTENTE / INTEGRACIÓN NO VERIFICADA | Auditar reportes, métricas, certificación y UI |
 | IA-ARE Integration | INTERFAZ CONCEPTUAL | Definir contrato de publicación/consumo; no introducir dependencia inversa |
 
-## 6. Bloqueos que impiden declarar migración completa
+## 6. Primer lote de migración aplicado
+
+Se incorporó a la rama destino la página autónoma de configuración de fine-tuning y su suite de pruebas:
+
+- Fuente: `sicl-web@a7707cd502e1c99d4f24e3938d7708cbda8fec7d`.
+- Página fuente: `client/src/pages/ArkiAiLabPage.tsx` (blob `76c71a8198fbbe49d2f3f552e956491a13ff29ae`).
+- Test fuente: `client/src/pages/ArkiAiLabPage.test.tsx` (blob `5355d0e1d51ef128012683a4ad4f16b4333b2fe1`).
+- Destino: `client/src/pages/TrainingFineTuningPage.tsx` y `client/src/pages/TrainingFineTuningPage.test.tsx`.
+- Se adaptó la identidad textual ARKI a IA-LAB y se conservó la advertencia de que el componente es una preconfiguración local: no ejecuta entrenamiento ni envía jobs.
+
+**Estado del lote:** archivos transferidos y adaptados; integración de aplicación y ejecución de pruebas todavía no verificadas. El repositorio destino no tiene aún un `package.json` ni configuración de cliente en el árbol consultado. No declarar el test como PASS hasta instalar/configurar el frontend y ejecutarlo dentro de IA-LAB.
+
+## 7. Bloqueos que impiden declarar migración completa
 
 1. No se dispone del árbol ni del working tree local de `/home/arki/ARE-AI-MODEL-LAB-C5.1-GIT`.
 2. No se dispone del árbol local de `/home/arki/AI-LAB`.
@@ -105,7 +118,7 @@ Los botones de los ocho módulos actualizan `activeModule` y el tooltip. En el c
 4. No se ha comprobado un backend IA-LAB independiente ni su contrato con el frontend.
 5. No se ha ejecutado instalación, build, typecheck, pruebas ni E2E dentro de este repositorio destino.
 
-## 7. Siguiente secuencia de trabajo
+## 8. Siguiente secuencia de trabajo
 
 1. Obtener inventarios locales reproducibles de las dos rutas no accesibles.
 2. Comparar cada archivo con los activos existentes en IA-LAB por hash y contenido.
@@ -115,7 +128,7 @@ Los botones de los ocho módulos actualizan `activeModule` y el tooltip. En el c
 6. Migrar por lotes pequeños con manifiesto de procedencia y regresión por lote.
 7. Ejecutar regresión integral y validar despliegue antes de declarar cada módulo operativo.
 
-## 8. Criterio de cierre
+## 9. Criterio de cierre
 
 La migración total solo se declara cuando todos los componentes identificados tienen una disposición explícita, todos los componentes IA-LAB aceptados están incorporados y conectados, no quedan dependencias accidentales hacia ARKI/SICL, y las pruebas y evidencias del producto integrado son satisfactorias.
 

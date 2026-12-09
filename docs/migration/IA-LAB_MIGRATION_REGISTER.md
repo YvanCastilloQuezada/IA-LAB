@@ -139,8 +139,128 @@ Se incorporó a la rama destino la página autónoma de configuración de fine-t
 6. Migrar por lotes pequeños con manifiesto de procedencia y regresión por lote.
 7. Ejecutar regresión integral y validar despliegue antes de declarar cada módulo operativo.
 
-## 10. Criterio de cierre
+
+
+## 11. Rutas completas recuperadas del historial aportado por el usuario
+
+Estas rutas aparecen literalmente en el archivo de continuidad entregado para esta auditoría. Se registran como rutas de trabajo declaradas, no como prueba de que hoy existan o estén sincronizadas en el servidor.
+
+| Rol | Ruta | Activos señalados | Tratamiento |
+|---|---|---|---|
+| Clon temporal/destino de trabajo | `/home/arki/IA-LAB-WORK` | clon de GitHub IA-LAB; staging, commits y pruebas locales | Ruta histórica de trabajo; confirmar estado actual antes de reutilizar |
+| Fuente principal de harness C5.1 | `/home/arki/ARE-AI-MODEL-LAB-C5.1-GIT` | `engine/are_eval02_runner.py`, `engine/are_research_harness.py`, `engine/are_batch_budget.py`, `engine/are_experiment_store.py` | Fuente principal a comparar contra evaluación ya alojada |
+| Baterías C5.1 | `/home/arki/ARE-AI-MODEL-LAB-C5.1-GIT/battery/` | `ARE-EVALUACION-02-115-PREGUNTAS.json`, `ARE-EVALUACION-02-PROTOCOLO.md` | Ya existe una batería y protocolo con esos nombres en IA-LAB; comparar SHA-256, no copiar a ciegas |
+| Tests C5.1 | `/home/arki/ARE-AI-MODEL-LAB-C5.1-GIT/tests/` | `test_are_harness_v2.py`, `test_are_harness_budget_contract.py`, `test_are_eval02_runner.py` | Los tres nombres ya existen en IA-LAB; verificar hash y regresión |
+| Resultados C5.1 | `/home/arki/ARE-AI-MODEL-LAB-C5.1-GIT/results/ARE-EVAL-03/` | checkpoints, manifiestos, reportes y sesiones de evaluación | En GitHub hay manifiestos/checkpoints/reportes seleccionados; no hay evidencia de que estén todos los datos crudos |
+| Configuración C5.1 | `/home/arki/ARE-AI-MODEL-LAB-C5.1-GIT/config/are-eval02-c51.env` | configuración de evaluación | En IA-LAB existe `runtime/are-eval02-c51.env`; comparar, pero no versionar rutas locales ni identificadores de hardware sin necesidad |
+| Modelos GGUF | `/home/arki/ARE-AI-MODEL-LAB-C5.1-GIT/models/` | seis modelos y archivos draft/MTP referenciados por inventario | No copiar pesos a Git; mantener fuera del repositorio y validar SHA-256 en la máquina |
+| Memoria ARE de origen | `/home/arki/ARE-RECOVERY-WORKSPACE/GitHubRestore/are/reconciliation/memory.py` | implementación RAG endurecida propuesta como origen | La memoria alojada en IA-LAB importa dependencias de ARE; requiere desacoplamiento real |
+| Snapshot ARE consultado por configuración | `/home/arki/ARE-AI-MODEL-LAB/datasets/ARE-RECOVERY-ENGINE-HEAD-d6051219996915ec49d426615058708777d7b2ce` | snapshot read-only indicado por `ARE_SOURCE` | Mantener como referencia externa de experimento, no como dependencia de ejecución de IA-LAB |
+| Runtime llama.cpp | `/home/arki/ARE-AI-MODEL-LAB/runtime/llama.cpp-b12971/llama-b12971/llama-server` | binario llama-server usado por scripts | Dependencia externa explícita; IA-LAB debe detectar/versionar el runtime y permitir configuración, no asumir esta ruta fija |
+
+### Conclusión sobre las rutas
+
+El material sí identifica los orígenes principales para evaluación, baterías, tests, resultados, configuración, modelos, memoria y runtime. No es necesario volver a pedir esas rutas. Lo que falta no es que el usuario las repita: es verificar el contenido local actual y comparar hashes contra los archivos ya alojados. La única verificación que no puede obtenerse de GitHub es el estado real del disco del servidor.
+
+## 12. Auditoría del estado real de `main` en GitHub
+
+Se consultó directamente el árbol recursivo actual de `main` en el repositorio canónico:
+
+- Commit: `7456787a07c90c15fae87639ff6e28a6e27100ed`.
+- 75 entradas, 49 archivos rastreados.
+- El repositorio **no es solo README y .gitkeep**: ya contiene harness, runner, budget, experiment store, batería de 115 preguntas, protocolo, memoria RAG, inventario de seis modelos, scripts de benchmark/orquestación, dos lanzadores llama.cpp, tres archivos de tests y resultados ARE-EVAL-03 seleccionados.
+- La afirmación antigua de que todo el código funcional debía copiarse desde cero es obsoleta y queda descartada.
+
+### Componentes ya presentes
+
+| Área | Evidencia en `main` | Evaluación |
+|---|---|---|
+| Evaluation Engine | cuatro módulos Python en `evaluation/` | Existe; falta regresión reproducible en el repositorio destino |
+| Dataset | batería 115 preguntas y protocolo | Existe; falta verificar SHA-256 contra fuente local |
+| Tests | tres suites de runner/harness/budget | Existen; no se ha demostrado que los 61 tests mencionados correspondan al estado actual |
+| Memory | `evaluation/memory/rag_memory.py` y README | Existe código, pero no es autónomo ni queda acreditada su robustez anunciada |
+| Model inventory | seis modelos con hashes y rutas absolutas | Existe; las rutas apuntan al laboratorio externo |
+| Runtime | dos scripts y configuración C5.1 | Existe, pero depende de rutas absolutas fuera de IA-LAB |
+| Benchmark | `scripts/benchmark.py` | Existe; medición preliminar, no benchmark formal completo |
+| Orchestration | `scripts/run_full_evaluation.sh` | Existe; ejecuta el harness desde el repositorio externo C5.1 |
+| Results | checkpoints, manifiestos y cuatro reportes de preguntas distribuidos en tres batches | Evidencia parcial; no representa cobertura completa de 115 preguntas |
+| Frontend/backend | no hay `package.json`, `client/` funcional ni `server/` en `main` | No implementado en la rama principal |
+
+## 13. Hallazgos técnicos que afectan la funcionalidad
+
+### 13.1 Orquestador no autónomo
+
+`scripts/run_full_evaluation.sh` define:
+
+- `LAB=/home/arki/IA-LAB-WORK`
+- `MODEL_DIR=/home/arki/ARE-AI-MODEL-LAB-C5.1-GIT`
+
+Luego ejecuta `engine/are_research_harness.py` desde `MODEL_DIR`, no desde IA-LAB. También escribe el checkpoint de evaluación en el repositorio externo y solo usa IA-LAB para benchmark y certificación. Por tanto, el orquestador no demuestra que IA-LAB pueda ejecutar su evaluación de forma independiente.
+
+Además, los errores de benchmark, arranque de servidores, harness y certificación se convierten en advertencias mediante `|| echo WARN`; el script puede terminar con mensaje `ORQUESTACION COMPLETADA` aunque fallen pasos críticos. Esto viola el criterio de no declarar PASS sin evidencia.
+
+### 13.2 Runtime acoplado a rutas externas
+
+Los dos scripts de arranque dependen de:
+
+- modelos bajo `/home/arki/ARE-AI-MODEL-LAB-C5.1-GIT/models/`;
+- binario bajo `/home/arki/ARE-AI-MODEL-LAB/runtime/llama.cpp-b12971/llama-b12971/llama-server`.
+
+No existe configuración portable por variables de entorno ni resolución relativa al laboratorio. La aplicación IA-LAB no controla aún el ciclo de vida de su runtime.
+
+### 13.3 Configuración versionada con datos de máquina
+
+`runtime/are-eval02-c51.env` contiene rutas absolutas, UUID de GPU y políticas de la máquina. No contiene una credencial visible en el contenido inspeccionado, pero sí configuración específica del host. Debe separarse en plantilla versionada y configuración local ignorada por Git.
+
+### 13.4 Memoria RAG no desacoplada ni acreditada
+
+`evaluation/memory/rag_memory.py`:
+- importa `are.intelligence.code.python`, dependencia del paquete ARE externo;
+- ejecuta `sys.exit(1)` al importar el módulo si falta VecRecall, lo cual puede terminar procesos consumidores;
+- el ejemplo documentado pasa `authorized_roots` como strings, pero la implementación invoca `root.resolve()`, que requiere objetos Path;
+- el método de deriva obtiene el score de la búsqueda RAG y lo usa como similitud con el ancla; no compara la consulta contra un embedding del objetivo anclado. El umbral 0.45 no prueba deriva respecto del objetivo;
+- la inicialización de memoria SQLite se realiza en varios métodos y no se observa una transacción común para todas las operaciones.
+
+La memoria existe como código importado, pero las afirmaciones de cinco capas de endurecimiento y detección de deriva correcta no están demostradas. Se debe portar/desacoplar el analizador ARE, corregir tipos y algoritmo, y crear pruebas propias antes de llamarla Memory Lab funcional.
+
+### 13.5 Certificador emite estado positivo sin verificar la cadena
+
+`evaluation/certification.py`:
+- no calcula el SHA-256 del archivo GGUF real; toma el hash declarado en `inventory/models.json`;
+- si la batería o los resultados no existen, asigna `None` y aun así emite `CERTIFIED_FOR_EVALUATION`;
+- no valida que los resultados correspondan al modelo, batería, protocolo o ejecución declarados;
+- el campo `certificate_sha256` es un hash autocontenido, no una firma digital ni una certificación criptográfica de identidad.
+
+Por tanto, el estado positivo actual puede emitirse sin prueba de que el modelo ni la evaluación estén presentes. No debe utilizarse para certificar hasta cerrar esos defectos.
+
+### 13.6 Benchmark preliminar
+
+`scripts/benchmark.py` mide una llamada por endpoint y consulta VRAM global con `nvidia-smi`. No controla warm-up, repeticiones, concurrencia, temperatura, estado inicial, dispersión ni identidad del artefacto servido. El campo de tokens depende de que el endpoint devuelva `usage.completion_tokens`. Es un smoke benchmark, no una comparación experimental certificable.
+
+## 14. Estado consolidado corregido
+
+| Área | Estado verificable |
+|---|---|
+| Código base de evaluación en GitHub | PRESENTE |
+| Batería/protocolo de 115 preguntas | PRESENTE; hash contra fuente local pendiente |
+| Tests de evaluación | PRESENTES; ejecución en IA-LAB no verificada |
+| Resultados ARE-EVAL-03 | PARCIALES; no prueban ejecución completa de 115 preguntas |
+| Inventario de seis modelos | PRESENTE; hashes no revalidados en host |
+| Lanzadores llama.cpp | PRESENTES; acoplados a rutas externas |
+| Orquestación | PRESENTE; no autónoma y puede ocultar fallos |
+| Memoria RAG | PRESENTE; dependencia ARE y defectos técnicos pendientes |
+| Certificación | PRESENTE; lógica de aceptación defectuosa |
+| Benchmark | PRESENTE; nivel smoke, no benchmark reproducible formal |
+| Frontend de aplicación | NO ESTÁ EN `main`; solo transferencias parciales en PR |
+| Backend/API de IA-LAB | NO VERIFICADO / NO PRESENTE EN ÁRBOL |
+| Training/Fine-Tuning ejecutable | NO DEMOSTRADO; la UI migrada es solo configuración |
+| Independencia operativa de IA-LAB | NO CUMPLIDA |
+
+**Conclusión de auditoría:** IA-LAB no parte de cero: ya tiene un núcleo de evaluación y activos experimentales. Pero no está terminado ni es autónomo. Los defectos principales son de integración, acoplamiento por rutas externas, memoria no independiente, certificador que puede emitir falsos positivos, benchmark preliminar y ausencia de aplicación frontend/backend en `main`.
+
+
+## 15. Criterio de cierre
 
 La migración total solo se declara cuando todos los componentes identificados tienen una disposición explícita, todos los componentes IA-LAB aceptados están incorporados y conectados, no quedan dependencias accidentales hacia ARKI/SICL, y las pruebas y evidencias del producto integrado son satisfactorias.
 
-**Estado actual: inventario parcial de fuentes GitHub; migración integral NO DEMOSTRADA.**
+**Estado actual: núcleo experimental existente; autonomía e integración de producto NO DEMOSTRADAS.**

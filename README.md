@@ -26,6 +26,10 @@ IA-LAB is an independent repository. It does not replace or become the parent of
 5. Result capture, analysis and reporting.
 6. Adapters for local inference runtimes.
 
+## Roadmap
+
+The consolidated execution plan for IA-LAB and its bidirectional integration with IA-ARE is maintained in [ROADMAP_IA-LAB_IA-ARE.md](docs/ROADMAP_IA-LAB_IA-ARE.md). It defines phases F0–F10, evidence gates, memory architecture, ARE-EVAL consolidation, calibration, training, Copilot and release governance. Roadmap status is not implementation status.
+
 ## Repository map
 
 See [AI-LAB_CHARTER.md](docs/AI-LAB_CHARTER.md) for governance and [docs/REPOSITORY_STRUCTURE.md](docs/REPOSITORY_STRUCTURE.md) for the directory contract.

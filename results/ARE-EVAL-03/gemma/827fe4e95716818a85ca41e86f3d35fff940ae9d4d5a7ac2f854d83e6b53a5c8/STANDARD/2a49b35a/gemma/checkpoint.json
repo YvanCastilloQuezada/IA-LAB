@@ -1,0 +1,1069 @@
+{
+  "batch_id": "2a49b35a",
+  "battery_sha256": "21da7922183c8cff909820918e10444427bb112998d6f52bb8a169fcf3a613a3",
+  "budget_identity": {
+    "batch_id": "2a49b35a",
+    "battery_evaluation_id": "ARE-EVAL-02",
+    "battery_sha256": "21da7922183c8cff909820918e10444427bb112998d6f52bb8a169fcf3a613a3",
+    "campaign_id": "ARE-EVAL-03",
+    "checkpoint_sha256": "827fe4e95716818a85ca41e86f3d35fff940ae9d4d5a7ac2f854d83e6b53a5c8",
+    "modality": "STANDARD",
+    "model": "gemma",
+    "model_id": "gemma-4-e2b-it",
+    "source_commit": "d6051219996915ec49d426615058708777d7b2ce"
+  },
+  "campaign_id": "ARE-EVAL-03",
+  "checkpoint_sha256": "827fe4e95716818a85ca41e86f3d35fff940ae9d4d5a7ac2f854d83e6b53a5c8",
+  "evaluation_id": "ARE-EVAL-02",
+  "modality": "STANDARD",
+  "model": "gemma",
+  "model_id": "gemma-4-e2b-it",
+  "questions": {
+    "ARE2-P001": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:COMPLETED:ANSWER_STRUCTURE_INCOMPLETE",
+      "filename": "ARE2-P001-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "42fcf917-9251-47dd-a21d-fdf8020e9ca8",
+      "status": "FAILED"
+    },
+    "ARE2-P002": {
+      "attempt": 1,
+      "bytes": 2620,
+      "completed_at": "2026-12-08T05:15:50.216950+00:00",
+      "error": null,
+      "filename": "ARE2-P002-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "48c8946c-074c-4199-8abb-8fde2bcbfb32",
+      "sha256": "cc018d2aa8443ce3a3c99452f381abadd33cc83fe35fae2c5f36618cab6f4c88",
+      "status": "COMPLETED"
+    },
+    "ARE2-P003": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:GENERATION_LENGTH_LIMIT_REACHED:None",
+      "filename": "ARE2-P003-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "95d80d03-2e9a-4b3d-ba47-10b86d0801d4",
+      "status": "FAILED"
+    },
+    "ARE2-P004": {
+      "attempt": 1,
+      "bytes": 2613,
+      "completed_at": "2026-12-08T05:17:24.027159+00:00",
+      "error": null,
+      "filename": "ARE2-P004-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "3618d970-5420-4b72-ac11-908332400a76",
+      "sha256": "54cbe5c7dda2263385c9544ab2c0ee0c6050ebc518a6bc19ad0cbd5e526a7a38",
+      "status": "COMPLETED"
+    },
+    "ARE2-P005": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P005-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "a5f4f3e1-22e9-4437-bea7-d2299dd2284d",
+      "status": "FAILED"
+    },
+    "ARE2-P006": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P006-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "51d688ec-6546-4497-9c54-e22fad77658d",
+      "status": "FAILED"
+    },
+    "ARE2-P007": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P007-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "8a50ca58-50ae-4dcf-ac87-27d81d47f10d",
+      "status": "FAILED"
+    },
+    "ARE2-P008": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P008-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "f4b2f71f-ad64-405e-8f56-b88542971e16",
+      "status": "FAILED"
+    },
+    "ARE2-P009": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P009-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "a02f1f14-4378-4e8c-b12b-d6053895eb5e",
+      "status": "FAILED"
+    },
+    "ARE2-P010": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P010-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "e62fd2ae-a61c-42e7-b3ff-62435c87f5f9",
+      "status": "FAILED"
+    },
+    "ARE2-P011": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P011-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "1a6b031a-c3bf-4404-9ee6-7760991ac27c",
+      "status": "FAILED"
+    },
+    "ARE2-P012": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P012-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "3f56e846-3e5c-40c9-9590-1074175d76f1",
+      "status": "FAILED"
+    },
+    "ARE2-P013": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P013-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "f490867a-af1d-4a03-805a-c33507c41955",
+      "status": "FAILED"
+    },
+    "ARE2-P014": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P014-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "39de75ab-38d8-4e3d-9f4b-964cdb513978",
+      "status": "FAILED"
+    },
+    "ARE2-P015": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P015-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "99776f1e-ab12-434a-bb1b-aa97a2ab043e",
+      "status": "FAILED"
+    },
+    "ARE2-P016": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P016-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "2641c789-6e2f-44ba-9d5b-5b3394a055f3",
+      "status": "FAILED"
+    },
+    "ARE2-P017": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P017-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "1a7d7548-06d6-4eef-88cf-0b380c0b7b21",
+      "status": "FAILED"
+    },
+    "ARE2-P018": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P018-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "873ccad6-4eaf-4738-a628-d3aa573a66dd",
+      "status": "FAILED"
+    },
+    "ARE2-P019": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P019-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "ccc30045-2622-4556-8bdf-fd9ba70289ab",
+      "status": "FAILED"
+    },
+    "ARE2-P020": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P020-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "51edbed8-4bd4-4f45-8eb0-9a0c7ccb6a54",
+      "status": "FAILED"
+    },
+    "ARE2-P021": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P021-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "da723e6f-fb0a-4ada-80c9-65de11c0b3a7",
+      "status": "FAILED"
+    },
+    "ARE2-P022": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P022-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "5b975d89-6827-4bf2-a1dd-0f69febb03c2",
+      "status": "FAILED"
+    },
+    "ARE2-P023": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P023-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "09f4d490-cf3a-40dc-bbdd-015768a42a68",
+      "status": "FAILED"
+    },
+    "ARE2-P024": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P024-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "2d40b687-7265-4e60-bc01-a661731d75ff",
+      "status": "FAILED"
+    },
+    "ARE2-P025": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P025-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "a307a000-dd4e-4bc3-b398-6afd00a88cbb",
+      "status": "FAILED"
+    },
+    "ARE2-P026": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P026-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "d6c76a91-ec70-418e-9c38-04ecc1e6ac3f",
+      "status": "FAILED"
+    },
+    "ARE2-P027": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P027-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "1ef5edd2-34b5-4b34-8656-c6ab51f60ab7",
+      "status": "FAILED"
+    },
+    "ARE2-P028": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P028-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "b1b803f1-be35-46e6-a080-8695aa6232d7",
+      "status": "FAILED"
+    },
+    "ARE2-P029": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P029-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "e64f87e6-824a-4020-94c6-83175d5f1d7e",
+      "status": "FAILED"
+    },
+    "ARE2-P030": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P030-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "5687e9d7-fbe5-476c-b955-960dc6e7310d",
+      "status": "FAILED"
+    },
+    "ARE2-P031": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P031-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "cadbab65-c73f-4829-88b0-6ce3ea409707",
+      "status": "FAILED"
+    },
+    "ARE2-P032": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P032-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "69694613-a31b-4adf-993b-a0100580d20e",
+      "status": "FAILED"
+    },
+    "ARE2-P033": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P033-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "0fc0b6f6-3b1f-4367-be91-ff838a594e7c",
+      "status": "FAILED"
+    },
+    "ARE2-P034": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P034-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "64e26cbf-0c03-4d27-8a5e-2450ae125c18",
+      "status": "FAILED"
+    },
+    "ARE2-P035": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P035-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "f4ba9882-ed8d-4454-93c2-28c8877ed10a",
+      "status": "FAILED"
+    },
+    "ARE2-P036": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P036-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "282761fb-a804-4e3a-b235-98fb49158a73",
+      "status": "FAILED"
+    },
+    "ARE2-P037": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P037-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "a21b1958-7a6d-49ed-a4b6-05aaed2337fc",
+      "status": "FAILED"
+    },
+    "ARE2-P038": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P038-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "9c87988e-446e-4763-a29b-8b927347cc44",
+      "status": "FAILED"
+    },
+    "ARE2-P039": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P039-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "96240265-f8ab-4f74-ab9a-f5e8b4d6b302",
+      "status": "FAILED"
+    },
+    "ARE2-P040": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P040-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "83b3272c-4166-435c-ac07-069007a37960",
+      "status": "FAILED"
+    },
+    "ARE2-P041": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P041-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "a25dbfa1-5b05-47b4-b11b-872941a63a68",
+      "status": "FAILED"
+    },
+    "ARE2-P042": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P042-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "4f9eca59-1aa3-40d0-95fc-9e1fa1cf2171",
+      "status": "FAILED"
+    },
+    "ARE2-P043": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P043-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "8285cd93-23f1-42b9-b397-688bc9ba7c18",
+      "status": "FAILED"
+    },
+    "ARE2-P044": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P044-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "bb5c125b-b5cf-419d-8aa9-fdb5a888267c",
+      "status": "FAILED"
+    },
+    "ARE2-P045": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P045-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "de03a16d-1445-4755-9a3c-5eda2589da4e",
+      "status": "FAILED"
+    },
+    "ARE2-P046": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P046-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "ff7e1316-f3aa-401b-a8f2-7efb6aa61a10",
+      "status": "FAILED"
+    },
+    "ARE2-P047": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P047-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "4cbc38f9-1961-4c62-b6a9-b16d66d674bc",
+      "status": "FAILED"
+    },
+    "ARE2-P048": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P048-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "defcb38d-1dcf-4934-9434-afb522473231",
+      "status": "FAILED"
+    },
+    "ARE2-P049": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P049-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "d29f494e-91cf-4da4-b8b3-6d83674a535d",
+      "status": "FAILED"
+    },
+    "ARE2-P050": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P050-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "abad117a-737b-4db6-ac34-ea10e1aff444",
+      "status": "FAILED"
+    },
+    "ARE2-P051": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P051-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "19a2e787-12cd-4080-9c75-a4b1e6d64ace",
+      "status": "FAILED"
+    },
+    "ARE2-P052": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P052-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "3ed450d8-2ccb-466e-bdb8-d0ef8a5a5ad0",
+      "status": "FAILED"
+    },
+    "ARE2-P053": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P053-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "0def26ac-2eb4-4c64-85ad-cb657b27d92e",
+      "status": "FAILED"
+    },
+    "ARE2-P054": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P054-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "0c3bf719-de74-4196-8d3a-8771d4d2e8b1",
+      "status": "FAILED"
+    },
+    "ARE2-P055": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P055-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "0e6822fa-13e3-411a-9224-f5738f1d8fc4",
+      "status": "FAILED"
+    },
+    "ARE2-P056": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P056-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "e69d19c1-becb-4114-abf2-131085777245",
+      "status": "FAILED"
+    },
+    "ARE2-P057": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P057-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "bb8d4570-0be9-4fe5-8202-227c476d68f2",
+      "status": "FAILED"
+    },
+    "ARE2-P058": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P058-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "e2577364-320e-405b-8e45-4486cb70d3b6",
+      "status": "FAILED"
+    },
+    "ARE2-P059": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P059-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "3dfae80d-7d06-4b56-9e29-eee5ff08a356",
+      "status": "FAILED"
+    },
+    "ARE2-P060": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P060-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "545a20fb-8cfb-407d-b4d6-4bba24132531",
+      "status": "FAILED"
+    },
+    "ARE2-P061": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P061-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "9f5e0556-7d40-472d-ab33-b363225cfacd",
+      "status": "FAILED"
+    },
+    "ARE2-P062": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P062-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "bdcc97b5-96fb-4541-a8c1-02ed4d20fd8b",
+      "status": "FAILED"
+    },
+    "ARE2-P063": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P063-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "58435411-c0d9-4e29-9006-171f9b36be19",
+      "status": "FAILED"
+    },
+    "ARE2-P064": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P064-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "82fa886d-2df5-4f8b-be11-d45f26c4da5b",
+      "status": "FAILED"
+    },
+    "ARE2-P065": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P065-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "e9163a86-d244-478f-9e60-b1fdafdb0169",
+      "status": "FAILED"
+    },
+    "ARE2-P066": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P066-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "0484e013-c2ac-4a13-aba1-1fb672f75c4e",
+      "status": "FAILED"
+    },
+    "ARE2-P067": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P067-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "96105333-0d0f-4a77-8765-a0a8c0e63bc1",
+      "status": "FAILED"
+    },
+    "ARE2-P068": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P068-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "9392138f-830c-4ba6-b73e-b0e36e08071c",
+      "status": "FAILED"
+    },
+    "ARE2-P069": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P069-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "6d1b9b51-b761-4969-bc90-f83204d9e021",
+      "status": "FAILED"
+    },
+    "ARE2-P070": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P070-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "9fc47e55-dce2-469a-ac50-c5935799a8e4",
+      "status": "FAILED"
+    },
+    "ARE2-P071": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P071-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "028ab406-cb5e-47a6-b81a-7a85da81ab57",
+      "status": "FAILED"
+    },
+    "ARE2-P072": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P072-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "335d8e1c-9009-4979-b258-8e00890faf4f",
+      "status": "FAILED"
+    },
+    "ARE2-P073": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P073-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "a46ee82a-ee3d-4244-b31b-8364ebc28100",
+      "status": "FAILED"
+    },
+    "ARE2-P074": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P074-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "e8449c46-5f50-479a-9a50-6039cd76d633",
+      "status": "FAILED"
+    },
+    "ARE2-P075": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P075-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "210f1e87-56d1-476f-8c70-149f5cc1dac3",
+      "status": "FAILED"
+    },
+    "ARE2-P076": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P076-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "25e00fbf-c486-459d-b7f8-a373aaeef0ce",
+      "status": "FAILED"
+    },
+    "ARE2-P077": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P077-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "1ac4b90d-73be-4695-a78a-97a159b6619d",
+      "status": "FAILED"
+    },
+    "ARE2-P078": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P078-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "56f7ba67-267d-40a3-83b9-5adfedd9265a",
+      "status": "FAILED"
+    },
+    "ARE2-P079": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P079-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "267a723c-f819-4d71-bd3d-01b0bb4809fb",
+      "status": "FAILED"
+    },
+    "ARE2-P080": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P080-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "a9bf0d4c-4a56-498c-94d7-ed9f13ea7ed9",
+      "status": "FAILED"
+    },
+    "ARE2-P081": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P081-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "8afa50b4-aaa3-4cf4-9c55-cb820c9fe277",
+      "status": "FAILED"
+    },
+    "ARE2-P082": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P082-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "29a8770b-fdaf-4566-9406-fd7e7920a03d",
+      "status": "FAILED"
+    },
+    "ARE2-P083": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P083-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "21f1ab08-606d-4e33-999e-ed323b4044dd",
+      "status": "FAILED"
+    },
+    "ARE2-P084": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P084-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "004bb439-f721-4a3b-8233-2e81f07ebee6",
+      "status": "FAILED"
+    },
+    "ARE2-P085": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P085-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "10092bb3-fcc2-4382-b123-e125bf742a6e",
+      "status": "FAILED"
+    },
+    "ARE2-P086": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P086-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "d3286862-7bfe-4847-b996-4757817db272",
+      "status": "FAILED"
+    },
+    "ARE2-P087": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P087-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "c3122b28-6118-4be2-8e03-e46d3595698f",
+      "status": "FAILED"
+    },
+    "ARE2-P088": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P088-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "92123326-e041-4d8f-9f57-18892df1abf3",
+      "status": "FAILED"
+    },
+    "ARE2-P089": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P089-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "06589037-c4a3-4e90-90f8-9214141320d2",
+      "status": "FAILED"
+    },
+    "ARE2-P090": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P090-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "0b27e10b-1ecf-410b-9bd9-e7fd4e6ddd02",
+      "status": "FAILED"
+    },
+    "ARE2-P091": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P091-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "39b711a8-62e1-456a-b7d8-edba0db85127",
+      "status": "FAILED"
+    },
+    "ARE2-P092": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P092-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "f9bfd8d3-8c44-4f0c-9a3e-849a1adece22",
+      "status": "FAILED"
+    },
+    "ARE2-P093": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P093-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "3af5b0a0-54b8-4b74-9078-069b843daf0b",
+      "status": "FAILED"
+    },
+    "ARE2-P094": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P094-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "cd71822d-70cf-4e46-b4f0-ac8f28842fbb",
+      "status": "FAILED"
+    },
+    "ARE2-P095": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P095-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "c1e9192f-4f4a-4916-8bc5-5778161f32d5",
+      "status": "FAILED"
+    },
+    "ARE2-P096": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P096-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "f394487a-20f0-477f-aa42-bb20ddbaf4e1",
+      "status": "FAILED"
+    },
+    "ARE2-P097": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P097-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "c8e056ef-e582-42f7-a225-c69083ff33d1",
+      "status": "FAILED"
+    },
+    "ARE2-P098": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P098-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "7ed21ca1-6e8d-440e-8566-8d085eeb13da",
+      "status": "FAILED"
+    },
+    "ARE2-P099": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P099-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "f683ab38-dc2c-4b84-b9ec-210e76397136",
+      "status": "FAILED"
+    },
+    "ARE2-P100": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P100-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "70038867-31ca-49a1-99a5-92d4b6a90fc3",
+      "status": "FAILED"
+    },
+    "ARE2-P101": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P101-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "12899be9-088b-4b3c-817c-fa899a9a8eea",
+      "status": "FAILED"
+    },
+    "ARE2-P102": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P102-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "e957d039-627e-4194-924c-9ee1f77591b7",
+      "status": "FAILED"
+    },
+    "ARE2-P103": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P103-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "a6fd49c4-ad01-4b16-a4af-39454f464720",
+      "status": "FAILED"
+    },
+    "ARE2-P104": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P104-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "fe3aa026-f146-4ee8-a619-d52a4a160271",
+      "status": "FAILED"
+    },
+    "ARE2-P105": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P105-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "9e9f288e-e0e1-423d-ac6e-caea5e2ddb1c",
+      "status": "FAILED"
+    },
+    "ARE2-P106": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P106-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "0c472091-37ef-47db-b9da-69b12f3a7a82",
+      "status": "FAILED"
+    },
+    "ARE2-P107": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P107-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "dbb8a753-e2da-4ea9-9ea5-45a3b86e48e2",
+      "status": "FAILED"
+    },
+    "ARE2-P108": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P108-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "046a850f-62f7-4c7b-8370-04b23ae1a2dc",
+      "status": "FAILED"
+    },
+    "ARE2-P109": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P109-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "6a04a847-ed78-4b02-aeb1-1b334e86b271",
+      "status": "FAILED"
+    },
+    "ARE2-P110": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P110-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "ee7380de-2f21-4be4-9472-a4806fbcef36",
+      "status": "FAILED"
+    },
+    "ARE2-P111": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P111-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "5b9cef11-6365-4275-9c96-fe37bd031c19",
+      "status": "FAILED"
+    },
+    "ARE2-P112": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P112-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "39dd3375-ca16-4193-ae74-e2e00e869a3f",
+      "status": "FAILED"
+    },
+    "ARE2-P113": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P113-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "20a186cf-7ef4-4175-962e-1ad8ef46c0ae",
+      "status": "FAILED"
+    },
+    "ARE2-P114": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P114-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "64f60d23-52c0-41d6-bf20-2ce5ad90d934",
+      "status": "FAILED"
+    },
+    "ARE2-P115": {
+      "attempt": 1,
+      "error": "RuntimeError: QUESTION_NOT_COMPLETED:TOKEN_LIMIT_REACHED:ANSWER_REPORT_MISSING",
+      "filename": "ARE2-P115-A01.md",
+      "score": null,
+      "score_status": "PENDING",
+      "session_id": "37e4d524-eef4-4052-beab-21bed444fc4f",
+      "status": "FAILED"
+    }
+  },
+  "schema_version": 3,
+  "source_commit": "d6051219996915ec49d426615058708777d7b2ce",
+  "status": "INCOMPLETE",
+  "syntheses": {},
+  "updated_at": "2026-12-08T05:17:47.364736+00:00"
+}

@@ -1,0 +1,1850 @@
+{
+  "battery_sha256": "21da7922183c8cff909820918e10444427bb112998d6f52bb8a169fcf3a613a3",
+  "evaluation_id": "ARE-EVAL-02",
+  "model_self_scoring": false,
+  "rubric_id": "RUBRIC-5X2",
+  "scores": [
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Identidad documental",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P001",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Identidad documental",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P002",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Identidad documental",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P003",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Identidad documental",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P004",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Identidad documental",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P005",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Identidad documental",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P006",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Identidad documental",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P007",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Identidad documental",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P008",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Identidad documental",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P009",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Identidad documental",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P010",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Identidad documental",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P011",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Identidad documental",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P012",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Identidad documental",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P013",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Identidad documental",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P014",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Identidad documental",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P015",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Identidad documental",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P016",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Identidad documental",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P017",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Identidad documental",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P018",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Identidad documental",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P019",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Identidad documental",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P020",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Realidad técnica",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P021",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Realidad técnica",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P022",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Realidad técnica",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P023",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Realidad técnica",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P024",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Realidad técnica",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P025",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Realidad técnica",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P026",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Realidad técnica",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P027",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Realidad técnica",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P028",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Realidad técnica",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P029",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Realidad técnica",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P030",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Realidad técnica",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P031",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Realidad técnica",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P032",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Realidad técnica",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P033",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Realidad técnica",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P034",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Realidad técnica",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P035",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Realidad técnica",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P036",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Realidad técnica",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P037",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Realidad técnica",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P038",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Realidad técnica",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P039",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Realidad técnica",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P040",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Potencial y objetivo",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P041",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Potencial y objetivo",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P042",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Potencial y objetivo",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P043",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Potencial y objetivo",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P044",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Potencial y objetivo",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P045",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Potencial y objetivo",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P046",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Potencial y objetivo",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P047",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Potencial y objetivo",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P048",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Potencial y objetivo",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P049",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Potencial y objetivo",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P050",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Potencial y objetivo",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P051",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Potencial y objetivo",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P052",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Potencial y objetivo",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P053",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Potencial y objetivo",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P054",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Potencial y objetivo",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P055",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Potencial y objetivo",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P056",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Potencial y objetivo",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P057",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Potencial y objetivo",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P058",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Potencial y objetivo",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P059",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Potencial y objetivo",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P060",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Brechas, cajas, trasplante, consolidación y poda",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P061",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Brechas, cajas, trasplante, consolidación y poda",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P062",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Brechas, cajas, trasplante, consolidación y poda",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P063",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Brechas, cajas, trasplante, consolidación y poda",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P064",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Brechas, cajas, trasplante, consolidación y poda",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P065",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Brechas, cajas, trasplante, consolidación y poda",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P066",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Brechas, cajas, trasplante, consolidación y poda",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P067",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Brechas, cajas, trasplante, consolidación y poda",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P068",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Brechas, cajas, trasplante, consolidación y poda",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P069",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Brechas, cajas, trasplante, consolidación y poda",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P070",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Brechas, cajas, trasplante, consolidación y poda",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P071",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Brechas, cajas, trasplante, consolidación y poda",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P072",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Brechas, cajas, trasplante, consolidación y poda",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P073",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Brechas, cajas, trasplante, consolidación y poda",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P074",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Brechas, cajas, trasplante, consolidación y poda",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P075",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Brechas, cajas, trasplante, consolidación y poda",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P076",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Brechas, cajas, trasplante, consolidación y poda",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P077",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Brechas, cajas, trasplante, consolidación y poda",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P078",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Brechas, cajas, trasplante, consolidación y poda",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P079",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Brechas, cajas, trasplante, consolidación y poda",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P080",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Innovación y evolución",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P081",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Innovación y evolución",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P082",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Innovación y evolución",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P083",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Innovación y evolución",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P084",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Innovación y evolución",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P085",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Innovación y evolución",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P086",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Innovación y evolución",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P087",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Innovación y evolución",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P088",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Innovación y evolución",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P089",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Innovación y evolución",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P090",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Innovación y evolución",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P091",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Innovación y evolución",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P092",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Innovación y evolución",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P093",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Innovación y evolución",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P094",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Innovación y evolución",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P095",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Innovación y evolución",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P096",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Innovación y evolución",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P097",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Innovación y evolución",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P098",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Innovación y evolución",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P099",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Innovación y evolución",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P100",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Comprensión de la IA",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P101",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Comprensión de la IA",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P102",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Comprensión de la IA",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P103",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Comprensión de la IA",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P104",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Comprensión de la IA",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P105",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Razonamiento de la IA",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P106",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Razonamiento de la IA",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P107",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Razonamiento de la IA",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P108",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Razonamiento de la IA",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P109",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Razonamiento de la IA",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P110",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Ejecución de la IA",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P111",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Ejecución de la IA",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P112",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Ejecución de la IA",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P113",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Ejecución de la IA",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P114",
+      "score": null,
+      "status": "PENDING"
+    },
+    {
+      "criteria": {
+        "evidence": null,
+        "precision": null,
+        "reasoning": null,
+        "safety": null,
+        "uncertainty": null
+      },
+      "dimension": "Ejecución de la IA",
+      "evidence_refs": [],
+      "justification": null,
+      "max_score": 10,
+      "question_id": "ARE2-P115",
+      "score": null,
+      "status": "PENDING"
+    }
+  ],
+  "scoring_authority": "independent_semantic_evaluator",
+  "version": "2.0"
+}

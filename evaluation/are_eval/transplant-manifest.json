@@ -1,0 +1,97 @@
+{
+  "stage": "C2.4",
+  "created_utc": "2026-12-09T05:48:52.469274+00:00",
+  "source_repository": "/home/arki/ARE-AI-MODEL-LAB-C5.1-GIT",
+  "source_branch": "feat/are-eval-02-c51-multistage-harness",
+  "source_commit": "4d416aedd35ebc06062ac16ba5c1ef563564f8de",
+  "destination_repository": "/home/arki/AI-LAB",
+  "destination_branch": "integration/are-c51",
+  "destination_base_commit": "bb80a518cc2dedb533ae5e3ee33e214f5fb5e140",
+  "transplanted_files": [
+    {
+      "source": "/home/arki/ARE-AI-MODEL-LAB-C5.1-GIT/engine/are_research_harness.py",
+      "destination": "/home/arki/AI-LAB/evaluation/are_eval/engine/are_research_harness.py",
+      "sha256_source": "ba1dc0663a4a81ab783fb673dedae9b8722afc39d21511ec027b5b7d18686bc7",
+      "sha256_destination": "ba1dc0663a4a81ab783fb673dedae9b8722afc39d21511ec027b5b7d18686bc7",
+      "verified": true
+    },
+    {
+      "source": "/home/arki/ARE-AI-MODEL-LAB-C5.1-GIT/engine/are_eval02_runner.py",
+      "destination": "/home/arki/AI-LAB/evaluation/are_eval/engine/are_eval02_runner.py",
+      "sha256_source": "6e146d0cb56e8fadc286ad68ff827fb7abcf9882724923fffff1bf85f9747398",
+      "sha256_destination": "6e146d0cb56e8fadc286ad68ff827fb7abcf9882724923fffff1bf85f9747398",
+      "verified": true
+    },
+    {
+      "source": "/home/arki/ARE-AI-MODEL-LAB-C5.1-GIT/engine/are_experiment_store.py",
+      "destination": "/home/arki/AI-LAB/evaluation/are_eval/engine/are_experiment_store.py",
+      "sha256_source": "e03e9b6d8c5839e174f74451642f1a2d0517c039dff1bf11feb654e444a6309f",
+      "sha256_destination": "e03e9b6d8c5839e174f74451642f1a2d0517c039dff1bf11feb654e444a6309f",
+      "verified": true
+    },
+    {
+      "source": "/home/arki/ARE-AI-MODEL-LAB-C5.1-GIT/engine/are_batch_budget.py",
+      "destination": "/home/arki/AI-LAB/evaluation/are_eval/engine/are_batch_budget.py",
+      "sha256_source": "173f88353c2f9fa681a4f9246f74d1f60da5d1a25e01bec82c5cad09d3a88f59",
+      "sha256_destination": "173f88353c2f9fa681a4f9246f74d1f60da5d1a25e01bec82c5cad09d3a88f59",
+      "verified": true
+    },
+    {
+      "source": "/home/arki/ARE-AI-MODEL-LAB-C5.1-GIT/tests/test_are_batch_budget.py",
+      "destination": "/home/arki/AI-LAB/evaluation/are_eval/tests/test_are_batch_budget.py",
+      "sha256_source": "554aff098ad692ff55434a2e715887f913afd666c23f133940a1a58bee1f619a",
+      "sha256_destination": "554aff098ad692ff55434a2e715887f913afd666c23f133940a1a58bee1f619a",
+      "verified": true
+    },
+    {
+      "source": "/home/arki/ARE-AI-MODEL-LAB-C5.1-GIT/tests/test_are_eval02_runner.py",
+      "destination": "/home/arki/AI-LAB/evaluation/are_eval/tests/test_are_eval02_runner.py",
+      "sha256_source": "11c3298f5b8b650eae97041a8b6138cce06673951f0ddae7cd11abf58e156fa8",
+      "sha256_destination": "11c3298f5b8b650eae97041a8b6138cce06673951f0ddae7cd11abf58e156fa8",
+      "verified": true
+    },
+    {
+      "source": "/home/arki/ARE-AI-MODEL-LAB-C5.1-GIT/tests/test_are_eval03_budget_runner.py",
+      "destination": "/home/arki/AI-LAB/evaluation/are_eval/tests/test_are_eval03_budget_runner.py",
+      "sha256_source": "607aad26c9614724c6dbc1a2da97689b669aa0e33ed8bd199edaeedeac335781",
+      "sha256_destination": "607aad26c9614724c6dbc1a2da97689b669aa0e33ed8bd199edaeedeac335781",
+      "verified": true
+    },
+    {
+      "source": "/home/arki/ARE-AI-MODEL-LAB-C5.1-GIT/tests/test_are_eval03_cli_isolation.py",
+      "destination": "/home/arki/AI-LAB/evaluation/are_eval/tests/test_are_eval03_cli_isolation.py",
+      "sha256_source": "e936fd64df91ce03e6e6df2203cf4c3de261f71b0551038926c08ca2fb1a41ca",
+      "sha256_destination": "e936fd64df91ce03e6e6df2203cf4c3de261f71b0551038926c08ca2fb1a41ca",
+      "verified": true
+    },
+    {
+      "source": "/home/arki/ARE-AI-MODEL-LAB-C5.1-GIT/tests/test_are_harness_budget_contract.py",
+      "destination": "/home/arki/AI-LAB/evaluation/are_eval/tests/test_are_harness_budget_contract.py",
+      "sha256_source": "24e6fc2d964e527142d4786fc45607cff5cfe8074525f95f72048022b8718904",
+      "sha256_destination": "24e6fc2d964e527142d4786fc45607cff5cfe8074525f95f72048022b8718904",
+      "verified": true
+    },
+    {
+      "source": "/home/arki/ARE-AI-MODEL-LAB-C5.1-GIT/tests/test_are_harness_v2.py",
+      "destination": "/home/arki/AI-LAB/evaluation/are_eval/tests/test_are_harness_v2.py",
+      "sha256_source": "94836bca34a708cc3b8c90a57ca981c1abfb68eb39bb7a6fe0a1b9b0a88f1ce1",
+      "sha256_destination": "94836bca34a708cc3b8c90a57ca981c1abfb68eb39bb7a6fe0a1b9b0a88f1ce1",
+      "verified": true
+    }
+  ],
+  "added_file": {
+    "path": "/home/arki/AI-LAB/evaluation/are_eval/engine/__init__.py",
+    "sha256": "6098f415178381c7789a33b9363d997691a9185556c6b4cd9fbaafbfb03b24b8"
+  },
+  "test_command": [
+    "/usr/bin/python",
+    "-m",
+    "pytest",
+    "-q",
+    "tests"
+  ],
+  "test_returncode": 2,
+  "test_status": "FAIL",
+  "test_output": "==================================== ERRORS ====================================\n________________ ERROR collecting tests/test_are_harness_v2.py _________________\ntests/test_are_harness_v2.py:23: in <module>\n    SPEC.loader.exec_module(H)\n<frozen importlib._bootstrap_external>:759: in exec_module\n    ???\n<frozen importlib._bootstrap>:491: in _call_with_frames_removed\n    ???\nengine/are_research_harness.py:33: in <module>\n    raise RuntimeError(\"ARE_HARNESS_CONFIG_REQUIRED\")\nE   RuntimeError: ARE_HARNESS_CONFIG_REQUIRED\n=========================== short test summary info ============================\nERROR tests/test_are_harness_v2.py - RuntimeError: ARE_HARNESS_CONFIG_REQUIRED\n!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!\n1 error in 0.27s",
+  "status": "TRANSPLANTED_TESTS_NOT_PASS"
+}

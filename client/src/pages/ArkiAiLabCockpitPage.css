@@ -50,3 +50,9 @@
 .ail-gpu-integrity strong{font-size:9px;color:#83d9ed;letter-spacing:.12em}
 .ail-gpu-integrity ul{margin:8px 0 0;padding-left:17px;color:#9bb2c0;font-size:9px;line-height:1.8}
 @media(max-width:760px){.ail-gpu-toolbar{flex-direction:column}.ail-gpu-source{align-items:flex-start;flex-direction:column;gap:6px}}
+
+.ail-gpu-process-list{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.ail-gpu-process-list>div{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding:7px 8px;border:1px solid #29475b;border-radius:4px;background:#081724;font-size:9px}
+.ail-gpu-process-list span{min-width:0;overflow-wrap:anywhere;color:#a9c2cf}
+.ail-gpu-process-list strong{flex:0 0 auto;color:#dcecf2;font-variant-numeric:tabular-nums}
+.ail-gpu-integrity p{margin:8px 0 0;color:#9bb2c0;font-size:9px;line-height:1.6}

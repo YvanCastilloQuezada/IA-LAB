@@ -1,0 +1,114 @@
+export type ApiHealth = { status: string; service: string; version: string };
+
+export type GpuDevice = {
+  uuid: string;
+  name: string;
+  memory_total_mib: number;
+  memory_used_mib: number;
+  memory_free_mib: number;
+  utilization_percent: number;
+  temperature_c: number;
+};
+
+export type GpuSnapshot = { available: boolean; reason?: string; devices: GpuDevice[] };
+
+export type RuntimeStatus = {
+  id: string;
+  label: string;
+  base_url: string;
+  gpu_uuid: string | null;
+  enabled: boolean;
+  healthy: boolean;
+  health_status?: number;
+  models: string[];
+  models_status?: number;
+  error?: string;
+};
+
+export type RuntimeList = { configured: number; runtimes: RuntimeStatus[] };
+export type AvailableModel = {
+  id: string;
+  runtime_id: string;
+  runtime_label: string;
+  gpu_uuid: string | null;
+};
+export type ModelList = { models: AvailableModel[] };
+export type ChatRole = "system" | "user" | "assistant";
+export type ChatMessageInput = { role: ChatRole; content: string };
+export type ChatRequest = {
+  runtime_id: string;
+  model: string;
+  messages: ChatMessageInput[];
+  temperature?: number;
+  max_tokens?: number;
+};
+export type ChatResult = {
+  runtime_id: string;
+  upstream_status: number;
+  response: Record<string, unknown>;
+};
+
+export class ApiError extends Error {
+  readonly status: number;
+  readonly details: unknown;
+
+  constructor(message: string, status: number, details?: unknown) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+    this.details = details;
+  }
+}
+
+const configuredBaseUrl = import.meta.env.VITE_IA_LAB_API_URL?.trim();
+const API_BASE_URL = (configuredBaseUrl || "http://localhost:8001").replace(/\/$/, "");
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE_URL}${path}`, {
+      ...init,
+      headers: {
+        Accept: "application/json",
+        ...(init?.body ? { "Content-Type": "application/json" } : {}),
+        ...init?.headers,
+      },
+    });
+  } catch (error) {
+    throw new ApiError(
+      error instanceof Error ? error.message : "No se pudo conectar con IA-LAB API",
+      0,
+      error,
+    );
+  }
+
+  const raw = await response.text();
+  let payload: unknown = null;
+  if (raw) {
+    try {
+      payload = JSON.parse(raw);
+    } catch {
+      throw new ApiError("La API devolvió una respuesta que no es JSON válido", response.status, raw);
+    }
+  }
+
+  if (!response.ok) {
+    const detail = typeof payload === "object" && payload !== null && "detail" in payload
+      ? (payload as { detail: unknown }).detail
+      : payload;
+    const message = typeof detail === "string" ? detail : `Error HTTP ${response.status}`;
+    throw new ApiError(message, response.status, detail);
+  }
+  return payload as T;
+}
+
+export const iaLabApi = {
+  health: () => request<ApiHealth>("/api/health"),
+  gpus: () => request<GpuSnapshot>("/api/system/gpus"),
+  runtimes: () => request<RuntimeList>("/api/runtimes"),
+  models: () => request<ModelList>("/api/models"),
+  chat: (body: ChatRequest) => request<ChatResult>("/api/chat/completions", {
+    method: "POST",
+    body: JSON.stringify({ ...body, stream: false }),
+  }),
+};

@@ -116,12 +116,11 @@ function WorkspaceVariables({ side, config, update, gpus, runtimes, models, apiE
   </aside>;
 }
 
-function HpuWorkspace({ side, config, messages, topPrompt, setTopPrompt, draft, setDraft, onSend, sending, error, connected }: {
+function HpuWorkspace({ side, config, messages, topPrompt, setTopPrompt, draft, setDraft, onSend, sending, error, connected, workItems, workItemId, onWorkItemChange }: {
   side: Side; config: WorkspaceConfig; messages: ChatMessage[];
   topPrompt: string; setTopPrompt: (value: string) => void;
   draft: string; setDraft: (value: string) => void; onSend: () => void;
   sending: boolean; error: string | null; connected: boolean;
-  workItems: ProjectMemoryItem[]; workItemId: string; onWorkItemChange: (value: string) => void;
   workItems: ProjectMemoryItem[]; workItemId: string; onWorkItemChange: (value: string) => void;
 }) {
   const ready = Boolean(config.runtime && config.model);

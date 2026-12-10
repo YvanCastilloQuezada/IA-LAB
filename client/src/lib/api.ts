@@ -41,8 +41,10 @@ export type RuntimeStatus = {
   label: string;
   base_url: string;
   gpu_uuid: string | null;
-  gpu_assignment_status: "declared_unverified" | "unconfigured";
+  gpu_assignment_status: "declared_unverified" | "unconfigured" | "listener_unavailable" | "listener_not_found" | "ambiguous_listener" | "gpu_telemetry_unavailable" | "process_telemetry_unavailable" | "process_not_found" | "ambiguous_gpu" | "matched" | "mismatch";
   observed_gpu_uuid: string | null;
+  listener_pid: number | null;
+  gpu_assignment_reason: string | null;
   enabled: boolean;
   healthy: boolean;
   health_status?: number;
@@ -57,7 +59,7 @@ export type AvailableModel = {
   runtime_id: string;
   runtime_label: string;
   gpu_uuid: string | null;
-  gpu_assignment_status: "declared_unverified" | "unconfigured";
+  gpu_assignment_status: "declared_unverified" | "unconfigured" | "listener_unavailable" | "listener_not_found" | "ambiguous_listener" | "gpu_telemetry_unavailable" | "process_telemetry_unavailable" | "process_not_found" | "ambiguous_gpu" | "matched" | "mismatch";
 };
 export type ModelList = { models: AvailableModel[] };
 export type ChatRole = "system" | "user" | "assistant";

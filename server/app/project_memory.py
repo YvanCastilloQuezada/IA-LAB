@@ -30,8 +30,40 @@ class ItemUpdate(BaseModel):
     next_action: str | None = None
     evidence: list[str] | None = None
     decision: str | None = None
+    objective: str | None = None
+    work_description: str | None = None
+    expected_outcome: str | None = None
+    acceptance_criteria: list[str] | None = None
+    maturity: str | None = None
+    owner_type: str | None = None
+    owner_id: str | None = None
+    priority: int | None = None
+    planned_start: str | None = None
+    planned_finish: str | None = None
+    duration_days: int | None = None
+    actual_start: str | None = None
+    actual_finish: str | None = None
+    dependencies: list[str] | None = None
+    milestone: bool | None = None
+
+class ActivityEventInput(BaseModel):
+    event_type: str
+    source: str
+    summary: str
+    work_item_id: str | None = None
+    actor_type: str = "unknown"
+    actor_id: str | None = None
+    session_id: str | None = None
+    runtime_id: str | None = None
+    model_id: str | None = None
+    process_pid: int | None = None
+    gpu_uuid: str | None = None
+    confidence: float = Field(default=1.0, ge=0.0, le=1.0)
+    payload: dict[str, Any] = Field(default_factory=dict)
 
 VALID_STATUSES = {"not_started", "planned", "in_progress", "blocked", "implemented", "verified", "accepted", "discarded"}
+VALID_MATURITY = {"initial", "basic", "intermediate", "advanced", "strengthened", "integrated", "consolidated"}
+VALID_OWNER_TYPES = {"unassigned", "human", "agent", "team"}
 
 def db_path() -> Path:
     return Path(os.getenv("IA_LAB_MEMORY_DB", str(Path(__file__).resolve().parents[1] / "data" / "project_memory.sqlite3")) )
@@ -46,9 +78,36 @@ def connect() -> sqlite3.Connection:
         task TEXT NOT NULL, status TEXT NOT NULL, notes TEXT NOT NULL DEFAULT '',
         next_action TEXT NOT NULL DEFAULT '', evidence_json TEXT NOT NULL DEFAULT '[]',
         decision TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL)""")
+    columns = {row["name"] for row in db.execute("PRAGMA table_info(project_items)")}
+    migrations = {
+        "objective": "TEXT NOT NULL DEFAULT ''",
+        "work_description": "TEXT NOT NULL DEFAULT ''",
+        "expected_outcome": "TEXT NOT NULL DEFAULT ''",
+        "acceptance_criteria_json": "TEXT NOT NULL DEFAULT '[]'",
+        "maturity": "TEXT NOT NULL DEFAULT 'initial'",
+        "owner_type": "TEXT NOT NULL DEFAULT 'unassigned'",
+        "owner_id": "TEXT NOT NULL DEFAULT ''",
+        "priority": "INTEGER NOT NULL DEFAULT 3",
+        "planned_start": "TEXT NOT NULL DEFAULT ''",
+        "planned_finish": "TEXT NOT NULL DEFAULT ''",
+        "duration_days": "INTEGER",
+        "actual_start": "TEXT NOT NULL DEFAULT ''",
+        "actual_finish": "TEXT NOT NULL DEFAULT ''",
+        "dependencies_json": "TEXT NOT NULL DEFAULT '[]'",
+        "milestone": "INTEGER NOT NULL DEFAULT 0",
+    }
+    for column, definition in migrations.items():
+        if column not in columns:
+            db.execute(f"ALTER TABLE project_items ADD COLUMN {column} {definition}")
     db.execute("""CREATE TABLE IF NOT EXISTS project_events (
         id INTEGER PRIMARY KEY AUTOINCREMENT, item_id TEXT NOT NULL,
         event_json TEXT NOT NULL, created_at TEXT NOT NULL)""")
+    db.execute("""CREATE TABLE IF NOT EXISTS project_activity_events (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, event_type TEXT NOT NULL,
+        source TEXT NOT NULL, summary TEXT NOT NULL, work_item_id TEXT,
+        actor_type TEXT NOT NULL, actor_id TEXT, session_id TEXT,
+        runtime_id TEXT, model_id TEXT, process_pid INTEGER, gpu_uuid TEXT,
+        confidence REAL NOT NULL, payload_json TEXT NOT NULL, created_at TEXT NOT NULL)""")
     for module in MODULES:
         for section in module["sections"]:
             for index, task in enumerate(section["tasks"]):
@@ -66,6 +125,9 @@ def now() -> str:
 def serialize(row: sqlite3.Row) -> dict[str, Any]:
     data = dict(row)
     data["evidence"] = json.loads(data.pop("evidence_json"))
+    data["acceptance_criteria"] = json.loads(data.pop("acceptance_criteria_json", "[]"))
+    data["dependencies"] = json.loads(data.pop("dependencies_json", "[]"))
+    data["milestone"] = bool(data.get("milestone", 0))
     return data
 
 @router.get("")
@@ -74,7 +136,10 @@ def get_project_memory() -> dict[str, Any]:
     try:
         rows = [serialize(row) for row in db.execute("SELECT * FROM project_items ORDER BY module_id, section_id, item_id")]
         events = [dict(row) for row in db.execute("SELECT id,item_id,event_json,created_at FROM project_events ORDER BY id DESC LIMIT 100")]
-        return {"version":1,"storage":"sqlite","database":str(db_path()),"modules":MODULES,"items":rows,"events":[{**event,"event":json.loads(event.pop("event_json"))} for event in events]}
+        activity = [dict(row) for row in db.execute("SELECT * FROM project_activity_events ORDER BY id DESC LIMIT 200")]
+        for event in activity:
+            event["payload"] = json.loads(event.pop("payload_json"))
+        return {"version":2,"storage":"sqlite","database":str(db_path()),"modules":MODULES,"items":rows,"events":[{**event,"event":json.loads(event.pop("event_json"))} for event in events],"activity_events":activity}
     finally:
         db.close()
 
@@ -88,6 +153,14 @@ def update_project_item(item_id: str, update: ItemUpdate) -> dict[str, Any]:
         changes = update.model_dump(exclude_unset=True)
         if "status" in changes and changes["status"] not in VALID_STATUSES:
             raise HTTPException(status_code=422, detail="Estado no permitido")
+        if "maturity" in changes and changes["maturity"] not in VALID_MATURITY:
+            raise HTTPException(status_code=422, detail="Nivel de madurez no permitido")
+        if "owner_type" in changes and changes["owner_type"] not in VALID_OWNER_TYPES:
+            raise HTTPException(status_code=422, detail="Tipo de responsable no permitido")
+        if "priority" in changes and (changes["priority"] is None or not 1 <= changes["priority"] <= 5):
+            raise HTTPException(status_code=422, detail="La prioridad debe estar entre 1 y 5")
+        if "duration_days" in changes and changes["duration_days"] is not None and changes["duration_days"] < 0:
+            raise HTTPException(status_code=422, detail="La duración no puede ser negativa")
         current = serialize(row)
         merged = {**current, **changes}
         if merged["status"] in {"verified", "accepted"} and not merged["evidence"]:
@@ -95,13 +168,44 @@ def update_project_item(item_id: str, update: ItemUpdate) -> dict[str, Any]:
         if merged["status"] == "accepted" and current["status"] not in {"verified", "accepted"}:
             raise HTTPException(status_code=422, detail="Una tarea solo puede aceptarse después de estar verificada")
         timestamp = now()
-        db.execute("""UPDATE project_items SET status=?,notes=?,next_action=?,evidence_json=?,decision=?,updated_at=?
-            WHERE item_id=?""", (merged["status"],merged["notes"],merged["next_action"],
-            json.dumps(merged["evidence"],ensure_ascii=False),merged["decision"],timestamp,item_id))
+        db.execute("""UPDATE project_items SET status=?,notes=?,next_action=?,evidence_json=?,decision=?,updated_at=?,
+            objective=?,work_description=?,expected_outcome=?,acceptance_criteria_json=?,maturity=?,
+            owner_type=?,owner_id=?,priority=?,planned_start=?,planned_finish=?,duration_days=?,
+            actual_start=?,actual_finish=?,dependencies_json=?,milestone=? WHERE item_id=?""",
+            (merged["status"],merged["notes"],merged["next_action"],
+             json.dumps(merged["evidence"],ensure_ascii=False),merged["decision"],timestamp,
+             merged["objective"],merged["work_description"],merged["expected_outcome"],
+             json.dumps(merged["acceptance_criteria"],ensure_ascii=False),merged["maturity"],
+             merged["owner_type"],merged["owner_id"],merged["priority"],merged["planned_start"],
+             merged["planned_finish"],merged["duration_days"],merged["actual_start"],
+             merged["actual_finish"],json.dumps(merged["dependencies"],ensure_ascii=False),
+             int(merged["milestone"]),item_id))
         db.execute("INSERT INTO project_events(item_id,event_json,created_at) VALUES(?,?,?)",
             (item_id,json.dumps({"before":current,"after":{**merged,"updated_at":timestamp}},ensure_ascii=False),timestamp))
         db.commit()
         updated = db.execute("SELECT * FROM project_items WHERE item_id=?", (item_id,)).fetchone()
         return serialize(updated)
+    finally:
+        db.close()
+
+
+@router.post("/activity-events")
+def append_activity_event(event: ActivityEventInput) -> dict[str, Any]:
+    db = connect()
+    try:
+        if event.work_item_id:
+            exists = db.execute("SELECT 1 FROM project_items WHERE item_id=?", (event.work_item_id,)).fetchone()
+            if exists is None:
+                raise HTTPException(status_code=404, detail="La actividad referencia una tarea inexistente")
+        timestamp = now()
+        cursor = db.execute("""INSERT INTO project_activity_events
+            (event_type,source,summary,work_item_id,actor_type,actor_id,session_id,
+             runtime_id,model_id,process_pid,gpu_uuid,confidence,payload_json,created_at)
+            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+            (event.event_type,event.source,event.summary,event.work_item_id,event.actor_type,
+             event.actor_id,event.session_id,event.runtime_id,event.model_id,event.process_pid,
+             event.gpu_uuid,event.confidence,json.dumps(event.payload,ensure_ascii=False),timestamp))
+        db.commit()
+        return {"id":cursor.lastrowid,"created_at":timestamp,"recorded":True}
     finally:
         db.close()

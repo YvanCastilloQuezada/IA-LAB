@@ -13,8 +13,8 @@ def _optional_int(value: str) -> int | None:
     if not value or value.upper() in {"N/A", "[N/A]", "NOT SUPPORTED", "[NOT SUPPORTED]"}:
         return None
     try:
-        return int(float(value))
-    except ValueError:
+        return int(float(value.split()[0]))
+    except (ValueError, IndexError):
         return None
 
 
@@ -23,8 +23,8 @@ def _optional_float(value: str) -> float | None:
     if not value or value.upper() in {"N/A", "[N/A]", "NOT SUPPORTED", "[NOT SUPPORTED]"}:
         return None
     try:
-        return float(value)
-    except ValueError:
+        return float(value.split()[0])
+    except (ValueError, IndexError):
         return None
 
 

@@ -213,3 +213,52 @@ def test_runtime_gpu_correlation_reports_listener_not_found():
     runtime = RuntimeConfig("runtime-a", "Runtime A", "http://127.0.0.1:11800", "GPU-abc")
     result = correlate_runtime_gpu(runtime, {"available": True, "devices": []}, [])
     assert result["gpu_assignment_status"] == "listener_not_found"
+
+
+def test_runtime_listener_distinguishes_socket_without_visible_pid(monkeypatch):
+    from app.system import runtime_listener_pids
+
+    class Completed:
+        returncode = 0
+        stderr = ""
+        stdout = "LISTEN 0 4096 127.0.0.1:11800 0.0.0.0:*\\n"
+
+    monkeypatch.setattr("app.system.shutil.which", lambda _: "/usr/bin/ss")
+    monkeypatch.setattr("app.system.subprocess.run", lambda *args, **kwargs: Completed())
+    pids, error = runtime_listener_pids("http://127.0.0.1:11800")
+    assert pids is None
+    assert error.startswith("listener_pid_unavailable:")
+
+
+def test_runtime_listener_rejects_remote_pid_observation():
+    from app.system import runtime_listener_pids
+
+    pids, error = runtime_listener_pids("http://192.0.2.10:11800")
+    assert pids is None
+    assert "remoto" in error
+
+
+def test_runtime_gpu_correlation_records_snapshot_provenance():
+    from app.config import RuntimeConfig
+    from app.system import correlate_runtime_gpu
+
+    runtime = RuntimeConfig("runtime-a", "Runtime A", "http://127.0.0.1:11800", "GPU-abc")
+    snapshot = {
+        "available": True, "source": "nvidia-smi",
+        "captured_at": "2026-12-10T12:00:00+00:00",
+        "devices": [{"uuid": "GPU-abc", "processes_available": True, "processes": [{"pid": 1180}]}],
+    }
+    result = correlate_runtime_gpu(runtime, snapshot, [1180])
+    assert result["gpu_assignment_status"] == "matched"
+    assert result["gpu_assignment_observed_at"] == snapshot["captured_at"]
+    assert result["gpu_assignment_source"] == "ss+nvidia-smi PID correlation"
+
+
+def test_runtime_gpu_correlation_distinguishes_empty_gpu_inventory():
+    from app.config import RuntimeConfig
+    from app.system import correlate_runtime_gpu
+
+    runtime = RuntimeConfig("runtime-a", "Runtime A", "http://127.0.0.1:11800", "GPU-abc")
+    result = correlate_runtime_gpu(runtime, {"available": True, "devices": []}, [1180])
+    assert result["gpu_assignment_status"] == "no_gpu_devices"
+    assert result["observed_gpu_uuid"] is None

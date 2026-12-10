@@ -409,3 +409,43 @@ def test_runtime_process_tree_does_not_invent_parent_for_multiple_listeners(tmp_
     assert by_pid[200]["parent_pid"] is None
     assert by_pid[100]["descendant_observed"] is False
     assert by_pid[200]["descendant_observed"] is False
+
+
+def test_project_memory_bootstraps_canonical_tree_and_persists_updates(monkeypatch, tmp_path):
+    monkeypatch.setenv("IA_LAB_MEMORY_DB", str(tmp_path / "project-memory.sqlite3"))
+    response = client.get("/api/project-memory")
+    assert response.status_code == 200
+    body = response.json()
+    assert len(body["modules"]) == 10
+    assert any(module["id"] == "project-memory" for module in body["modules"]) is False
+    assert any(module["id"] == "gpu-runtime" for module in body["modules"])
+    item = next(item for item in body["items"] if item["item_id"] == "gpu-runtime/gpu-monitor/0")
+    assert item["status"] == "planned"
+
+    updated = client.put(f"/api/project-memory/items/{item['item_id']}", json={
+        "status": "in_progress",
+        "notes": "Se está implementando telemetría.",
+        "next_action": "Ejecutar pruebas de regresión.",
+        "evidence": ["commit:abc123"],
+        "decision": "No sumar VRAM entre dispositivos.",
+    })
+    assert updated.status_code == 200
+    assert updated.json()["status"] == "in_progress"
+    assert updated.json()["evidence"] == ["commit:abc123"]
+
+    persisted = client.get("/api/project-memory").json()
+    stored = next(item for item in persisted["items"] if item["item_id"] == item["item_id"])
+    assert stored["status"] == "in_progress"
+    assert any(event["item_id"] == item["item_id"] for event in persisted["events"])
+
+
+def test_project_memory_rejects_unknown_status(monkeypatch, tmp_path):
+    monkeypatch.setenv("IA_LAB_MEMORY_DB", str(tmp_path / "project-memory.sqlite3"))
+    response = client.put("/api/project-memory/items/gpu-runtime/gpu-monitor/0", json={"status":"done"})
+    assert response.status_code == 422
+
+
+def test_project_memory_rejects_unknown_item(monkeypatch, tmp_path):
+    monkeypatch.setenv("IA_LAB_MEMORY_DB", str(tmp_path / "project-memory.sqlite3"))
+    response = client.put("/api/project-memory/items/missing/item/0", json={"status":"planned"})
+    assert response.status_code == 404

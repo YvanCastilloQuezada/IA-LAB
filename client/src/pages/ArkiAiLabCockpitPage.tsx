@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { ApiError, iaLabApi, type GpuSnapshot } from "../lib/api";
+import { ApiError, iaLabApi, type AvailableModel, type GpuSnapshot, type RuntimeStatus } from "../lib/api";
 import "./ArkiAiLabCockpitPage.css";
 
 type Side = "A" | "B";
@@ -52,9 +52,15 @@ function SelectField({ label, value, onChange, options, placeholder }: {
   </Field>;
 }
 
-function WorkspaceVariables({ side, config, update }: {
+function WorkspaceVariables({ side, config, update, gpus, runtimes, models, apiError }: {
   side: Side; config: WorkspaceConfig; update: (patch: Partial<WorkspaceConfig>) => void;
+  gpus: GpuSnapshot | null; runtimes: RuntimeStatus[]; models: AvailableModel[]; apiError: string | null;
 }) {
+  const runtimeOptions = runtimes.filter(runtime => runtime.enabled && runtime.healthy)
+    .map(runtime => ({ value: runtime.id, label: runtime.label }));
+  const modelOptions = models.filter(model => model.runtime_id === config.runtime)
+    .map(model => ({ value: model.id, label: model.id }));
+  const gpuOptions = (gpus?.devices ?? []).map(gpu => ({ value: gpu.uuid, label: gpu.name }));
   return <aside className="ail-variables">
     <header className="ail-panel-heading">
       <div className="ail-letter">{side}</div>
@@ -63,19 +69,21 @@ function WorkspaceVariables({ side, config, update }: {
     <div className="ail-variable-scroll">
       <div className="ail-section-label">RECURSOS DE EJECUCIÓN</div>
       <SelectField label="GPU física" value={config.gpu} onChange={gpu => update({ gpu })}
-        placeholder="Esperando descubrimiento de GPU"
-        options={[]} />
-      <p className="ail-hint">La lista se habilitará al conectar el servicio de descubrimiento. No se inventan dispositivos.</p>
-      <SelectField label="Motor / Runtime" value={config.runtime} onChange={runtime => update({ runtime })}
-        placeholder="Sin runtimes detectados" options={[]} />
+        placeholder={gpus?.available ? "Seleccionar GPU" : "GPU no disponible"} options={gpuOptions} />
+      <SelectField label="Motor / Runtime" value={config.runtime} onChange={runtime => {
+        const next = runtimes.find(item => item.id === runtime);
+        update({ runtime, model: "", gpu: next?.gpu_uuid ?? config.gpu });
+      }} placeholder="Sin runtimes saludables" options={runtimeOptions} />
       <SelectField label="Modelo" value={config.model} onChange={model => update({ model })}
-        placeholder="Sin modelos vinculados" options={[]} />
+        placeholder="Seleccionar modelo" options={modelOptions} />
+      {config.runtime && runtimes.find(item => item.id === config.runtime)?.gpu_uuid &&
+        <p className="ail-hint">GPU asociada al runtime: {runtimes.find(item => item.id === config.runtime)?.gpu_uuid}</p>}
       <div className="ail-section-label">PARÁMETROS DE INFERENCIA</div>
       <Field label={`Temperatura · ${config.temperature.toFixed(2)}`}>
         <input type="range" min="0" max="2" step="0.05" value={config.temperature}
           onChange={e => update({ temperature: Number(e.target.value) })} />
       </Field>
-      <Field label="Contexto (tokens)">
+      <Field label="Contexto (tokens)" hint="Parámetro visible; el contrato actual de inferencia aún no lo transmite al runtime.">
         <input type="number" min="512" step="512" value={config.context}
           onChange={e => update({ context: Math.max(512, Number(e.target.value) || 512) })} />
       </Field>
@@ -90,44 +98,51 @@ function WorkspaceVariables({ side, config, update }: {
       </Field>
       <div className="ail-status-card">
         <span className="ail-status-dot" />
-        <div><strong>API no conectada</strong><small>Configuración local; ejecución deshabilitada.</small></div>
+        <div><strong>{apiError ? "API / DESCUBRIMIENTO CON ERROR" : "DESCUBRIMIENTO ACTIVO"}</strong>
+          <small>{apiError ?? `${gpuOptions.length} GPU · ${runtimeOptions.length} runtimes saludables · ${modelOptions.length} modelos para este HPU`}</small></div>
       </div>
     </div>
   </aside>;
 }
 
-function HpuWorkspace({ side, messages, topPrompt, setTopPrompt, draft, setDraft, onSend }: {
-  side: Side; messages: ChatMessage[]; topPrompt: string; setTopPrompt: (value: string) => void;
+function HpuWorkspace({ side, config, messages, topPrompt, setTopPrompt, draft, setDraft, onSend, sending, error, connected }: {
+  side: Side; config: WorkspaceConfig; messages: ChatMessage[];
+  topPrompt: string; setTopPrompt: (value: string) => void;
   draft: string; setDraft: (value: string) => void; onSend: () => void;
+  sending: boolean; error: string | null; connected: boolean;
 }) {
+  const ready = Boolean(config.runtime && config.model);
   return <section className="ail-hpu">
     <header className="ail-hpu-header">
       <div><span className="ail-hpu-tag">HPU {side}</span><strong>HUMAN–PROCESSING UNIT</strong></div>
-      <span className="ail-connection"><i /> API PENDIENTE</span>
+      <span className="ail-connection"><i /> {connected ? "API DISPONIBLE" : "API NO DISPONIBLE"}</span>
     </header>
     <div className="ail-query-top">
       <label htmlFor={`top-query-${side}`}>CONSULTA / INSTRUCCIÓN SUPERIOR</label>
-      <textarea id={`top-query-${side}`} rows={2} placeholder={`Define el objetivo o contexto de trabajo del HPU ${side}...`}
-        value={draft} onChange={e => setDraft(e.target.value)} />
+      <textarea id={`top-query-${side}`} rows={2} placeholder={`Instrucción persistente para el HPU ${side}...`}
+        value={topPrompt} onChange={e => setTopPrompt(e.target.value)} />
     </div>
     <div className="ail-conversation" aria-live="polite">
       {messages.length === 0 ? <div className="ail-empty">
         <div className="ail-empty-symbol">{side}</div>
         <strong>Workspace {side} preparado</strong>
-        <p>Configura GPU, runtime y modelo en el panel exterior. La ejecución se habilitará cuando exista conexión con la API.</p>
+        <p>Selecciona GPU, runtime y modelo. Las consultas se enviarán al runtime configurado para este HPU.</p>
       </div> : messages.map(message => <article className={`ail-message ail-message-${message.role}`} key={message.id}>
-        <div className="ail-message-meta">{message.role === "user" ? "CONSULTA" : "RESPUESTA LOCAL"} · {message.timestamp}</div>
+        <div className="ail-message-meta">{message.role === "user" ? "CONSULTA" : "RESPUESTA DEL MODELO"} · {message.timestamp}</div>
         <p>{message.text}</p>
       </article>)}
+      {error && <div className="ail-gpu-alert"><strong>ERROR DE INFERENCIA</strong><p>{error}</p></div>}
+      {sending && <div className="ail-message"><div className="ail-message-meta">HPU {side}</div><p>Esperando respuesta del runtime...</p></div>}
     </div>
     <footer className="ail-query-bottom">
-      <label htmlFor={`bottom-query-${side}`}>NUEVA CONSULTA</label>
+      <label htmlFor={`bottom-query-${side}`}>NUEVA CONSULTA · {config.runtime || "SIN RUNTIME"} · {config.model || "SIN MODELO"}</label>
       <div className="ail-compose">
         <textarea id={`bottom-query-${side}`} rows={2} value={draft}
           onChange={e => setDraft(e.target.value)} placeholder="Escribe una consulta..." />
-        <button type="button" onClick={onSend} disabled={!draft.trim()} title="Registrar consulta local">Registrar</button>
+        <button type="button" onClick={onSend} disabled={!draft.trim() || !ready || sending}
+          title={!ready ? "Selecciona runtime y modelo" : "Enviar al modelo"}>{sending ? "Enviando…" : "Enviar"}</button>
       </div>
-      <small>El registro es local a esta sesión. No se envía a ningún modelo.</small>
+      <small>{ready ? "Inferencia real habilitada mediante IA-LAB API." : "Selecciona un runtime saludable y un modelo para habilitar inferencia."}</small>
     </footer>
   </section>;
 }
@@ -354,6 +369,16 @@ export default function ArkiAiLabCockpitPage() {
   const [draftB, setDraftB] = useState("");
   const [messagesA, setMessagesA] = useState<ChatMessage[]>([]);
   const [messagesB, setMessagesB] = useState<ChatMessage[]>([]);
+  const [gpuSnapshot, setGpuSnapshot] = useState<GpuSnapshot | null>(null);
+  const [runtimeList, setRuntimeList] = useState<RuntimeStatus[]>([]);
+  const [modelList, setModelList] = useState<AvailableModel[]>([]);
+  const [apiError, setApiError] = useState<string | null>(null);
+  const [apiConnected, setApiConnected] = useState(false);
+  const [sendingA, setSendingA] = useState(false);
+  const [sendingB, setSendingB] = useState(false);
+  const [errorA, setErrorA] = useState<string | null>(null);
+  const [errorB, setErrorB] = useState<string | null>(null);
+
   const [showModule, setShowModule] = useState(false);
   const [activeSection, setActiveSection] = useState("gpu-monitor");
 
@@ -361,16 +386,74 @@ export default function ArkiAiLabCockpitPage() {
   const updateConfigA = (patch: Partial<WorkspaceConfig>) => setConfigA(current => ({ ...current, ...patch }));
   const updateConfigB = (patch: Partial<WorkspaceConfig>) => setConfigB(current => ({ ...current, ...patch }));
 
-  const register = (side: Side) => {
-    const text = side === "A" ? draftA.trim() : draftB.trim();
-    if (!text) return;
-    const message: ChatMessage = {
-      id: Date.now(), role: "user", text,
-      timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+  useEffect(() => {
+    let active = true;
+    const refresh = async () => {
+      const [gpuResult, runtimeResult, modelResult] = await Promise.allSettled([
+        iaLabApi.gpus(), iaLabApi.runtimes(), iaLabApi.models(),
+      ]);
+      if (!active) return;
+      const failures: string[] = [];
+      if (gpuResult.status === "fulfilled") setGpuSnapshot(gpuResult.value);
+      else failures.push(`GPU: ${gpuResult.reason instanceof Error ? gpuResult.reason.message : "error"}`);
+      if (runtimeResult.status === "fulfilled") setRuntimeList(runtimeResult.value.runtimes);
+      else failures.push(`Runtimes: ${runtimeResult.reason instanceof Error ? runtimeResult.reason.message : "error"}`);
+      if (modelResult.status === "fulfilled") setModelList(modelResult.value.models);
+      else failures.push(`Modelos: ${modelResult.reason instanceof Error ? modelResult.reason.message : "error"}`);
+      const connected = runtimeResult.status === "fulfilled" || gpuResult.status === "fulfilled";
+      setApiConnected(connected);
+      setApiError(failures.length === 3 ? failures.join(" · ") : null);
     };
-    if (side === "A") { setMessagesA(current => [...current, message]); setDraftA(""); }
-    else { setMessagesB(current => [...current, message]); setDraftB(""); }
+    void refresh();
+    const timer = window.setInterval(() => { void refresh(); }, 10000);
+    return () => { active = false; window.clearInterval(timer); };
+  }, []);
+
+  const sendToRuntime = async (side: Side) => {
+    const config = side === "A" ? configA : configB;
+    const draft = side === "A" ? draftA.trim() : draftB.trim();
+    if (!draft || !config.runtime || !config.model) return;
+    const setSending = side === "A" ? setSendingA : setSendingB;
+    const setError = side === "A" ? setErrorA : setErrorB;
+    const setMessages = side === "A" ? setMessagesA : setMessagesB;
+    const setDraft = side === "A" ? setDraftA : setDraftB;
+    const currentMessages = side === "A" ? messagesA : messagesB;
+    setSending(true);
+    setError(null);
+    const timestamp = () => new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    const userMessage: ChatMessage = { id: Date.now(), role: "user", text: draft, timestamp: timestamp() };
+    setMessages(current => [...current, userMessage]);
+    setDraft("");
+    try {
+      const messages = [
+        ...(config.systemPrompt.trim() ? [{ role: "system" as const, content: config.systemPrompt.trim() }] : []),
+        ...(side === "A" ? topPromptA : topPromptB).trim()
+          ? [{ role: "system" as const, content: (side === "A" ? topPromptA : topPromptB).trim() }] : [],
+        ...currentMessages.map(message => ({ role: message.role, content: message.text })),
+        { role: "user" as const, content: draft },
+      ];
+      const result = await iaLabApi.chat({
+        runtime_id: config.runtime, model: config.model, messages,
+        temperature: config.temperature, max_tokens: config.maxTokens,
+      });
+      const payload = result.response as { choices?: Array<{ message?: { content?: unknown } }> };
+      const answer = payload.choices?.[0]?.message?.content;
+      if (typeof answer !== "string" || !answer.trim()) {
+        throw new Error("El runtime respondió, pero no devolvió choices[0].message.content en formato textual.");
+      }
+      setMessages(current => [...current, {
+        id: Date.now() + 1, role: "assistant", text: answer, timestamp: timestamp(),
+      }]);
+    } catch (error) {
+      const message = error instanceof ApiError
+        ? `${error.message} (HTTP ${error.status || "sin conexión"})`
+        : error instanceof Error ? error.message : "Error desconocido durante la inferencia";
+      setError(message);
+    } finally {
+      setSending(false);
+    }
   };
+
 
   return <main className="ail-app">
     <header className="ail-topbar">
@@ -402,10 +485,10 @@ export default function ArkiAiLabCockpitPage() {
       <button type="button" className="ail-back" onClick={() => { setActiveModule("dashboard"); setShowModule(false); }}>← Volver al cockpit</button>
       <ModuleWorkspace active={activeModule} sectionId={activeSection} />
     </div> : <div className="ail-five-panel">
-      <WorkspaceVariables side="A" config={configA} update={updateConfigA} />
-      <HpuWorkspace side="A" messages={messagesA} topPrompt={topPromptA} setTopPrompt={setTopPromptA} draft={draftA} setDraft={setDraftA} onSend={() => register("A")} />
-      <HpuWorkspace side="B" messages={messagesB} topPrompt={topPromptB} setTopPrompt={setTopPromptB} draft={draftB} setDraft={setDraftB} onSend={() => register("B")} />
-      <WorkspaceVariables side="B" config={configB} update={updateConfigB} />
+      <WorkspaceVariables side="A" config={configA} update={updateConfigA} gpus={gpuSnapshot} runtimes={runtimeList} models={modelList} apiError={apiError} />
+      <HpuWorkspace side="A" config={configA} messages={messagesA} topPrompt={topPromptA} setTopPrompt={setTopPromptA} draft={draftA} setDraft={setDraftA} onSend={() => void sendToRuntime("A")} sending={sendingA} error={errorA} connected={apiConnected} />
+      <HpuWorkspace side="B" config={configB} messages={messagesB} topPrompt={topPromptB} setTopPrompt={setTopPromptB} draft={draftB} setDraft={setDraftB} onSend={() => void sendToRuntime("B")} sending={sendingB} error={errorB} connected={apiConnected} />
+      <WorkspaceVariables side="B" config={configB} update={updateConfigB} gpus={gpuSnapshot} runtimes={runtimeList} models={modelList} apiError={apiError} />
       <CopilotPanel />
     </div>}
 

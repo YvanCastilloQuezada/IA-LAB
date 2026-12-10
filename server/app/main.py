@@ -32,10 +32,19 @@ def runtime_registry() -> list[RuntimeConfig]:
         raise HTTPException(status_code=500, detail=str(exc)) from exc
 
 
+def runtime_gpu_metadata(runtime: RuntimeConfig) -> dict[str, Any]:
+    """Expose declared GPU metadata without claiming process-level verification."""
+    return {
+        **runtime_gpu_metadata(runtime),
+        "gpu_assignment_status": "declared_unverified" if runtime.gpu_uuid else "unconfigured",
+        "observed_gpu_uuid": None,
+    }
+
+
 async def probe_runtime(runtime: RuntimeConfig) -> dict[str, Any]:
     if not runtime.enabled:
         return {"id": runtime.id, "label": runtime.label, "base_url": runtime.base_url,
-                "gpu_uuid": runtime.gpu_uuid, "enabled": False, "healthy": False,
+                **runtime_gpu_metadata(runtime), "enabled": False, "healthy": False,
                 "models": [], "error": "Runtime deshabilitado por configuración"}
     timeout = httpx.Timeout(3.0, connect=2.0)
     try:
@@ -48,14 +57,14 @@ async def probe_runtime(runtime: RuntimeConfig) -> dict[str, Any]:
             models = [item.get("id") for item in payload.get("data", []) if isinstance(item, dict) and item.get("id")]
         return {
             "id": runtime.id, "label": runtime.label, "base_url": runtime.base_url,
-            "gpu_uuid": runtime.gpu_uuid, "enabled": True,
+            **runtime_gpu_metadata(runtime), "enabled": True,
             "healthy": health.is_success, "health_status": health.status_code,
             "models": models,
             "models_status": models_response.status_code,
         }
     except (httpx.HTTPError, ValueError) as exc:
         return {"id": runtime.id, "label": runtime.label, "base_url": runtime.base_url,
-                "gpu_uuid": runtime.gpu_uuid, "enabled": True, "healthy": False,
+                **runtime_gpu_metadata(runtime), "enabled": True, "healthy": False,
                 "models": [], "error": str(exc)}
 
 
@@ -82,7 +91,7 @@ async def models() -> dict[str, Any]:
     results = [await probe_runtime(runtime) for runtime in configured]
     catalog = [
         {"id": model_id, "runtime_id": runtime["id"], "runtime_label": runtime["label"],
-         "gpu_uuid": runtime.get("gpu_uuid")}
+         "gpu_uuid": runtime.get("gpu_uuid"),\n         "gpu_assignment_status": runtime.get("gpu_assignment_status", "unconfigured")}
         for runtime in results if runtime.get("healthy")
         for model_id in runtime.get("models", [])
     ]

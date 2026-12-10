@@ -43,7 +43,7 @@ The API uses SQLite through server/app/project_memory.py.
 - accepted
 - discarded
 
-Implemented, verified, and accepted are separate states. A verified task should have at least one evidence reference. The UI warns when verified is selected without evidence; server-side policy enforcement is a future hardening task.
+Implemented, verified, and accepted are separate states. A verified task should have at least one evidence reference. The API rejects verified or accepted states without evidence. Acceptance is only allowed after verification.
 
 ## Current limitations
 

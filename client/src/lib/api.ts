@@ -41,11 +41,11 @@ export type RuntimeStatus = {
   label: string;
   base_url: string;
   gpu_uuid: string | null;
-  gpu_assignment_status: "declared_unverified" | "unconfigured" | "listener_unavailable" | "listener_pid_unavailable" | "listener_not_found" | "ambiguous_listener" | "gpu_telemetry_unavailable" | "no_gpu_devices" | "process_telemetry_unavailable" | "process_not_found" | "ambiguous_gpu" | "matched" | "mismatch";
+  gpu_assignment_status: "declared_unverified" | "unconfigured" | "listener_unavailable" | "listener_pid_unavailable" | "listener_not_found" | "ambiguous_listener" | "gpu_telemetry_unavailable" | "no_gpu_devices" | "process_telemetry_unavailable" | "process_not_found" | "process_tree_incomplete" | "ambiguous_gpu" | "matched" | "mismatch";
   observed_gpu_uuid: string | null;
   listener_pid: number | null;
   gpu_process_pid: number | null;
-  runtime_processes: Array<{ pid: number; parent_observed: boolean; executable_name: string | null; process_name: string | null; identity_available: boolean }>;
+  runtime_processes: Array<{ pid: number; parent_observed: boolean; executable_name: string | null; process_name: string | null; identity_available: boolean; start_time_ticks?: number | null }>;
   gpu_assignment_reason: string | null;
   gpu_assignment_observed_at: string | null;
   gpu_assignment_source: string;
@@ -63,7 +63,7 @@ export type AvailableModel = {
   runtime_id: string;
   runtime_label: string;
   gpu_uuid: string | null;
-  gpu_assignment_status: "declared_unverified" | "unconfigured" | "listener_unavailable" | "listener_pid_unavailable" | "listener_not_found" | "ambiguous_listener" | "gpu_telemetry_unavailable" | "no_gpu_devices" | "process_telemetry_unavailable" | "process_not_found" | "ambiguous_gpu" | "matched" | "mismatch";
+  gpu_assignment_status: "declared_unverified" | "unconfigured" | "listener_unavailable" | "listener_pid_unavailable" | "listener_not_found" | "ambiguous_listener" | "gpu_telemetry_unavailable" | "no_gpu_devices" | "process_telemetry_unavailable" | "process_not_found" | "process_tree_incomplete" | "ambiguous_gpu" | "matched" | "mismatch";
 };
 export type ModelList = { models: AvailableModel[] };
 export type ChatRole = "system" | "user" | "assistant";

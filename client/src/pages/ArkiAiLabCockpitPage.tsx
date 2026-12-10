@@ -388,7 +388,7 @@ export default function ArkiAiLabCockpitPage() {
 
     <div className="ail-mainbar">
       <div><span>LABORATORIO CENTRAL</span><strong>{activeLabel}</strong></div>
-      <div className="ail-mainbar-right"><span className="ail-pill">A / B INDEPENDIENTES</span><span className="ail-pill ail-pill-muted">API NO CONECTADA</span></div>
+      <div className="ail-mainbar-right"><span className="ail-pill">A / B INDEPENDIENTES</span><span className="ail-pill ail-pill-muted">API: ESTADO POR MÓDULO</span></div>
     </div>
 
     {showModule && moduleSections[activeModule] && <nav className="ail-submodule-nav" aria-label={`Submódulos de ${activeLabel}`}>

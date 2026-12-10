@@ -250,6 +250,27 @@ def runtime_process_tree(
     }
 
 
+
+def stable_process_pids(
+    before: dict[str, Any], after: dict[str, Any],
+) -> list[int]:
+    """Return PIDs whose Linux process start-time identity is unchanged across a snapshot."""
+    def identities(evidence: dict[str, Any]) -> dict[int, int]:
+        return {
+            item["pid"]: item["start_time_ticks"]
+            for item in evidence.get("processes", [])
+            if isinstance(item.get("pid"), int)
+            and isinstance(item.get("start_time_ticks"), int)
+        }
+
+    before_ids = identities(before)
+    after_ids = identities(after)
+    return sorted(
+        pid for pid, start_time in before_ids.items()
+        if after_ids.get(pid) == start_time
+    )
+
+
 def correlate_runtime_gpu(
     runtime: Any, gpu_snapshot: dict[str, Any],
     listener_pids: list[int] | None, listener_error: str | None = None,
@@ -301,7 +322,11 @@ def correlate_runtime_gpu(
         result["gpu_assignment_status"] = "process_telemetry_unavailable"
         result["gpu_assignment_reason"] = gpu_snapshot.get("processes_reason") or "Inventario de procesos GPU no disponible"
         return result
-    candidate_pids = set(process_pids or [pid])
+    evidence = process_evidence or {}
+    if evidence.get("identity_check_performed"):
+        candidate_pids = set(evidence.get("stable_pids", []))
+    else:
+        candidate_pids = set(process_pids or [pid])
     observed_pairs = [
         (device["uuid"], process.get("pid"))
         for device in devices
@@ -310,12 +335,14 @@ def correlate_runtime_gpu(
     ]
     observed = sorted({gpu_uuid for gpu_uuid, _ in observed_pairs})
     if not observed:
-        evidence = process_evidence or {}
-        if process_evidence is not None and not evidence.get("inspection_complete", True):
+        if (
+            evidence.get("identity_check_performed")
+            or (process_evidence is not None and not evidence.get("inspection_complete", True))
+        ):
             result["gpu_assignment_status"] = "process_tree_incomplete"
             result["gpu_assignment_reason"] = (
-                "No se encontró coincidencia en la parte observable del árbol; "
-                "la inspección de procesos fue parcial"
+                "No existe coincidencia con identidad de proceso estable entre las observaciones; "
+                "la correlación permanece sin verificar"
             )
         else:
             result["gpu_assignment_status"] = "process_not_found"

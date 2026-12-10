@@ -1,35 +1,43 @@
 # IA-LAB
 
-Independent laboratory for AI experimentation, model evaluation, benchmarking and calibration supporting ARKI-related workflows.
+Laboratorio independiente para inventario de modelos, gestión de GPU y runtimes, inferencia, entrenamiento, evaluación y evidencia reproducible.
 
-## Mission
+## Aplicación
 
-Provide a reproducible, evidence-driven environment to evaluate local and remote AI models, compare inference runtimes, calibrate prompts and parameters, and preserve experiment provenance.
+- `client/`: React + TypeScript + Vite. Cockpit de cinco paneles.
+- `server/`: API FastAPI independiente para telemetría, descubrimiento de runtimes y enrutamiento de inferencia.
+- `evaluation/`: harnesses y evaluación experimental.
+- `inventory/`: inventario versionado de modelos.
+- `runtime/`: scripts y configuración de motores.
+- `experiments/`, `results/`: experimentos y resultados.
 
-IA-LAB is an independent repository. It does not replace or become the parent of `sicl-web`, `sicl-core`, or `arki-recovery-engine`.
+## Arranque de desarrollo
 
-## Operating principles
+Terminal 1 — API:
 
-- **Evidence before conclusions:** no performance or quality claim without recorded inputs, outputs and measurement conditions.
-- **Reproducibility:** preserve experiment definitions, model/runtime versions, hardware context, dataset and battery hashes, parameters and raw results.
-- **Source isolation:** do not modify source repositories as part of laboratory experiments.
-- **Controlled comparison:** compare models using the same battery, prompt, runtime conditions and scoring protocol unless a documented experiment explicitly tests a changed variable.
-- **No silent substitution:** missing data, failed runs and incomplete measurements remain visible.
-- **Data minimization:** do not commit model weights, credentials, private datasets or machine-specific secrets.
+```bash
+cd server
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+uvicorn app.main:app --host 0.0.0.0 --port 8101
+```
 
-## Initial scope
+Terminal 2 — frontend:
 
-1. Model and runtime inventory.
-2. Evaluation batteries and dataset manifests.
-3. A/B prompt and parameter calibration.
-4. Performance benchmarks.
-5. Result capture, analysis and reporting.
-6. Adapters for local inference runtimes.
+```bash
+cd client
+npm install
+npm run dev
+```
 
-## Repository map
+La API usa `IA_LAB_RUNTIMES_JSON` para registrar runtimes existentes. La configuración no inicia ni detiene servicios. La telemetría se obtiene mediante `nvidia-smi` y se identifica por UUID de GPU.
 
-See [AI-LAB_CHARTER.md](docs/AI-LAB_CHARTER.md) for governance and [docs/REPOSITORY_STRUCTURE.md](docs/REPOSITORY_STRUCTURE.md) for the directory contract.
+## Validación
 
-## Status
+```bash
+cd client && npm run build && npm test
+cd ../server && pip install -r requirements.txt pytest && PYTHONPATH=. pytest -q
+```
 
-Repository initialized. No model has been benchmarked or certified by this repository merely by its creation. Existing experiments must be imported with provenance and hash verification before being treated as canonical.
+No considerar una función operativa hasta contar con resultado de pruebas en el host de destino. No sumar VRAM de dispositivos diferentes. No hay dependencia funcional de ARKI o SICL.

@@ -34,7 +34,7 @@ class ItemUpdate(BaseModel):
 VALID_STATUSES = {"not_started", "planned", "in_progress", "blocked", "implemented", "verified", "accepted", "discarded"}
 
 def db_path() -> Path:
-    return Path(os.getenv("IA_LAB_MEMORY_DB", "server/data/project_memory.sqlite3"))
+    return Path(os.getenv("IA_LAB_MEMORY_DB", str(Path(__file__).resolve().parents[1] / "data" / "project_memory.sqlite3")) )
 
 def connect() -> sqlite3.Connection:
     path = db_path()

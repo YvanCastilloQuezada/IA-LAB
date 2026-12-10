@@ -87,11 +87,23 @@ export type ProjectMemoryModule = { id: string; title: string; description: stri
 export type ProjectMemoryItem = {
   item_id: string; module_id: string; section_id: string; task: string; status: string;
   notes: string; next_action: string; evidence: string[]; decision: string; updated_at: string;
+  objective: string; work_description: string; expected_outcome: string; acceptance_criteria: string[];
+  maturity: "initial" | "basic" | "intermediate" | "advanced" | "strengthened" | "integrated" | "consolidated";
+  owner_type: "unassigned" | "human" | "agent" | "team"; owner_id: string; priority: number;
+  planned_start: string; planned_finish: string; duration_days: number | null;
+  actual_start: string; actual_finish: string; dependencies: string[]; milestone: boolean;
 };
 export type ProjectMemoryEvent = { id: number; item_id: string; created_at: string; event: Record<string, unknown> };
+export type ProjectActivityEvent = {
+  id: number; event_type: string; source: string; summary: string; work_item_id: string | null;
+  actor_type: string; actor_id: string | null; session_id: string | null; runtime_id: string | null;
+  model_id: string | null; process_pid: number | null; gpu_uuid: string | null;
+  confidence: number; payload: Record<string, unknown>; created_at: string;
+};
+export type ProjectActivityEventInput = Omit<ProjectActivityEvent, "id" | "created_at">;
 export type ProjectMemorySnapshot = {
   version: number; storage: string; database: string; modules: ProjectMemoryModule[];
-  items: ProjectMemoryItem[]; events: ProjectMemoryEvent[];
+  items: ProjectMemoryItem[]; events: ProjectMemoryEvent[]; activity_events: ProjectActivityEvent[];
 };
 
 export class ApiError extends Error {
@@ -160,5 +172,8 @@ export const iaLabApi = {
   projectMemory: () => request<ProjectMemorySnapshot>("/api/project-memory"),
   updateProjectMemoryItem: (itemId: string, body: Partial<ProjectMemoryItem>) => request<ProjectMemoryItem>(`/api/project-memory/items/${encodeURIComponent(itemId)}`, {
     method: "PUT", body: JSON.stringify(body),
+  }),
+  appendProjectActivityEvent: (body: ProjectActivityEventInput) => request<{ id: number; created_at: string; recorded: boolean }>("/api/project-memory/activity-events", {
+    method: "POST", body: JSON.stringify(body),
   }),
 };

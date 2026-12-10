@@ -249,7 +249,8 @@ export default function ArkiAiLabCockpitPage() {
   const [draftB, setDraftB] = useState("");
   const [messagesA, setMessagesA] = useState<ChatMessage[]>([]);
   const [messagesB, setMessagesB] = useState<ChatMessage[]>([]);
-  const [showModule, setShowModule] = useState(false);\n  const [activeSection, setActiveSection] = useState("gpu-monitor");
+  const [showModule, setShowModule] = useState(false);
+  const [activeSection, setActiveSection] = useState("gpu-monitor");
 
   const activeLabel = useMemo(() => modules.find(item => item.id === activeModule)?.label ?? "Dashboard", [activeModule]);
   const updateConfigA = (patch: Partial<WorkspaceConfig>) => setConfigA(current => ({ ...current, ...patch }));

@@ -1,10 +1,6 @@
 from __future__ import annotations
 
-import csv
-import io
 import os
-import shutil
-import subprocess
 from typing import Any
 
 import httpx
@@ -12,7 +8,8 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
 from .config import RuntimeConfig, load_runtimes
-from .schemas import ChatRequest, ChatResponse
+from .schemas import ChatRequest, ChatResponse, GpuSnapshot
+from .system import read_gpu_snapshot
 
 app = FastAPI(title="IA-LAB API", version="0.1.0")
 
@@ -33,38 +30,6 @@ def runtime_registry() -> list[RuntimeConfig]:
         return load_runtimes()
     except RuntimeError as exc:
         raise HTTPException(status_code=500, detail=str(exc)) from exc
-
-
-def read_gpus() -> dict[str, Any]:
-    executable = shutil.which("nvidia-smi")
-    if not executable:
-        return {"available": False, "reason": "nvidia-smi no está instalado o no está en PATH", "devices": []}
-    query = [
-        executable,
-        "--query-gpu=uuid,name,memory.total,memory.used,memory.free,utilization.gpu,temperature.gpu",
-        "--format=csv,noheader,nounits",
-    ]
-    try:
-        result = subprocess.run(query, capture_output=True, text=True, timeout=5, check=False)
-    except (OSError, subprocess.TimeoutExpired) as exc:
-        return {"available": False, "reason": str(exc), "devices": []}
-    if result.returncode != 0:
-        return {"available": False, "reason": result.stderr.strip() or "nvidia-smi falló", "devices": []}
-    devices = []
-    for row in csv.reader(io.StringIO(result.stdout)):
-        if len(row) != 7:
-            continue
-        uuid, name, total, used, free, utilization, temperature = [part.strip() for part in row]
-        try:
-            devices.append({
-                "uuid": uuid, "name": name,
-                "memory_total_mib": int(total), "memory_used_mib": int(used),
-                "memory_free_mib": int(free), "utilization_percent": int(utilization),
-                "temperature_c": int(temperature),
-            })
-        except ValueError:
-            continue
-    return {"available": True, "devices": devices}
 
 
 async def probe_runtime(runtime: RuntimeConfig) -> dict[str, Any]:
@@ -100,8 +65,8 @@ async def health() -> dict[str, str]:
 
 
 @app.get("/api/system/gpus")
-async def gpus() -> dict[str, Any]:
-    return read_gpus()
+async def gpus() -> GpuSnapshot:
+    return GpuSnapshot.model_validate(read_gpu_snapshot())
 
 
 @app.get("/api/runtimes")

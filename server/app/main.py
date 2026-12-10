@@ -9,7 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from .config import RuntimeConfig, load_runtimes
 from .schemas import ChatRequest, ChatResponse, GpuSnapshot
-from .system import correlate_runtime_gpu, read_gpu_snapshot, runtime_listener_pids, runtime_process_tree
+from .system import correlate_runtime_gpu, read_gpu_snapshot, runtime_listener_pids, runtime_process_tree, stable_process_pids, process_identity_check_complete
 
 app = FastAPI(title="IA-LAB API", version="0.1.0")
 
@@ -35,16 +35,34 @@ def runtime_registry() -> list[RuntimeConfig]:
 async def probe_runtime(
     runtime: RuntimeConfig, gpu_snapshot: dict[str, Any] | None = None,
     inspect_gpu_evidence: bool = True,
+    process_observation_before: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     if inspect_gpu_evidence:
         snapshot = gpu_snapshot if gpu_snapshot is not None else {
             "available": False, "reason": "snapshot no suministrado"
         }
-        listener_pids, listener_error = runtime_listener_pids(runtime.base_url)
-        process_evidence = runtime_process_tree(listener_pids)
+        before = process_observation_before
+        if before is None:
+            listener_pids, listener_error = runtime_listener_pids(runtime.base_url)
+            before = {
+                "listener_pids": listener_pids,
+                "listener_error": listener_error,
+                "process_evidence": runtime_process_tree(listener_pids),
+            }
+        listener_pids = before["listener_pids"]
+        listener_error = before["listener_error"]
+        before_tree = before["process_evidence"]
+        after_tree = runtime_process_tree(listener_pids)
+        stable_pids = stable_process_pids(before_tree, after_tree)
+        process_evidence = {
+            **after_tree,
+            "identity_check_performed": True,
+            "stable_pids": stable_pids,
+            "identity_check_complete": process_identity_check_complete(before_tree, after_tree),
+        }
         gpu_evidence = correlate_runtime_gpu(
             runtime, snapshot, listener_pids, listener_error,
-            process_pids=process_evidence["pids"] if process_evidence["available"] else None,
+            process_pids=stable_pids,
             process_evidence=process_evidence,
         )
     else:
@@ -100,8 +118,23 @@ async def gpus() -> GpuSnapshot:
 @app.get("/api/runtimes")
 async def runtimes() -> dict[str, Any]:
     configured = runtime_registry()
+    observations = {}
+    for runtime in configured:
+        if runtime.enabled:
+            listener_pids, listener_error = runtime_listener_pids(runtime.base_url)
+            observations[runtime.id] = {
+                "listener_pids": listener_pids,
+                "listener_error": listener_error,
+                "process_evidence": runtime_process_tree(listener_pids),
+            }
     gpu_snapshot = read_gpu_snapshot()
-    results = [await probe_runtime(runtime, gpu_snapshot) for runtime in configured]
+    results = [
+        await probe_runtime(
+            runtime, gpu_snapshot,
+            process_observation_before=observations.get(runtime.id),
+        )
+        for runtime in configured
+    ]
     return {"configured": len(configured), "runtimes": results}
 
 

@@ -273,8 +273,8 @@ def test_runtime_process_tree_discovers_descendant_pids(tmp_path):
     (child / "task" / "200").mkdir(parents=True)
     (parent / "task" / "100" / "children").write_text("200")
     (child / "task" / "200" / "children").write_text("")
-    (parent / "cmdline").write_bytes(b"python\\x00proxy\\x00")
-    (child / "cmdline").write_bytes(b"llama-server\\x00--port\\x0011800\\x00")
+    (parent / "cmdline").write_bytes(b"python\x00proxy\x00")
+    (child / "cmdline").write_bytes(b"llama-server\x00--port\x0011800\x00")
 
     result = runtime_process_tree([100], proc_root=tmp_path)
     assert result["available"] is True

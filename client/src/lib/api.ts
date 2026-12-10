@@ -9,6 +9,22 @@ export type GpuDevice = {
   utilization_percent: number | null;
   temperature_c: number | null;
   driver_version: string | null;
+  performance_state: string | null;
+  fan_percent: number | null;
+  power_draw_w: number | null;
+  graphics_clock_mhz: number | null;
+  sm_clock_mhz: number | null;
+  memory_clock_mhz: number | null;
+  pcie_link_generation: number | null;
+  pcie_link_width: number | null;
+  processes: GpuProcess[];
+  processes_available: boolean;
+};
+
+export type GpuProcess = {
+  pid: number | null;
+  name: string | null;
+  memory_used_mib: number | null;
 };
 
 export type GpuSnapshot = {
@@ -16,6 +32,7 @@ export type GpuSnapshot = {
   source: string;
   captured_at: string;
   reason?: string;
+  processes_reason?: string | null;
   devices: GpuDevice[];
 };
 

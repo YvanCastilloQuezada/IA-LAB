@@ -309,7 +309,7 @@ def correlate_runtime_gpu(
     observed = sorted({gpu_uuid for gpu_uuid, _ in observed_pairs})
     if not observed:
         evidence = process_evidence or {}
-        if evidence.get("available") and not evidence.get("inspection_complete", True):
+        if process_evidence is not None and not evidence.get("inspection_complete", True):
             result["gpu_assignment_status"] = "process_tree_incomplete"
             result["gpu_assignment_reason"] = (
                 "No se encontró coincidencia en la parte observable del árbol; "

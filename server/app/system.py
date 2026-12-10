@@ -159,19 +159,34 @@ def runtime_listener_pids(base_url: str) -> tuple[list[int] | None, str | None]:
 def runtime_process_tree(
     listener_pids: list[int] | None, proc_root: str | Path = "/proc",
 ) -> dict[str, Any]:
-    """Inspect listener processes and descendants using Linux /proc evidence."""
+    """Inspect listener processes and descendants; report incomplete traversal explicitly."""
     if listener_pids is None:
-        return {"available": False, "pids": [], "processes": [], "reason": "listener PID no observable"}
+        return {
+            "available": False, "inspection_complete": False, "pids": [],
+            "processes": [], "unreadable_pids": [], "reason": "listener PID no observable",
+            "truncated": False,
+        }
     root = Path(proc_root)
     discovered: dict[int, dict[str, Any]] = {}
     pending = list(listener_pids)
     visited: set[int] = set()
+    unreadable_pids: list[int] = []
+    inspection_complete = True
+
     while pending and len(visited) < 256:
         pid = pending.pop(0)
         if pid in visited or pid <= 0:
             continue
         visited.add(pid)
         process_dir = root / str(pid)
+        try:
+            # A process directory that vanished or cannot be read is not evidence.
+            process_dir.stat()
+        except OSError:
+            unreadable_pids.append(pid)
+            inspection_complete = False
+            continue
+
         try:
             exe = str((process_dir / "exe").resolve(strict=True))
         except (OSError, RuntimeError):
@@ -181,32 +196,55 @@ def runtime_process_tree(
             argv0 = raw_cmdline.split(b"\x00", 1)[0].decode(errors="replace").strip() or None
         except OSError:
             argv0 = None
+
+        # Linux /proc/<pid>/stat field 22 is the process start time in clock ticks.
+        # It is retained as evidence to help distinguish PID reuse across observations.
+        start_time_ticks = None
+        try:
+            stat_text = (process_dir / "stat").read_text()
+            stat_tail = stat_text[stat_text.rfind(")") + 2:].split()
+            if len(stat_tail) > 19:
+                start_time_ticks = int(stat_tail[19])
+        except (OSError, ValueError, IndexError):
+            pass
+
         executable_name = Path(exe).name if exe else None
         process_name = executable_name or (Path(argv0).name if argv0 else None)
         children: set[int] = set()
         try:
             task_root = process_dir / "task"
-            for task_dir in task_root.iterdir():
+            task_dirs = list(task_root.iterdir())
+            if not task_dirs:
+                inspection_complete = False
+            for task_dir in task_dirs:
                 try:
                     children_text = (task_dir / "children").read_text()
                     children.update(int(value) for value in children_text.split() if value.isdigit())
                 except (OSError, ValueError):
-                    continue
+                    inspection_complete = False
         except OSError:
-            pass
+            inspection_complete = False
+
         discovered[pid] = {
             "pid": pid, "parent_observed": pid not in listener_pids,
             "executable_name": executable_name, "process_name": process_name,
             "identity_available": bool(process_name),
+            "start_time_ticks": start_time_ticks,
         }
         pending.extend(child for child in children if child not in visited)
+
+    truncated = bool(pending)
+    if truncated:
+        inspection_complete = False
     processes = [discovered[pid] for pid in sorted(discovered)]
     return {
         "available": bool(processes),
+        "inspection_complete": inspection_complete and not unreadable_pids,
         "pids": sorted(discovered),
         "processes": processes,
+        "unreadable_pids": sorted(set(unreadable_pids)),
         "reason": None if processes else "No se pudo leer evidencia de procesos en /proc",
-        "truncated": bool(pending),
+        "truncated": truncated,
     }
 
 
@@ -270,8 +308,16 @@ def correlate_runtime_gpu(
     ]
     observed = sorted({gpu_uuid for gpu_uuid, _ in observed_pairs})
     if not observed:
-        result["gpu_assignment_status"] = "process_not_found"
-        result["gpu_assignment_reason"] = "El PID listener no aparece en el inventario de procesos GPU"
+        evidence = process_evidence or {}
+        if process_evidence is not None and not evidence.get("inspection_complete", True):
+            result["gpu_assignment_status"] = "process_tree_incomplete"
+            result["gpu_assignment_reason"] = (
+                "No se encontró coincidencia en la parte observable del árbol; "
+                "la inspección de procesos fue parcial"
+            )
+        else:
+            result["gpu_assignment_status"] = "process_not_found"
+            result["gpu_assignment_reason"] = "Ningún PID observado del runtime aparece en el inventario de procesos GPU"
         return result
     if len(observed) != 1:
         result["gpu_assignment_status"] = "ambiguous_gpu"

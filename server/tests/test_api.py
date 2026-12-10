@@ -150,3 +150,66 @@ def test_runtime_gpu_metadata_never_claims_observed_assignment():
         "gpu_assignment_status": "unconfigured",
         "observed_gpu_uuid": None,
     }
+
+
+
+def test_runtime_gpu_correlation_matches_listener_pid_to_gpu_uuid():
+    from app.config import RuntimeConfig
+    from app.system import correlate_runtime_gpu
+
+    runtime = RuntimeConfig("runtime-a", "Runtime A", "http://127.0.0.1:11800", "GPU-abc")
+    snapshot = {"available": True, "devices": [
+        {"uuid": "GPU-abc", "processes_available": True, "processes": [{"pid": 1180}]},
+        {"uuid": "GPU-def", "processes_available": True, "processes": [{"pid": 1181}]},
+    ]}
+    result = correlate_runtime_gpu(runtime, snapshot, [1180])
+    assert result["gpu_assignment_status"] == "matched"
+    assert result["observed_gpu_uuid"] == "GPU-abc"
+    assert result["listener_pid"] == 1180
+
+
+def test_runtime_gpu_correlation_detects_gpu_mismatch():
+    from app.config import RuntimeConfig
+    from app.system import correlate_runtime_gpu
+
+    runtime = RuntimeConfig("runtime-a", "Runtime A", "http://127.0.0.1:11800", "GPU-abc")
+    snapshot = {"available": True, "devices": [
+        {"uuid": "GPU-def", "processes_available": True, "processes": [{"pid": 1180}]},
+    ]}
+    result = correlate_runtime_gpu(runtime, snapshot, [1180])
+    assert result["gpu_assignment_status"] == "mismatch"
+    assert result["observed_gpu_uuid"] == "GPU-def"
+
+
+def test_runtime_gpu_correlation_keeps_unknown_when_pid_is_not_observed():
+    from app.config import RuntimeConfig
+    from app.system import correlate_runtime_gpu
+
+    runtime = RuntimeConfig("runtime-a", "Runtime A", "http://127.0.0.1:11800", "GPU-abc")
+    snapshot = {"available": True, "devices": [
+        {"uuid": "GPU-abc", "processes_available": True, "processes": []},
+    ]}
+    result = correlate_runtime_gpu(runtime, snapshot, [1180])
+    assert result["gpu_assignment_status"] == "process_not_found"
+    assert result["observed_gpu_uuid"] is None
+
+
+def test_runtime_gpu_correlation_preserves_unavailable_process_telemetry():
+    from app.config import RuntimeConfig
+    from app.system import correlate_runtime_gpu
+
+    runtime = RuntimeConfig("runtime-a", "Runtime A", "http://127.0.0.1:11800", "GPU-abc")
+    result = correlate_runtime_gpu(runtime, {"available": True, "devices": [
+        {"uuid": "GPU-abc", "processes_available": False, "processes": []},
+    ]}, [1180], None)
+    assert result["gpu_assignment_status"] == "process_telemetry_unavailable"
+    assert result["observed_gpu_uuid"] is None
+
+
+def test_runtime_gpu_correlation_reports_listener_not_found():
+    from app.config import RuntimeConfig
+    from app.system import correlate_runtime_gpu
+
+    runtime = RuntimeConfig("runtime-a", "Runtime A", "http://127.0.0.1:11800", "GPU-abc")
+    result = correlate_runtime_gpu(runtime, {"available": True, "devices": []}, [])
+    assert result["gpu_assignment_status"] == "listener_not_found"

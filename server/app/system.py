@@ -2,10 +2,12 @@ from __future__ import annotations
 
 import csv
 import io
+import re
 import shutil
 import subprocess
 from datetime import datetime, timezone
 from typing import Any
+from urllib.parse import urlsplit
 
 
 def _optional_int(value: str) -> int | None:
@@ -114,3 +116,90 @@ def read_gpu_snapshot() -> dict[str, Any]:
         "processes_reason": None if process_ok else process_output,
         "devices": devices,
     }
+
+
+
+def runtime_listener_pids(base_url: str) -> tuple[list[int] | None, str | None]:
+    """Return local TCP listener PIDs; None means the observation is unavailable."""
+    parsed = urlsplit(base_url)
+    host = (parsed.hostname or "").lower()
+    if host not in {"localhost", "127.0.0.1", "::1"}:
+        return None, "runtime remoto: el PID no es observable desde este host"
+    if parsed.port is None:
+        return None, "URL de runtime sin puerto explícito"
+    executable = shutil.which("ss")
+    if not executable:
+        return None, "ss no está disponible para identificar el proceso listener"
+    try:
+        result = subprocess.run(
+            [executable, "-ltnp"], capture_output=True, text=True,
+            timeout=3, check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        return None, str(exc)
+    if result.returncode != 0:
+        return None, result.stderr.strip() or "No se pudo consultar ss"
+    pids: set[int] = set()
+    for line in result.stdout.splitlines():
+        columns = line.split()
+        if len(columns) < 5 or not columns[3].endswith(f":{parsed.port}"):
+            continue
+        pids.update(int(value) for value in re.findall(r"pid=(\d+)", line))
+    return sorted(pids), None
+
+
+def correlate_runtime_gpu(
+    runtime: Any, gpu_snapshot: dict[str, Any],
+    listener_pids: list[int] | None, listener_error: str | None = None,
+) -> dict[str, Any]:
+    """Correlate declared runtime GPU with process evidence from the canonical snapshot."""
+    declared = runtime.gpu_uuid
+    result = {
+        "gpu_uuid": declared,
+        "gpu_assignment_status": "unconfigured" if not declared else "declared_unverified",
+        "observed_gpu_uuid": None,
+        "listener_pid": None,
+        "gpu_assignment_reason": None,
+    }
+    if not declared:
+        return result
+    if listener_pids is None:
+        result["gpu_assignment_status"] = "listener_unavailable"
+        result["gpu_assignment_reason"] = listener_error or "PID listener no observable"
+        return result
+    if not listener_pids:
+        result["gpu_assignment_status"] = "listener_not_found"
+        result["gpu_assignment_reason"] = "No se encontró un proceso escuchando en el puerto configurado"
+        return result
+    if len(listener_pids) != 1:
+        result["gpu_assignment_status"] = "ambiguous_listener"
+        result["gpu_assignment_reason"] = "Más de un PID aparece asociado al puerto"
+        return result
+    pid = listener_pids[0]
+    result["listener_pid"] = pid
+    if not gpu_snapshot.get("available"):
+        result["gpu_assignment_status"] = "gpu_telemetry_unavailable"
+        result["gpu_assignment_reason"] = gpu_snapshot.get("reason") or "Telemetría GPU no disponible"
+        return result
+    devices = gpu_snapshot.get("devices", [])
+    if not devices or not all(device.get("processes_available") for device in devices):
+        result["gpu_assignment_status"] = "process_telemetry_unavailable"
+        result["gpu_assignment_reason"] = gpu_snapshot.get("processes_reason") or "Inventario de procesos GPU no disponible"
+        return result
+    observed = [
+        device["uuid"] for device in devices
+        if any(process.get("pid") == pid for process in device.get("processes", []))
+    ]
+    if not observed:
+        result["gpu_assignment_status"] = "process_not_found"
+        result["gpu_assignment_reason"] = "El PID listener no aparece en el inventario de procesos GPU"
+        return result
+    if len(observed) != 1:
+        result["gpu_assignment_status"] = "ambiguous_gpu"
+        result["gpu_assignment_reason"] = "El PID aparece en más de una GPU"
+        return result
+    result["observed_gpu_uuid"] = observed[0]
+    result["gpu_assignment_status"] = "matched" if observed[0] == declared else "mismatch"
+    if observed[0] != declared:
+        result["gpu_assignment_reason"] = "La GPU observada no coincide con el UUID declarado"
+    return result

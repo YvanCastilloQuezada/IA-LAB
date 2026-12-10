@@ -95,9 +95,9 @@ function WorkspaceVariables({ side, config, update }: {
   </aside>;
 }
 
-function HpuWorkspace({ side, messages, draft, setDraft, onSend }: {
-  side: Side; messages: ChatMessage[]; draft: string; setDraft: (value: string) => void;
-  onSend: () => void;
+function HpuWorkspace({ side, messages, topPrompt, setTopPrompt, draft, setDraft, onSend }: {
+  side: Side; messages: ChatMessage[]; topPrompt: string; setTopPrompt: (value: string) => void;
+  draft: string; setDraft: (value: string) => void; onSend: () => void;
 }) {
   return <section className="ail-hpu">
     <header className="ail-hpu-header">
@@ -191,6 +191,8 @@ export default function ArkiAiLabCockpitPage() {
   const [activeModule, setActiveModule] = useState<ModuleId>("dashboard");
   const [configA, setConfigA] = useState<WorkspaceConfig>(initialConfig);
   const [configB, setConfigB] = useState<WorkspaceConfig>(initialConfig);
+  const [topPromptA, setTopPromptA] = useState("");
+  const [topPromptB, setTopPromptB] = useState("");
   const [draftA, setDraftA] = useState("");
   const [draftB, setDraftB] = useState("");
   const [messagesA, setMessagesA] = useState<ChatMessage[]>([]);
@@ -236,8 +238,8 @@ export default function ArkiAiLabCockpitPage() {
       <ModuleWorkspace active={activeModule} />
     </div> : <div className="ail-five-panel">
       <WorkspaceVariables side="A" config={configA} update={updateConfigA} />
-      <HpuWorkspace side="A" messages={messagesA} draft={draftA} setDraft={setDraftA} onSend={() => register("A")} />
-      <HpuWorkspace side="B" messages={messagesB} draft={draftB} setDraft={setDraftB} onSend={() => register("B")} />
+      <HpuWorkspace side="A" messages={messagesA} topPrompt={topPromptA} setTopPrompt={setTopPromptA} draft={draftA} setDraft={setDraftA} onSend={() => register("A")} />
+      <HpuWorkspace side="B" messages={messagesB} topPrompt={topPromptB} setTopPrompt={setTopPromptB} draft={draftB} setDraft={setDraftB} onSend={() => register("B")} />
       <WorkspaceVariables side="B" config={configB} update={updateConfigB} />
       <CopilotPanel />
     </div>}

@@ -306,3 +306,46 @@ def test_models_catalog_skips_gpu_process_introspection(monkeypatch):
         "id": "model-a", "runtime_id": "runtime-a", "runtime_label": "Runtime A",
         "gpu_uuid": "GPU-abc", "gpu_assignment_status": "declared_unverified",
     }]
+
+
+
+def test_runtime_process_tree_reports_partial_traversal(tmp_path):
+    from app.system import runtime_process_tree
+
+    process = tmp_path / "100"
+    (process / "task" / "100").mkdir(parents=True)
+    # Missing task/children means the descendant inventory is not complete.
+    (process / "cmdline").write_bytes(b"python\\x00")
+    result = runtime_process_tree([100], proc_root=tmp_path)
+    assert result["available"] is True
+    assert result["inspection_complete"] is False
+    assert result["pids"] == [100]
+
+
+def test_runtime_process_tree_does_not_claim_unreadable_pid_as_observed(tmp_path):
+    from app.system import runtime_process_tree
+
+    result = runtime_process_tree([999], proc_root=tmp_path)
+    assert result["available"] is False
+    assert result["inspection_complete"] is False
+    assert result["pids"] == []
+    assert result["unreadable_pids"] == [999]
+
+
+def test_gpu_correlation_does_not_claim_process_absence_from_partial_tree():
+    from app.config import RuntimeConfig
+    from app.system import correlate_runtime_gpu
+
+    runtime = RuntimeConfig("runtime-a", "Runtime A", "http://127.0.0.1:11800", "GPU-abc")
+    snapshot = {"available": True, "devices": [
+        {"uuid": "GPU-abc", "processes_available": True, "processes": []},
+    ]}
+    evidence = {
+        "available": True, "inspection_complete": False,
+        "processes": [{"pid": 1180}], "pids": [1180],
+    }
+    result = correlate_runtime_gpu(
+        runtime, snapshot, [1180], process_pids=[1180], process_evidence=evidence,
+    )
+    assert result["gpu_assignment_status"] == "process_tree_incomplete"
+    assert result["observed_gpu_uuid"] is None

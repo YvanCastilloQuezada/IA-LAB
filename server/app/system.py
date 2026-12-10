@@ -3,6 +3,7 @@ from __future__ import annotations
 import csv
 import io
 import re
+from pathlib import Path
 import shutil
 import subprocess
 from datetime import datetime, timezone
@@ -154,9 +155,59 @@ def runtime_listener_pids(base_url: str) -> tuple[list[int] | None, str | None]:
     return sorted(pids), None
 
 
+
+def runtime_process_tree(
+    listener_pids: list[int] | None, proc_root: str | Path = "/proc",
+) -> dict[str, Any]:
+    """Inspect listener processes and descendants using Linux /proc evidence."""
+    if listener_pids is None:
+        return {"available": False, "pids": [], "processes": [], "reason": "listener PID no observable"}
+    root = Path(proc_root)
+    discovered: dict[int, dict[str, Any]] = {}
+    pending = list(listener_pids)
+    visited: set[int] = set()
+    while pending and len(visited) < 256:
+        pid = pending.pop(0)
+        if pid in visited or pid <= 0:
+            continue
+        visited.add(pid)
+        process_dir = root / str(pid)
+        try:
+            exe = str((process_dir / "exe").resolve(strict=True))
+        except (OSError, RuntimeError):
+            exe = None
+        try:
+            raw_cmdline = (process_dir / "cmdline").read_bytes()
+            cmdline = raw_cmdline.replace(b"\\x00", b" ").decode(errors="replace").strip() or None
+        except OSError:
+            cmdline = None
+        children: list[int] = []
+        try:
+            children_text = (process_dir / "task" / str(pid) / "children").read_text()
+            children = [int(value) for value in children_text.split() if value.isdigit()]
+        except (OSError, ValueError):
+            pass
+        discovered[pid] = {
+            "pid": pid, "parent_observed": pid not in listener_pids,
+            "executable": exe, "cmdline": cmdline,
+            "identity_available": bool(exe or cmdline),
+        }
+        pending.extend(child for child in children if child not in visited)
+    processes = [discovered[pid] for pid in sorted(discovered)]
+    return {
+        "available": bool(processes),
+        "pids": sorted(discovered),
+        "processes": processes,
+        "reason": None if processes else "No se pudo leer evidencia de procesos en /proc",
+        "truncated": bool(pending),
+    }
+
+
 def correlate_runtime_gpu(
     runtime: Any, gpu_snapshot: dict[str, Any],
     listener_pids: list[int] | None, listener_error: str | None = None,
+    process_pids: list[int] | None = None,
+    process_evidence: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Correlate declared runtime GPU with process evidence from the canonical snapshot."""
     declared = runtime.gpu_uuid
@@ -165,6 +216,8 @@ def correlate_runtime_gpu(
         "gpu_assignment_status": "unconfigured" if not declared else "declared_unverified",
         "observed_gpu_uuid": None,
         "listener_pid": None,
+        "gpu_process_pid": None,
+        "runtime_processes": (process_evidence or {}).get("processes", []),
         "gpu_assignment_reason": None,
         "gpu_assignment_observed_at": gpu_snapshot.get("captured_at"),
         "gpu_assignment_source": "ss+nvidia-smi PID correlation",
@@ -201,10 +254,14 @@ def correlate_runtime_gpu(
         result["gpu_assignment_status"] = "process_telemetry_unavailable"
         result["gpu_assignment_reason"] = gpu_snapshot.get("processes_reason") or "Inventario de procesos GPU no disponible"
         return result
-    observed = [
-        device["uuid"] for device in devices
-        if any(process.get("pid") == pid for process in device.get("processes", []))
+    candidate_pids = set(process_pids or [pid])
+    observed_pairs = [
+        (device["uuid"], process.get("pid"))
+        for device in devices
+        for process in device.get("processes", [])
+        if process.get("pid") in candidate_pids
     ]
+    observed = sorted({gpu_uuid for gpu_uuid, _ in observed_pairs})
     if not observed:
         result["gpu_assignment_status"] = "process_not_found"
         result["gpu_assignment_reason"] = "El PID listener no aparece en el inventario de procesos GPU"
@@ -214,6 +271,8 @@ def correlate_runtime_gpu(
         result["gpu_assignment_reason"] = "El PID aparece en más de una GPU"
         return result
     result["observed_gpu_uuid"] = observed[0]
+    matched_pids = sorted({process_pid for gpu_uuid, process_pid in observed_pairs if gpu_uuid == observed[0]})
+    result["gpu_process_pid"] = matched_pids[0] if len(matched_pids) == 1 else None
     result["gpu_assignment_status"] = "matched" if observed[0] == declared else "mismatch"
     if observed[0] != declared:
         result["gpu_assignment_reason"] = "La GPU observada no coincide con el UUID declarado"

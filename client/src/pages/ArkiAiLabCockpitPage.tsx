@@ -480,6 +480,12 @@ export default function ArkiAiLabCockpitPage() {
       runtime_id: config.runtime, model_id: config.model, gpu_uuid: observedGpuUuid,
       payload: { role: "user", content: redactActivityText(draft).slice(0, 8000), truncated: draft.length > 8000 },
     });
+    const assignedItem = workItems.find(item => item.item_id === workItemId);
+    if (assignedItem && ["not_started", "planned"].includes(assignedItem.status)) {
+      const today = new Date().toISOString().slice(0, 10);
+      try { await iaLabApi.updateProjectMemoryItem(workItemId, { status: "in_progress", actual_start: today }); }
+      catch { /* Progress tracking must not block the model request. */ }
+    }
     try {
       const messages = [
         ...(config.systemPrompt.trim() ? [{ role: "system" as const, content: config.systemPrompt.trim() }] : []),

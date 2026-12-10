@@ -468,3 +468,68 @@ def test_project_memory_requires_evidence_for_verified_and_accepted(monkeypatch,
     assert verified.status_code == 200
     accepted = client.put(f"/api/project-memory/items/{item_id}", json={"status":"accepted"})
     assert accepted.status_code == 200
+
+
+
+def test_project_director_wbs_fields_persist(monkeypatch, tmp_path):
+    monkeypatch.setenv("IA_LAB_MEMORY_DB", str(tmp_path / "project-director.sqlite3"))
+    response = client.get("/api/project-memory")
+    assert response.status_code == 200
+    item_id = response.json()["items"][0]["item_id"]
+    update = client.put(f"/api/project-memory/items/{item_id}", json={
+        "objective": "Supervisar y controlar el módulo.",
+        "work_description": "Definir alcance, responsable y planificación.",
+        "expected_outcome": "Actividad planificada y trazable.",
+        "acceptance_criteria": ["Objetivo definido", "Responsable asignado"],
+        "maturity": "basic", "owner_type": "agent", "owner_id": "director-agent",
+        "priority": 2, "planned_start": "2026-12-11", "planned_finish": "2026-12-15",
+        "duration_days": 5, "dependencies": [], "milestone": False,
+    })
+    assert update.status_code == 200
+    body = update.json()
+    assert body["objective"] == "Supervisar y controlar el módulo."
+    assert body["acceptance_criteria"] == ["Objetivo definido", "Responsable asignado"]
+    assert body["maturity"] == "basic"
+    assert body["owner_type"] == "agent"
+    assert body["priority"] == 2
+    assert body["dependencies"] == []
+    assert client.get("/api/project-memory").json()["items"][0]["owner_id"] == "director-agent"
+
+
+def test_project_director_rejects_invalid_planning_values(monkeypatch, tmp_path):
+    monkeypatch.setenv("IA_LAB_MEMORY_DB", str(tmp_path / "project-director-invalid.sqlite3"))
+    item_id = client.get("/api/project-memory").json()["items"][0]["item_id"]
+    assert client.put(f"/api/project-memory/items/{item_id}", json={"maturity":"expert"}).status_code == 422
+    assert client.put(f"/api/project-memory/items/{item_id}", json={"owner_type":"robot"}).status_code == 422
+    assert client.put(f"/api/project-memory/items/{item_id}", json={"priority":9}).status_code == 422
+    assert client.put(f"/api/project-memory/items/{item_id}", json={"duration_days":-1}).status_code == 422
+
+
+def test_project_director_activity_event_append_only(monkeypatch, tmp_path):
+    monkeypatch.setenv("IA_LAB_MEMORY_DB", str(tmp_path / "project-director-events.sqlite3"))
+    item_id = client.get("/api/project-memory").json()["items"][0]["item_id"]
+    event = {
+        "event_type": "file_changed", "source": "instrumented_agent",
+        "summary": "Changed a project file before commit.",
+        "work_item_id": item_id, "actor_type": "agent", "actor_id": "agent-a",
+        "session_id": "session-1", "runtime_id": "runtime-a", "model_id": "model-a",
+        "process_pid": 1234, "gpu_uuid": "GPU-test", "confidence": 0.95,
+        "payload": {"path":"src/example.py","change":"modified"},
+    }
+    created = client.post("/api/project-memory/activity-events", json=event)
+    assert created.status_code == 200
+    assert created.json()["recorded"] is True
+    snapshot = client.get("/api/project-memory").json()
+    assert len(snapshot["activity_events"]) == 1
+    assert snapshot["activity_events"][0]["actor_id"] == "agent-a"
+    assert snapshot["activity_events"][0]["gpu_uuid"] == "GPU-test"
+    assert snapshot["activity_events"][0]["payload"]["path"] == "src/example.py"
+
+
+def test_project_director_activity_event_rejects_unknown_work_item(monkeypatch, tmp_path):
+    monkeypatch.setenv("IA_LAB_MEMORY_DB", str(tmp_path / "project-director-event-invalid.sqlite3"))
+    response = client.post("/api/project-memory/activity-events", json={
+        "event_type":"tool_call","source":"agent","summary":"Unknown work item",
+        "work_item_id":"missing/item/0",
+    })
+    assert response.status_code == 404

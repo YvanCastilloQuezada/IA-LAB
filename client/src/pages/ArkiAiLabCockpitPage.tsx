@@ -1,11 +1,12 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { ApiError, iaLabApi, type AvailableModel, type GpuSnapshot, type RuntimeStatus } from "../lib/api";
 import "./ArkiAiLabCockpitPage.css";
+import ProjectMemoryWorkspace from "./ProjectMemoryWorkspace";
 
 type Side = "A" | "B";
 type ModuleId =
   | "dashboard" | "model-lab" | "training" | "gpu-runtime"
-  | "evaluation" | "memory" | "experiments" | "benchmark" | "integration";
+  | "evaluation" | "memory" | "experiments" | "benchmark" | "integration" | "project-memory";
 
 type WorkspaceConfig = {
   gpu: string;
@@ -19,16 +20,16 @@ type WorkspaceConfig = {
 
 type ChatMessage = { id: number; role: "user" | "assistant"; text: string; timestamp: string };
 
-const modules: Array<{ id: ModuleId; label: string; short: string }> = [
-  { id: "dashboard", label: "Dashboard", short: "Inicio" },
-  { id: "model-lab", label: "Model Lab", short: "Modelos" },
-  { id: "training", label: "Training & Fine-Tuning", short: "Training" },
-  { id: "gpu-runtime", label: "GPU & Runtime", short: "GPU" },
-  { id: "evaluation", label: "Evaluation Engine", short: "Evaluación" },
-  { id: "memory", label: "Memory Lab", short: "Memoria" },
-  { id: "experiments", label: "Experiment Management", short: "Experimentos" },
-  { id: "benchmark", label: "Benchmark & Evidence", short: "Benchmark" },
-  { id: "integration", label: "IA-ARE Integration", short: "Integración" },
+const modules: Array<{ id: ModuleId; label: string; short: string; description: string }> = [
+  { id: "dashboard", label: "Dashboard", short: "Inicio", description: "Vista general del laboratorio, accesos y estado de los espacios de trabajo." },
+  { id: "model-lab", label: "Model Lab", short: "Modelos", description: "Catálogo, integridad, compatibilidad y despliegue de modelos locales." },
+  { id: "training", label: "Training & Fine-Tuning", short: "Training", description: "Preparación de datos, fine-tuning, trabajos de entrenamiento y exportación." },
+  { id: "gpu-runtime", label: "GPU & Runtime", short: "GPU", description: "Telemetría y gestión de GPU y runtimes. La selección referencial no reasigna procesos activos." },
+  { id: "evaluation", label: "Evaluation Engine", short: "Evaluación", description: "Baterías, protocolos, ejecuciones, resultados y regresión de modelos." },
+  { id: "memory", label: "Memory Lab", short: "Memoria", description: "Fuentes documentales, ingestión, recuperación semántica y memoria contextual." },
+  { id: "experiments", label: "Experiment Management", short: "Experimentos", description: "Registro, diseño, campañas, ejecuciones y comparación experimental." },
+  { id: "benchmark", label: "Benchmark & Evidence", short: "Benchmark", description: "Medición de rendimiento, recursos, calidad y evidencia reproducible." },
+  { id: "integration", label: "IA-ARE Integration", short: "Integración", description: "Contratos, artefactos aprobados, validación y entrega hacia IA-ARE." },
 ];
 
 const initialConfig = (): WorkspaceConfig => ({
@@ -384,7 +385,7 @@ export default function ArkiAiLabCockpitPage() {
   const [showModule, setShowModule] = useState(false);
   const [activeSection, setActiveSection] = useState("gpu-monitor");
 
-  const activeLabel = useMemo(() => modules.find(item => item.id === activeModule)?.label ?? "Dashboard", [activeModule]);
+  const activeModuleMeta = useMemo(() => modules.find(item => item.id === activeModule), [activeModule]);\n  const activeSectionMeta = useMemo(() => moduleSections[activeModule]?.find(item => item.id === activeSection), [activeModule, activeSection]);\n  const activeLabel = activeModuleMeta?.label ?? "Dashboard";
   const updateConfigA = (patch: Partial<WorkspaceConfig>) => setConfigA(current => ({ ...current, ...patch }));
   const updateConfigB = (patch: Partial<WorkspaceConfig>) => setConfigB(current => ({ ...current, ...patch }));
 
@@ -462,7 +463,7 @@ export default function ArkiAiLabCockpitPage() {
       <div className="ail-brand"><div className="ail-brand-mark">AI</div><div><strong>IA-LAB</strong><small>INDEPENDENT AI RESEARCH LAB</small></div></div>
       <nav className="ail-module-nav" aria-label="Módulos IA-LAB">
         {modules.map(item => <button key={item.id} type="button"
-          className={activeModule === item.id ? "active" : ""}
+          title={item.description}\n          className={activeModule === item.id ? "active" : ""}
           aria-current={activeModule === item.id ? "page" : undefined}
           onClick={() => { setActiveModule(item.id); setShowModule(item.id !== "dashboard"); setActiveSection(moduleSections[item.id]?.[0]?.id ?? ""); }}>
           {item.label}
@@ -476,14 +477,14 @@ export default function ArkiAiLabCockpitPage() {
       <div className="ail-mainbar-right"><span className="ail-pill">A / B INDEPENDIENTES</span><span className="ail-pill ail-pill-muted">API: ESTADO POR MÓDULO</span></div>
     </div>
 
-    {showModule && moduleSections[activeModule] && <nav className="ail-submodule-nav" aria-label={`Submódulos de ${activeLabel}`}>
+    {showModule && <div className="ail-context-tooltip"><span>DESCRIPCIÓN DEL MÓDULO</span><strong>{activeLabel}</strong><p>{activeModuleMeta?.description}</p>{activeSectionMeta && <><span>SUBMÓDULO ACTIVO · {activeSectionMeta.label}</span><p>{activeSectionMeta.description}</p></>}</div>}\n\n    {showModule && moduleSections[activeModule] && <nav className="ail-submodule-nav" aria-label={`Submódulos de ${activeLabel}`}>
       {moduleSections[activeModule]!.map(section => <button key={section.id} type="button"
         className={activeSection === section.id ? "active" : ""}
         aria-current={activeSection === section.id ? "page" : undefined}
-        onClick={() => setActiveSection(section.id)}>{section.label}</button>)}
+        title={section.description}\n        onClick={() => setActiveSection(section.id)}>{section.label}</button>)}
     </nav>}
 
-    {showModule && activeModule !== "dashboard" ? <div className="ail-module-shell">
+    {showModule && activeModule === "project-memory" ? <div className="ail-module-shell"><button type="button" className="ail-back" onClick={() => { setActiveModule("dashboard"); setShowModule(false); }}>← Volver al cockpit</button><ProjectMemoryWorkspace /></div> : showModule && activeModule !== "dashboard" ? <div className="ail-module-shell">
       <button type="button" className="ail-back" onClick={() => { setActiveModule("dashboard"); setShowModule(false); }}>← Volver al cockpit</button>
       <ModuleWorkspace active={activeModule} sectionId={activeSection} />
     </div> : <div className="ail-five-panel">

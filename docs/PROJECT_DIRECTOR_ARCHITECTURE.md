@@ -184,8 +184,9 @@ The existing API uses SQLite through `server/app/project_memory.py`.
 - Override: `IA_LAB_MEMORY_DB`.
 - Existing task records are not overwritten during startup seeding.
 - Task updates append before/after records to `project_events`.
-- GET `/api/project-memory` returns modules, task records, and recent events.
-- PUT `/api/project-memory/items/{item_id}` updates one task.
+- GET `/api/project-memory` returns modules, task records, state-change history, and recent activity events.
+- PUT `/api/project-memory/items/{item_id}` updates one work item and its planning fields.
+- POST `/api/project-memory/activity-events` appends one observed event; it does not automatically change task status.
 
 A SQLite file inside an ephemeral container is not durable across container replacement. Production deployment must mount persistent storage, configure `IA_LAB_MEMORY_DB` to that volume, and verify survival after restart. This has not been confirmed by repository CI.
 

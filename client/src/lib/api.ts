@@ -41,6 +41,8 @@ export type RuntimeStatus = {
   label: string;
   base_url: string;
   gpu_uuid: string | null;
+  gpu_assignment_status: "declared_unverified" | "unconfigured";
+  observed_gpu_uuid: string | null;
   enabled: boolean;
   healthy: boolean;
   health_status?: number;
@@ -55,6 +57,7 @@ export type AvailableModel = {
   runtime_id: string;
   runtime_label: string;
   gpu_uuid: string | null;
+  gpu_assignment_status: "declared_unverified" | "unconfigured";
 };
 export type ModelList = { models: AvailableModel[] };
 export type ChatRole = "system" | "user" | "assistant";

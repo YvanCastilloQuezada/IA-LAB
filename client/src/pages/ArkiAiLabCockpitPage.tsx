@@ -393,6 +393,8 @@ export default function ArkiAiLabCockpitPage() {
   const [sendingB, setSendingB] = useState(false);
   const [errorA, setErrorA] = useState<string | null>(null);
   const [errorB, setErrorB] = useState<string | null>(null);
+  const [sessionA] = useState(() => `hpu-a-${Date.now()}-${Math.random().toString(36).slice(2,8)}`);
+  const [sessionB] = useState(() => `hpu-b-${Date.now()}-${Math.random().toString(36).slice(2,8)}`);
 
   const [showModule, setShowModule] = useState(false);
   const [activeSection, setActiveSection] = useState("gpu-monitor");
@@ -435,12 +437,30 @@ export default function ArkiAiLabCockpitPage() {
     const setMessages = side === "A" ? setMessagesA : setMessagesB;
     const setDraft = side === "A" ? setDraftA : setDraftB;
     const currentMessages = side === "A" ? messagesA : messagesB;
+    const sessionId = side === "A" ? sessionA : sessionB;
+    const runtime = runtimeList.find(item => item.id === config.runtime);
+    const observedGpuUuid = runtime?.gpu_assignment_status === "matched" ? runtime.observed_gpu_uuid : null;
+    const recordActivity = async (event: {
+      event_type: string; source: string; summary: string; actor_type: string;
+      actor_id: string; session_id: string; runtime_id: string; model_id: string;
+      gpu_uuid: string | null; payload: Record<string, unknown>;
+    }) => {
+      try { await iaLabApi.appendProjectActivityEvent({ ...event, work_item_id: null,
+        process_pid: runtime?.gpu_process_pid ?? null, confidence: observedGpuUuid ? 1 : 0.65 }); }
+      catch { /* Activity logging must not break inference; ingestion errors remain non-blocking. */ }
+    };
     setSending(true);
     setError(null);
     const timestamp = () => new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
     const userMessage: ChatMessage = { id: Date.now(), role: "user", text: draft, timestamp: timestamp() };
     setMessages(current => [...current, userMessage]);
     setDraft("");
+    await recordActivity({
+      event_type: "chat_message", source: "hpu_chat", summary: `HPU ${side} · consulta: ${draft.slice(0, 500)}`,
+      actor_type: "human", actor_id: "workspace-user", session_id: sessionId,
+      runtime_id: config.runtime, model_id: config.model, gpu_uuid: observedGpuUuid,
+      payload: { role: "user", content: draft.slice(0, 8000), truncated: draft.length > 8000 },
+    });
     try {
       const messages = [
         ...(config.systemPrompt.trim() ? [{ role: "system" as const, content: config.systemPrompt.trim() }] : []),
@@ -461,11 +481,23 @@ export default function ArkiAiLabCockpitPage() {
       setMessages(current => [...current, {
         id: Date.now() + 1, role: "assistant", text: answer, timestamp: timestamp(),
       }]);
+      await recordActivity({
+        event_type: "chat_message", source: "hpu_chat", summary: `HPU ${side} · respuesta: ${answer.slice(0, 500)}`,
+        actor_type: "model", actor_id: config.model, session_id: sessionId,
+        runtime_id: config.runtime, model_id: config.model, gpu_uuid: observedGpuUuid,
+        payload: { role: "assistant", content: answer.slice(0, 8000), truncated: answer.length > 8000 },
+      });
     } catch (error) {
       const message = error instanceof ApiError
         ? `${error.message} (HTTP ${error.status || "sin conexión"})`
         : error instanceof Error ? error.message : "Error desconocido durante la inferencia";
       setError(message);
+      await recordActivity({
+        event_type: "chat_error", source: "hpu_chat", summary: `HPU ${side} · error de inferencia: ${message.slice(0, 400)}`,
+        actor_type: "runtime", actor_id: config.runtime, session_id: sessionId,
+        runtime_id: config.runtime, model_id: config.model, gpu_uuid: observedGpuUuid,
+        payload: { error: message.slice(0, 2000) },
+      });
     } finally {
       setSending(false);
     }

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { ApiError, iaLabApi, type ProjectMemorySnapshot, type ProjectMemoryItem } from "../lib/api";
 import "./ProjectMemoryWorkspace.css";
 
@@ -34,6 +34,41 @@ export default function ProjectMemoryWorkspace() {
     catch(e){setError(e instanceof ApiError?e.message:"No se pudo cargar la memoria persistente.");}
   };
   useEffect(()=>{void load();const timer=window.setInterval(()=>{void load();},5000);return ()=>window.clearInterval(timer);},[]);
+  const lastGpuProcesses=useRef<Record<string,string>>({});
+  useEffect(()=>{
+    let active=true;
+    const observe=async()=>{
+      const [gpuResult,runtimeResult]=await Promise.allSettled([iaLabApi.gpus(),iaLabApi.runtimes()]);
+      if(!active||gpuResult.status!=="fulfilled"||runtimeResult.status!=="fulfilled"||!gpuResult.value.available)return;
+      const runtimes=runtimeResult.value.runtimes;
+      for(const device of gpuResult.value.devices){
+        if(!device.processes_available)continue;
+        const processSignature=device.processes.map(item=>`${item.pid??"?"}:${item.name??"unknown"}`).sort().join("|");
+        if(lastGpuProcesses.current[device.uuid]===processSignature)continue;
+        lastGpuProcesses.current[device.uuid]=processSignature;
+        const correlations=runtimes.filter(runtime=>runtime.gpu_assignment_status==="matched"&&runtime.observed_gpu_uuid===device.uuid);
+        const processNames=device.processes.map(item=>`${item.name??"proceso"} (PID ${item.pid??"N/D"})`);
+        const summary=processNames.length?processNames.join(", "):"Sin procesos compute observados";
+        try{
+          await iaLabApi.appendProjectActivityEvent({
+            event_type:"gpu_process_snapshot",source:"nvidia_smi",summary:`${device.name}: ${summary}`,
+            work_item_id:null,actor_type:"observer",actor_id:"gpu-process-monitor",
+            session_id:null,runtime_id:correlations.length===1?correlations[0].id:null,
+            model_id:null,process_pid:device.processes.length===1?device.processes[0].pid:null,
+            gpu_uuid:device.uuid,confidence:1,
+            payload:{captured_at:gpuResult.value.captured_at,gpu_name:device.name,
+              processes:device.processes,runtime_correlations:correlations.map(runtime=>({
+                runtime_id:runtime.id,listener_pid:runtime.listener_pid,gpu_process_pid:runtime.gpu_process_pid,
+                status:runtime.gpu_assignment_status,model_ids:runtime.models,
+              }))},
+          });
+        }catch{/* Telemetry persistence must not interrupt the workspace. */}
+      }
+    };
+    void observe();
+    const timer=window.setInterval(()=>{void observe();},15000);
+    return ()=>{active=false;window.clearInterval(timer);};
+  },[]);
   const items=snapshot?.items??[];
   const selectedItem=items.find(item=>item.item_id===selected)??null;
   useEffect(()=>{if(selectedItem)setDraft({

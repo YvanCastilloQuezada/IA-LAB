@@ -1,6 +1,25 @@
 from pydantic import BaseModel, Field
 
 
+class GpuDevice(BaseModel):
+    uuid: str
+    name: str
+    memory_total_mib: int | None = None
+    memory_used_mib: int | None = None
+    memory_free_mib: int | None = None
+    utilization_percent: int | None = None
+    temperature_c: int | None = None
+    driver_version: str | None = None
+
+
+class GpuSnapshot(BaseModel):
+    available: bool
+    source: str
+    captured_at: str
+    reason: str | None = None
+    devices: list[GpuDevice]
+
+
 class ChatMessage(BaseModel):
     role: str
     content: str

@@ -3,12 +3,13 @@ from __future__ import annotations
 import json
 import os
 import sqlite3
+import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 router = APIRouter(prefix="/api/project-memory", tags=["project-memory"])
 
@@ -47,6 +48,8 @@ class ItemUpdate(BaseModel):
     milestone: bool | None = None
 
 class ActivityEventInput(BaseModel):
+    # Contrato común: conservar la compatibilidad histórica de V1.
+    schema_version: int = Field(default=1, ge=1, le=2)
     event_type: str
     source: str
     summary: str
@@ -61,6 +64,169 @@ class ActivityEventInput(BaseModel):
     confidence: float = Field(default=1.0, ge=0.0, le=1.0)
     payload: dict[str, Any] = Field(default_factory=dict)
 
+    # Campos exclusivos de V2. Se mantienen sin restricciones globales
+    # para que no alteren la interpretación de solicitudes V1.
+    producer_id: str | None = None
+    source_instance_id: str | None = None
+    idempotency_key: str | None = None
+    correlation_id: str | None = None
+    parent_event_id: str | None = None
+    tool_name: str | None = None
+    tool_invocation_id: str | None = None
+    repository: str | None = None
+    branch: str | None = None
+    git_head: str | None = None
+    file_path: str | None = None
+    change_kind: str | None = None
+    before_sha256: str | None = None
+    after_sha256: str | None = None
+    redaction_status: str = "not_assessed"
+
+    @model_validator(mode="before")
+    @classmethod
+    def discard_v2_fields_for_v1(cls, value):
+        if not isinstance(value, dict):
+            return value
+
+        data = dict(value)
+        version = data.get("schema_version", 1)
+        if version in (1, "1"):
+            for name in (
+                "producer_id", "source_instance_id", "idempotency_key",
+                "correlation_id", "parent_event_id", "tool_name",
+                "tool_invocation_id", "repository", "branch", "git_head",
+                "file_path", "change_kind", "before_sha256",
+                "after_sha256", "redaction_status",
+            ):
+                data.pop(name, None)
+        return data
+
+    @model_validator(mode="after")
+    def validate_v2_contract(self):
+        if self.schema_version != 2:
+            return self
+
+        limits = {
+            "event_type": 100,
+            "source": 100,
+            "summary": 2000,
+            "producer_id": 200,
+            "source_instance_id": 200,
+            "idempotency_key": 255,
+            "correlation_id": 255,
+            "parent_event_id": 36,
+            "tool_name": 200,
+            "tool_invocation_id": 255,
+            "repository": 500,
+            "branch": 500,
+            "git_head": 64,
+            "file_path": 2000,
+            "change_kind": 50,
+            "redaction_status": 50,
+        }
+
+        for name, maximum in limits.items():
+            value = getattr(self, name)
+            if name in ("event_type", "source", "summary"):
+                if not value or len(value) > maximum:
+                    raise ValueError(f"{name} debe tener entre 1 y {maximum} caracteres")
+            elif value is not None and len(value) > maximum:
+                raise ValueError(f"{name} supera el máximo de {maximum} caracteres")
+
+        for name in ("producer_id", "idempotency_key"):
+            value = getattr(self, name)
+            if value is not None and (
+                not value.strip() or value != value.strip()
+            ):
+                raise ValueError(
+                    f"{name} no puede estar vacío ni contener espacios exteriores"
+                )
+
+        if self.git_head is not None:
+            value = self.git_head
+            if (
+                len(value) not in (40, 64)
+                or any(c not in "0123456789abcdefABCDEF" for c in value)
+            ):
+                raise ValueError(
+                    "git_head debe ser un SHA hexadecimal de 40 o 64 caracteres"
+                )
+
+        if self.process_pid is not None and self.process_pid <= 0:
+            raise ValueError("process_pid debe ser mayor que cero en V2")
+
+        for name in ("before_sha256", "after_sha256"):
+            value = getattr(self, name)
+            if value is not None:
+                if len(value) != 64 or any(c not in "0123456789abcdefABCDEF" for c in value):
+                    raise ValueError(f"{name} debe contener 64 caracteres hexadecimales")
+
+        return self
+
+
+MAX_ACTIVITY_EVENT_BYTES = 64 * 1024
+
+
+def activity_event_canonical_json(event: ActivityEventInput) -> str:
+    return json.dumps(
+        event.model_dump(mode="json"),
+        ensure_ascii=False,
+        sort_keys=True,
+        separators=(",", ":"),
+    )
+
+
+def activity_event_fingerprint(event: ActivityEventInput) -> str:
+    import hashlib
+    canonical = activity_event_canonical_json(event).encode("utf-8")
+    return hashlib.sha256(canonical).hexdigest()
+
+
+def stored_activity_event_fingerprint(row: sqlite3.Row) -> str:
+    data = dict(row)
+    payload_json = data.pop("payload_json", "{}")
+    data.pop("id", None)
+    data.pop("event_id", None)
+    data.pop("created_at", None)
+    data["payload"] = json.loads(payload_json)
+
+    model_fields = ActivityEventInput.model_fields
+    normalized = {
+        name: data[name]
+        for name in model_fields
+        if name in data
+    }
+    event = ActivityEventInput.model_validate(normalized)
+    return activity_event_fingerprint(event)
+
+
+def validate_activity_file_path(value: str | None) -> None:
+    if value is None:
+        return
+
+    import ntpath
+
+    if "\x00" in value:
+        raise HTTPException(
+            status_code=422,
+            detail="file_path no puede contener caracteres NUL",
+        )
+
+    normalized = value.replace("\\", "/")
+    drive, _ = ntpath.splitdrive(value)
+
+    if (
+        drive
+        or value.startswith(("/", "\\"))
+        or normalized.startswith("//")
+        or ".." in normalized.split("/")
+    ):
+        raise HTTPException(
+            status_code=422,
+            detail="file_path debe ser una ruta relativa sin traversal",
+        )
+
+
 VALID_STATUSES = {"not_started", "planned", "in_progress", "blocked", "implemented", "verified", "accepted", "discarded"}
 VALID_MATURITY = {"initial", "basic", "intermediate", "advanced", "strengthened", "integrated", "consolidated"}
 VALID_OWNER_TYPES = {"unassigned", "human", "agent", "team"}
@@ -73,6 +239,8 @@ def connect() -> sqlite3.Connection:
     path.parent.mkdir(parents=True, exist_ok=True)
     db = sqlite3.connect(path)
     db.row_factory = sqlite3.Row
+    # Serialize schema inspection and additive migrations.
+    db.execute("BEGIN IMMEDIATE")
     db.execute("""CREATE TABLE IF NOT EXISTS project_items (
         item_id TEXT PRIMARY KEY, module_id TEXT NOT NULL, section_id TEXT NOT NULL,
         task TEXT NOT NULL, status TEXT NOT NULL, notes TEXT NOT NULL DEFAULT '',
@@ -108,6 +276,61 @@ def connect() -> sqlite3.Connection:
         actor_type TEXT NOT NULL, actor_id TEXT, session_id TEXT,
         runtime_id TEXT, model_id TEXT, process_pid INTEGER, gpu_uuid TEXT,
         confidence REAL NOT NULL, payload_json TEXT NOT NULL, created_at TEXT NOT NULL)""")
+    # Additive migration: legacy event rows remain intact.
+    activity_columns = {
+        row["name"] for row in db.execute(
+            "PRAGMA table_info(project_activity_events)"
+        )
+    }
+    activity_migrations = {
+        "event_id": "TEXT",
+        "schema_version": "INTEGER NOT NULL DEFAULT 1",
+        "producer_id": "TEXT",
+        "source_instance_id": "TEXT",
+        "idempotency_key": "TEXT",
+        "correlation_id": "TEXT",
+        "parent_event_id": "TEXT",
+        "tool_name": "TEXT",
+        "tool_invocation_id": "TEXT",
+        "repository": "TEXT",
+        "branch": "TEXT",
+        "git_head": "TEXT",
+        "file_path": "TEXT",
+        "change_kind": "TEXT",
+        "before_sha256": "TEXT",
+        "after_sha256": "TEXT",
+        "redaction_status": "TEXT NOT NULL DEFAULT 'not_assessed'",
+        "event_fingerprint": "TEXT",
+    }
+    for column, definition in activity_migrations.items():
+        if column not in activity_columns:
+            db.execute(
+                f"ALTER TABLE project_activity_events "
+                f"ADD COLUMN {column} {definition}"
+            )
+
+    # Give historical rows stable identifiers without changing their content.
+    legacy_rows = db.execute(
+        "SELECT id FROM project_activity_events WHERE event_id IS NULL"
+    ).fetchall()
+    for legacy_row in legacy_rows:
+        db.execute(
+            "UPDATE project_activity_events SET event_id=? WHERE id=?",
+            (str(uuid.uuid4()), legacy_row["id"]),
+        )
+
+    db.execute("""
+        CREATE UNIQUE INDEX IF NOT EXISTS
+        idx_activity_event_id_unique
+        ON project_activity_events(event_id)
+    """)
+    db.execute("""
+        CREATE UNIQUE INDEX IF NOT EXISTS
+        idx_activity_producer_idempotency
+        ON project_activity_events(producer_id, idempotency_key)
+        WHERE producer_id IS NOT NULL
+          AND idempotency_key IS NOT NULL
+    """)
     for module in MODULES:
         for section in module["sections"]:
             for index, task in enumerate(section["tasks"]):
@@ -191,21 +414,128 @@ def update_project_item(item_id: str, update: ItemUpdate) -> dict[str, Any]:
 
 @router.post("/activity-events")
 def append_activity_event(event: ActivityEventInput) -> dict[str, Any]:
+    is_v2 = event.schema_version == 2
+
+    canonical = activity_event_canonical_json(event)
+    event_bytes = canonical.encode("utf-8")
+
+    # Los límites de tamaño y ruta pertenecen exclusivamente al contrato V2.
+    if is_v2 and len(event_bytes) > MAX_ACTIVITY_EVENT_BYTES:
+        raise HTTPException(
+            status_code=413,
+            detail="El evento supera el límite de 64 KiB",
+        )
+
+    if is_v2:
+        validate_activity_file_path(event.file_path)
+
+    fingerprint = activity_event_fingerprint(event)
+
     db = connect()
     try:
+        db.execute("BEGIN IMMEDIATE")
+
+        if is_v2:
+            if not event.producer_id or not event.idempotency_key:
+                raise HTTPException(
+                    status_code=422,
+                    detail="Los eventos v2 requieren producer_id e idempotency_key",
+                )
+
+            if event.parent_event_id:
+                parent = db.execute(
+                    "SELECT 1 FROM project_activity_events WHERE event_id=?",
+                    (event.parent_event_id,),
+                ).fetchone()
+                if parent is None:
+                    raise HTTPException(
+                        status_code=422,
+                        detail="parent_event_id no referencia un evento existente",
+                    )
+
         if event.work_item_id:
-            exists = db.execute("SELECT 1 FROM project_items WHERE item_id=?", (event.work_item_id,)).fetchone()
+            exists = db.execute(
+                "SELECT 1 FROM project_items WHERE item_id=?",
+                (event.work_item_id,),
+            ).fetchone()
             if exists is None:
-                raise HTTPException(status_code=404, detail="La actividad referencia una tarea inexistente")
+                raise HTTPException(
+                    status_code=404,
+                    detail="La actividad referencia una tarea inexistente",
+                )
+
+        if is_v2:
+            existing = db.execute(
+                """SELECT * FROM project_activity_events
+                   WHERE producer_id=? AND idempotency_key=?""",
+                (event.producer_id, event.idempotency_key),
+            ).fetchone()
+
+            if existing is not None:
+                stored = existing["event_fingerprint"]
+                if not stored:
+                    stored = stored_activity_event_fingerprint(existing)
+                    db.execute(
+                        "UPDATE project_activity_events "
+                        "SET event_fingerprint=? WHERE id=?",
+                        (stored, existing["id"]),
+                    )
+
+                if stored != fingerprint:
+                    raise HTTPException(
+                        status_code=409,
+                        detail="La clave idempotente ya existe con contenido diferente",
+                    )
+
+                db.commit()
+                return {
+                    "id": existing["id"],
+                    "event_id": existing["event_id"],
+                    "created_at": existing["created_at"],
+                    "recorded": True,
+                    "duplicate": True,
+                }
+
         timestamp = now()
-        cursor = db.execute("""INSERT INTO project_activity_events
-            (event_type,source,summary,work_item_id,actor_type,actor_id,session_id,
-             runtime_id,model_id,process_pid,gpu_uuid,confidence,payload_json,created_at)
-            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
-            (event.event_type,event.source,event.summary,event.work_item_id,event.actor_type,
-             event.actor_id,event.session_id,event.runtime_id,event.model_id,event.process_pid,
-             event.gpu_uuid,event.confidence,json.dumps(event.payload,ensure_ascii=False),timestamp))
+        event_id = str(uuid.uuid4())
+
+        cursor = db.execute(
+            """INSERT INTO project_activity_events
+            (event_id, schema_version, producer_id, source_instance_id,
+             idempotency_key, correlation_id, parent_event_id,
+             tool_name, tool_invocation_id, repository, branch, git_head,
+             file_path, change_kind, before_sha256, after_sha256,
+             redaction_status, event_fingerprint, event_type, source,
+             summary, work_item_id, actor_type, actor_id, session_id,
+             runtime_id, model_id, process_pid, gpu_uuid, confidence,
+             payload_json, created_at)
+            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+            (
+                event_id, event.schema_version, event.producer_id,
+                event.source_instance_id, event.idempotency_key,
+                event.correlation_id, event.parent_event_id,
+                event.tool_name, event.tool_invocation_id,
+                event.repository, event.branch, event.git_head,
+                event.file_path, event.change_kind,
+                event.before_sha256, event.after_sha256,
+                event.redaction_status, fingerprint, event.event_type,
+                event.source, event.summary, event.work_item_id,
+                event.actor_type, event.actor_id, event.session_id,
+                event.runtime_id, event.model_id, event.process_pid,
+                event.gpu_uuid, event.confidence,
+                json.dumps(event.payload, ensure_ascii=False), timestamp,
+            ),
+        )
         db.commit()
-        return {"id":cursor.lastrowid,"created_at":timestamp,"recorded":True}
+        return {
+            "id": cursor.lastrowid,
+            "event_id": event_id,
+            "created_at": timestamp,
+            "recorded": True,
+            "duplicate": False,
+        }
+    except Exception:
+        db.rollback()
+        raise
     finally:
         db.close()

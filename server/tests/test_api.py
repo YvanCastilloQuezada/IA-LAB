@@ -519,6 +519,8 @@ def test_project_director_activity_event_append_only(monkeypatch, tmp_path):
     created = client.post("/api/project-memory/activity-events", json=event)
     assert created.status_code == 200
     assert created.json()["recorded"] is True
+    assert isinstance(created.json()["id"], int)
+    assert created.json()["id"] > 0
     snapshot = client.get("/api/project-memory").json()
     assert len(snapshot["activity_events"]) == 1
     assert snapshot["activity_events"][0]["actor_id"] == "agent-a"
@@ -544,3 +546,861 @@ def test_project_director_cors_allows_put_from_configured_frontend():
     })
     assert response.status_code == 200
     assert "PUT" in response.headers.get("access-control-allow-methods", "")
+
+
+def test_project_director_v2_event_is_idempotent(monkeypatch, tmp_path):
+    monkeypatch.setenv(
+        "IA_LAB_MEMORY_DB", str(tmp_path / "project-director-v2-idempotency.sqlite3")
+    )
+    event = {
+        "schema_version": 2,
+        "event_type": "file_changed",
+        "source": "local_observer",
+        "summary": "Observed a local file change.",
+        "producer_id": "observer-host-01",
+        "source_instance_id": "instance-01",
+        "idempotency_key": "change-001",
+        "correlation_id": "session-001",
+        "repository": "IA-LAB",
+        "branch": "work/pr8-validation",
+        "git_head": "a" * 40,
+        "file_path": "server/app/example.py",
+        "change_kind": "modified",
+        "before_sha256": "b" * 64,
+        "after_sha256": "c" * 64,
+        "redaction_status": "not_assessed",
+    }
+
+    first = client.post("/api/project-memory/activity-events", json=event)
+    second = client.post("/api/project-memory/activity-events", json=event)
+
+    assert first.status_code == 200
+    assert second.status_code == 200
+    assert first.json()["duplicate"] is False
+    assert second.json()["duplicate"] is True
+    assert first.json()["event_id"] == second.json()["event_id"]
+    assert isinstance(first.json()["id"], int)
+    assert first.json()["id"] > 0
+    assert second.json()["id"] == first.json()["id"]
+
+    snapshot = client.get("/api/project-memory").json()
+    assert len(snapshot["activity_events"]) == 1
+
+
+def test_project_director_v2_requires_producer_and_idempotency(monkeypatch, tmp_path):
+    monkeypatch.setenv(
+        "IA_LAB_MEMORY_DB", str(tmp_path / "project-director-v2-required.sqlite3")
+    )
+    response = client.post("/api/project-memory/activity-events", json={
+        "schema_version": 2,
+        "event_type": "tool_call",
+        "source": "agent_connector",
+        "summary": "Tool invocation",
+        "producer_id": "agent-connector-01",
+    })
+    assert response.status_code == 422
+
+
+def test_project_director_v2_rejects_invalid_file_path(monkeypatch, tmp_path):
+    monkeypatch.setenv(
+        "IA_LAB_MEMORY_DB", str(tmp_path / "project-director-v2-path.sqlite3")
+    )
+    response = client.post("/api/project-memory/activity-events", json={
+        "schema_version": 2,
+        "event_type": "file_changed",
+        "source": "local_observer",
+        "summary": "Invalid path",
+        "producer_id": "observer-01",
+        "idempotency_key": "path-001",
+        "file_path": "../outside-secret.txt",
+    })
+    assert response.status_code == 422
+
+
+def test_project_director_v2_rejects_unknown_parent_event(monkeypatch, tmp_path):
+    monkeypatch.setenv(
+        "IA_LAB_MEMORY_DB", str(tmp_path / "project-director-v2-parent.sqlite3")
+    )
+    response = client.post("/api/project-memory/activity-events", json={
+        "schema_version": 2,
+        "event_type": "tool_result",
+        "source": "agent_connector",
+        "summary": "Child event",
+        "producer_id": "agent-connector-01",
+        "idempotency_key": "child-001",
+        "parent_event_id": "00000000-0000-0000-0000-000000000000",
+    })
+    assert response.status_code == 422
+
+
+def test_project_director_v2_rejects_idempotency_payload_conflict(monkeypatch, tmp_path):
+    monkeypatch.setenv(
+        "IA_LAB_MEMORY_DB", str(tmp_path / "idempotency-conflict.sqlite3")
+    )
+    base = {
+        "schema_version": 2,
+        "event_type": "file_changed",
+        "source": "local_observer",
+        "summary": "Original event",
+        "producer_id": "observer-01",
+        "idempotency_key": "same-key",
+        "file_path": "src/example.py",
+    }
+    first = client.post("/api/project-memory/activity-events", json=base)
+    changed = {**base, "summary": "Different event"}
+    second = client.post("/api/project-memory/activity-events", json=changed)
+
+    assert first.status_code == 200
+    assert second.status_code == 409
+    assert len(client.get("/api/project-memory").json()["activity_events"]) == 1
+
+
+def test_project_director_v2_rejects_unsafe_paths(monkeypatch, tmp_path):
+    monkeypatch.setenv(
+        "IA_LAB_MEMORY_DB", str(tmp_path / "unsafe-paths.sqlite3")
+    )
+    paths = [
+        "../secret.txt",
+        r"..\secret.txt",
+        "C:/secret.txt",
+        r"C:\secret.txt",
+        r"\\server\share\secret.txt",
+        "/etc/passwd",
+        "folder/\x00name.txt",
+    ]
+    for index, path in enumerate(paths):
+        response = client.post("/api/project-memory/activity-events", json={
+            "schema_version": 2,
+            "event_type": "file_changed",
+            "source": "local_observer",
+            "summary": "Path validation",
+            "producer_id": "observer-path-test",
+            "idempotency_key": f"path-{index}",
+            "file_path": path,
+        })
+        assert response.status_code == 422, (path, response.text)
+
+
+def test_project_director_v2_rejects_oversized_event(monkeypatch, tmp_path):
+    monkeypatch.setenv(
+        "IA_LAB_MEMORY_DB", str(tmp_path / "oversized-event.sqlite3")
+    )
+    response = client.post("/api/project-memory/activity-events", json={
+        "schema_version": 2,
+        "event_type": "file_changed",
+        "source": "local_observer",
+        "summary": "Large payload",
+        "producer_id": "observer-large",
+        "idempotency_key": "large-001",
+        "payload": {"data": "x" * (70 * 1024)},
+    })
+    assert response.status_code == 413
+
+def test_project_director_v2_migrates_legacy_activity_events(monkeypatch, tmp_path):
+    import sqlite3
+    import uuid
+    from app import project_memory
+
+    database = tmp_path / "legacy-activity.sqlite3"
+    monkeypatch.setenv("IA_LAB_MEMORY_DB", str(database))
+
+    # Esquema histórico anterior a las columnas v2.
+    db = sqlite3.connect(database)
+    db.execute("""
+        CREATE TABLE project_activity_events (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            event_type TEXT NOT NULL,
+            source TEXT NOT NULL,
+            summary TEXT NOT NULL,
+            work_item_id TEXT,
+            actor_type TEXT NOT NULL,
+            actor_id TEXT,
+            session_id TEXT,
+            runtime_id TEXT,
+            model_id TEXT,
+            process_pid INTEGER,
+            gpu_uuid TEXT,
+            confidence REAL NOT NULL,
+            payload_json TEXT NOT NULL,
+            created_at TEXT NOT NULL
+        )
+    """)
+    db.execute("""
+        INSERT INTO project_activity_events (
+            event_type, source, summary, work_item_id,
+            actor_type, actor_id, session_id, runtime_id,
+            model_id, process_pid, gpu_uuid, confidence,
+            payload_json, created_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    """, (
+        "file_changed", "legacy_observer", "Historical event",
+        None, "system", "legacy-01", "session-old", None,
+        None, None, None, 0.95, '{"preserved":true}',
+        "2025-01-15T10:00:00+00:00",
+    ))
+    db.commit()
+    db.close()
+
+    migrated = project_memory.connect()
+    try:
+        row = migrated.execute(
+            "SELECT * FROM project_activity_events WHERE id=1"
+        ).fetchone()
+
+        assert row is not None
+        assert row["event_type"] == "file_changed"
+        assert row["source"] == "legacy_observer"
+        assert row["summary"] == "Historical event"
+        assert row["actor_id"] == "legacy-01"
+        assert row["confidence"] == 0.95
+        assert row["payload_json"] == '{"preserved":true}'
+        assert row["created_at"] == "2025-01-15T10:00:00+00:00"
+
+        assert row["schema_version"] == 1
+        assert row["event_id"]
+        uuid.UUID(row["event_id"])
+        assert row["event_fingerprint"] is None
+
+        first_event_id = row["event_id"]
+        columns = {
+            item["name"]
+            for item in migrated.execute(
+                "PRAGMA table_info(project_activity_events)"
+            )
+        }
+        assert "event_fingerprint" in columns
+        assert "idempotency_key" in columns
+    finally:
+        migrated.close()
+
+    # Una segunda conexión no debe regenerar el identificador histórico.
+    migrated_again = project_memory.connect()
+    try:
+        row_again = migrated_again.execute(
+            "SELECT event_id FROM project_activity_events WHERE id=1"
+        ).fetchone()
+        assert row_again["event_id"] == first_event_id
+        assert migrated_again.execute(
+            "SELECT COUNT(*) FROM project_activity_events"
+        ).fetchone()[0] == 1
+    finally:
+        migrated_again.close()
+
+
+def test_project_director_v2_concurrent_idempotency(monkeypatch, tmp_path):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Barrier
+    from app import project_memory
+
+    monkeypatch.setenv(
+        "IA_LAB_MEMORY_DB",
+        str(tmp_path / "concurrent-idempotency.sqlite3"),
+    )
+
+    # Inicializa el esquema antes de iniciar los dos escritores.
+    initialized = project_memory.connect()
+    initialized.close()
+
+    event = project_memory.ActivityEventInput.model_validate({
+        "schema_version": 2,
+        "event_type": "file_changed",
+        "source": "local_observer",
+        "summary": "Concurrent event",
+        "producer_id": "concurrent-observer",
+        "idempotency_key": "concurrent-key-001",
+        "file_path": "src/concurrent.py",
+    })
+
+    barrier = Barrier(2)
+
+    def submit():
+        barrier.wait(timeout=10)
+        return project_memory.append_activity_event(event)
+
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        futures = [executor.submit(submit) for _ in range(2)]
+        results = [future.result(timeout=20) for future in futures]
+
+    assert sorted(result["duplicate"] for result in results) == [
+        False, True
+    ]
+    assert results[0]["event_id"] == results[1]["event_id"]
+
+    db = project_memory.connect()
+    try:
+        rows = db.execute(
+            """SELECT COUNT(*) AS total
+               FROM project_activity_events
+               WHERE producer_id=? AND idempotency_key=?""",
+            ("concurrent-observer", "concurrent-key-001"),
+        ).fetchone()
+        assert rows["total"] == 1
+    finally:
+        db.close()
+
+def test_project_director_v1_preserves_legacy_contract(monkeypatch, tmp_path):
+    import json
+    from app import project_memory
+
+    database = tmp_path / "v1-legacy-contract.sqlite3"
+    monkeypatch.setenv("IA_LAB_MEMORY_DB", str(database))
+
+    response = client.post("/api/project-memory/activity-events", json={
+        "event_type": "",
+        "source": "",
+        "summary": "",
+        "process_pid": 0,
+        "producer_id": "must-be-ignored",
+        "source_instance_id": "must-be-ignored",
+        "idempotency_key": "must-be-ignored",
+        "parent_event_id": "00000000-0000-0000-0000-000000000000",
+        "file_path": "../outside.txt",
+        "before_sha256": "invalid",
+        "after_sha256": "invalid",
+        "redaction_status": "x" * 100,
+    })
+
+    assert response.status_code == 200, response.text
+    assert response.json()["recorded"] is True
+    assert response.json()["duplicate"] is False
+
+    db = project_memory.connect()
+    try:
+        row = db.execute(
+            "SELECT * FROM project_activity_events WHERE id=?",
+            (response.json()["id"],),
+        ).fetchone()
+
+        assert row is not None
+        assert row["schema_version"] == 1
+        assert row["event_type"] == ""
+        assert row["source"] == ""
+        assert row["summary"] == ""
+        assert row["process_pid"] == 0
+        assert row["producer_id"] is None
+        assert row["source_instance_id"] is None
+        assert row["idempotency_key"] is None
+        assert row["parent_event_id"] is None
+        assert row["file_path"] is None
+        assert row["before_sha256"] is None
+        assert row["after_sha256"] is None
+        assert row["redaction_status"] == "not_assessed"
+        assert json.loads(row["payload_json"]) == {}
+    finally:
+        db.close()
+
+def test_project_director_v1_accepts_payload_over_64kib(monkeypatch, tmp_path):
+    import json
+    from app import project_memory
+
+    database = tmp_path / "v1-large-payload.sqlite3"
+    monkeypatch.setenv("IA_LAB_MEMORY_DB", str(database))
+
+    content = "x" * (70 * 1024)
+    response = client.post("/api/project-memory/activity-events", json={
+        "event_type": "legacy_large_payload",
+        "source": "legacy_client",
+        "summary": "V1 payload compatibility",
+        "payload": {"data": content},
+    })
+
+    assert response.status_code == 200, response.text
+
+    db = project_memory.connect()
+    try:
+        row = db.execute(
+            "SELECT payload_json FROM project_activity_events WHERE id=?",
+            (response.json()["id"],),
+        ).fetchone()
+        assert row is not None
+        stored = json.loads(row["payload_json"])
+        assert stored["data"] == content
+        assert len(stored["data"]) == 70 * 1024
+    finally:
+        db.close()
+
+def test_project_director_v2_rejects_invalid_common_fields(monkeypatch, tmp_path):
+    monkeypatch.setenv(
+        "IA_LAB_MEMORY_DB",
+        str(tmp_path / "v2-invalid-common-fields.sqlite3"),
+    )
+
+    response = client.post("/api/project-memory/activity-events", json={
+        "schema_version": 2,
+        "event_type": "",
+        "source": "local_observer",
+        "summary": "Invalid V2 event",
+        "producer_id": "observer-01",
+        "idempotency_key": "invalid-common-001",
+    })
+
+    assert response.status_code == 422
+
+def test_project_director_v2_rejects_blank_identity_values(monkeypatch, tmp_path):
+    monkeypatch.setenv(
+        "IA_LAB_MEMORY_DB", str(tmp_path / "blank-identities.sqlite3")
+    )
+
+    base = {
+        "schema_version": 2,
+        "event_type": "file_changed",
+        "source": "local_observer",
+        "summary": "Identity validation",
+        "producer_id": "observer-01",
+        "idempotency_key": "identity-001",
+    }
+
+    invalid_cases = [
+        {"producer_id": ""},
+        {"producer_id": "   "},
+        {"producer_id": " observer-01"},
+        {"idempotency_key": ""},
+        {"idempotency_key": "   "},
+        {"idempotency_key": "identity-001 "},
+    ]
+
+    for index, override in enumerate(invalid_cases):
+        payload = {**base, **override}
+
+        # Solo generar una clave única cuando el caso no está
+        # probando precisamente el valor de idempotency_key.
+        if "idempotency_key" not in override:
+            payload["idempotency_key"] = f"identity-{index}"
+
+        response = client.post(
+            "/api/project-memory/activity-events",
+            json=payload,
+        )
+        assert response.status_code == 422, (override, response.text)
+
+def test_project_director_v2_validates_git_head_format(monkeypatch, tmp_path):
+    monkeypatch.setenv(
+        "IA_LAB_MEMORY_DB", str(tmp_path / "git-head-validation.sqlite3")
+    )
+
+    base = {
+        "schema_version": 2,
+        "event_type": "repository_observed",
+        "source": "local_observer",
+        "summary": "Git head validation",
+        "producer_id": "observer-git",
+    }
+
+    invalid_values = [
+        "not-a-hash",
+        "a" * 39,
+        "a" * 41,
+        "g" * 40,
+        "a" * 63,
+        "a" * 65,
+    ]
+
+    for index, value in enumerate(invalid_values):
+        response = client.post(
+            "/api/project-memory/activity-events",
+            json={
+                **base,
+                "idempotency_key": f"invalid-git-head-{index}",
+                "git_head": value,
+            },
+        )
+        assert response.status_code == 422, (value, response.text)
+
+    for index, value in enumerate(("a" * 40, "b" * 64)):
+        response = client.post(
+            "/api/project-memory/activity-events",
+            json={
+                **base,
+                "idempotency_key": f"valid-git-head-{index}",
+                "git_head": value,
+            },
+        )
+        assert response.status_code == 200, (value, response.text)
+
+def test_project_director_v2_allows_documented_redaction_default(
+    monkeypatch, tmp_path
+):
+    from app import project_memory
+
+    monkeypatch.setenv(
+        "IA_LAB_MEMORY_DB", str(tmp_path / "redaction-default.sqlite3")
+    )
+
+    event = project_memory.ActivityEventInput.model_validate({
+        "schema_version": 2,
+        "event_type": "file_changed",
+        "source": "local_observer",
+        "summary": "Redaction default",
+        "producer_id": "observer-redaction",
+        "idempotency_key": "redaction-default-001",
+    })
+
+    assert event.redaction_status == "not_assessed"
+
+def test_project_director_v2_recovers_missing_stored_fingerprint(
+    monkeypatch, tmp_path
+):
+    from app import project_memory
+
+    monkeypatch.setenv(
+        "IA_LAB_MEMORY_DB", str(tmp_path / "fingerprint-recovery.sqlite3")
+    )
+
+    event = {
+        "schema_version": 2,
+        "event_type": "file_changed",
+        "source": "local_observer",
+        "summary": "Historical fingerprint recovery",
+        "producer_id": "fingerprint-observer",
+        "idempotency_key": "fingerprint-recovery-001",
+        "file_path": "src/recovery.py",
+        "payload": {"revision": 1},
+    }
+
+    first = client.post(
+        "/api/project-memory/activity-events", json=event
+    )
+    assert first.status_code == 200, first.text
+    assert first.json()["duplicate"] is False
+
+    db = project_memory.connect()
+    try:
+        db.execute(
+            """UPDATE project_activity_events
+               SET event_fingerprint=NULL WHERE event_id=?""",
+            (first.json()["event_id"],),
+        )
+        db.commit()
+    finally:
+        db.close()
+
+    replay = client.post(
+        "/api/project-memory/activity-events", json=event
+    )
+    assert replay.status_code == 200, replay.text
+    assert replay.json()["duplicate"] is True
+    assert replay.json()["event_id"] == first.json()["event_id"]
+
+    db = project_memory.connect()
+    try:
+        row = db.execute(
+            """SELECT event_fingerprint
+               FROM project_activity_events WHERE event_id=?""",
+            (first.json()["event_id"],),
+        ).fetchone()
+        assert row is not None
+        assert row["event_fingerprint"]
+        assert len(row["event_fingerprint"]) == 64
+    finally:
+        db.close()
+
+def test_project_director_v2_migrates_multiple_legacy_rows(
+    monkeypatch, tmp_path
+):
+    import sqlite3
+    import uuid
+    from app import project_memory
+
+    database = tmp_path / "legacy-batch.sqlite3"
+    monkeypatch.setenv("IA_LAB_MEMORY_DB", str(database))
+
+    db = sqlite3.connect(database)
+    db.execute("""
+        CREATE TABLE project_activity_events (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            event_type TEXT NOT NULL,
+            source TEXT NOT NULL,
+            summary TEXT NOT NULL,
+            work_item_id TEXT,
+            actor_type TEXT NOT NULL,
+            actor_id TEXT,
+            session_id TEXT,
+            runtime_id TEXT,
+            model_id TEXT,
+            process_pid INTEGER,
+            gpu_uuid TEXT,
+            confidence REAL NOT NULL,
+            payload_json TEXT NOT NULL,
+            created_at TEXT NOT NULL
+        )
+    """)
+
+    historical = [
+        ("event_a", "source_a", "summary_a", '{"n":1}', "2025-01-01T00:00:00+00:00"),
+        ("event_b", "source_b", "summary_b", '{"n":2}', "2025-01-02T00:00:00+00:00"),
+        ("event_c", "source_c", "summary_c", '{"n":3}', "2025-01-03T00:00:00+00:00"),
+    ]
+
+    for event_type, source, summary, payload, created_at in historical:
+        db.execute("""
+            INSERT INTO project_activity_events (
+                event_type, source, summary, actor_type,
+                confidence, payload_json, created_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?)
+        """, (
+            event_type, source, summary, "system",
+            1.0, payload, created_at,
+        ))
+
+    db.commit()
+    db.close()
+
+    migrated = project_memory.connect()
+    try:
+        rows = migrated.execute("""
+            SELECT * FROM project_activity_events ORDER BY id
+        """).fetchall()
+
+        assert len(rows) == 3
+        event_ids = [row["event_id"] for row in rows]
+
+        assert all(event_ids)
+        assert len(set(event_ids)) == 3
+        for event_id in event_ids:
+            uuid.UUID(event_id)
+
+        for index, row in enumerate(rows):
+            expected = historical[index]
+            assert row["event_type"] == expected[0]
+            assert row["source"] == expected[1]
+            assert row["summary"] == expected[2]
+            assert row["payload_json"] == expected[3]
+            assert row["created_at"] == expected[4]
+            assert row["schema_version"] == 1
+            assert row["event_fingerprint"] is None
+    finally:
+        migrated.close()
+
+    migrated_again = project_memory.connect()
+    try:
+        rows_again = migrated_again.execute("""
+            SELECT id, event_id FROM project_activity_events ORDER BY id
+        """).fetchall()
+
+        assert len(rows_again) == 3
+        assert [row["event_id"] for row in rows_again] == event_ids
+    finally:
+        migrated_again.close()
+
+def test_project_director_v2_conflict_rolls_back_without_extra_rows(
+    monkeypatch, tmp_path
+):
+    from app import project_memory
+
+    monkeypatch.setenv(
+        "IA_LAB_MEMORY_DB", str(tmp_path / "conflict-rollback.sqlite3")
+    )
+
+    original = {
+        "schema_version": 2,
+        "event_type": "file_changed",
+        "source": "local_observer",
+        "summary": "Original event",
+        "producer_id": "rollback-observer",
+        "idempotency_key": "rollback-key-001",
+        "file_path": "src/original.py",
+    }
+
+    first = client.post(
+        "/api/project-memory/activity-events", json=original
+    )
+    assert first.status_code == 200, first.text
+
+    conflicting = {
+        **original,
+        "summary": "Conflicting content",
+        "file_path": "src/conflicting.py",
+    }
+    conflict = client.post(
+        "/api/project-memory/activity-events", json=conflicting
+    )
+    assert conflict.status_code == 409
+
+    db = project_memory.connect()
+    try:
+        rows = db.execute("""
+            SELECT COUNT(*) AS total
+            FROM project_activity_events
+            WHERE producer_id=? AND idempotency_key=?
+        """, ("rollback-observer", "rollback-key-001")).fetchone()
+
+        assert rows["total"] == 1
+
+        stored = db.execute("""
+            SELECT summary, file_path
+            FROM project_activity_events
+            WHERE event_id=?
+        """, (first.json()["event_id"],)).fetchone()
+
+        assert stored["summary"] == "Original event"
+        assert stored["file_path"] == "src/original.py"
+    finally:
+        db.close()
+
+def test_project_director_v2_original_event_replays_after_conflict(
+    monkeypatch, tmp_path
+):
+    monkeypatch.setenv(
+        "IA_LAB_MEMORY_DB", str(tmp_path / "retry-after-conflict.sqlite3")
+    )
+
+    original = {
+        "schema_version": 2,
+        "event_type": "tool_call",
+        "source": "agent_connector",
+        "summary": "Original invocation",
+        "producer_id": "retry-observer",
+        "idempotency_key": "retry-key-001",
+        "tool_name": "read_file",
+    }
+
+    first = client.post(
+        "/api/project-memory/activity-events", json=original
+    )
+    assert first.status_code == 200, first.text
+
+    conflicting = {
+        **original,
+        "summary": "Different invocation",
+    }
+    conflict = client.post(
+        "/api/project-memory/activity-events", json=conflicting
+    )
+    assert conflict.status_code == 409
+
+    retry = client.post(
+        "/api/project-memory/activity-events", json=original
+    )
+    assert retry.status_code == 200, retry.text
+    assert retry.json()["duplicate"] is True
+    assert retry.json()["event_id"] == first.json()["event_id"]
+    assert retry.json()["id"] == first.json()["id"]
+
+    snapshot = client.get("/api/project-memory").json()
+    assert len(snapshot["activity_events"]) == 1
+
+
+def test_project_director_v2_concurrent_first_connection_migrates_legacy_db(
+    monkeypatch, tmp_path
+):
+    import sqlite3
+    import uuid
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Barrier
+    from app import project_memory
+
+    database = tmp_path / "concurrent-first-migration.sqlite3"
+    monkeypatch.setenv("IA_LAB_MEMORY_DB", str(database))
+
+    legacy = sqlite3.connect(database)
+    legacy.execute("""
+        CREATE TABLE project_activity_events (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            event_type TEXT NOT NULL,
+            source TEXT NOT NULL,
+            summary TEXT NOT NULL,
+            work_item_id TEXT,
+            actor_type TEXT NOT NULL,
+            actor_id TEXT,
+            session_id TEXT,
+            runtime_id TEXT,
+            model_id TEXT,
+            process_pid INTEGER,
+            gpu_uuid TEXT,
+            confidence REAL NOT NULL,
+            payload_json TEXT NOT NULL,
+            created_at TEXT NOT NULL
+        )
+    """)
+
+    historical = [
+        ("file_changed", "legacy_a", "Historical A", "system",
+         1.0, '{"legacy":"a"}', "2025-01-01T00:00:00+00:00"),
+        ("tool_call", "legacy_b", "Historical B", "agent",
+         0.9, '{"legacy":"b"}', "2025-01-02T00:00:00+00:00"),
+        ("decision", "legacy_c", "Historical C", "human",
+         0.8, '{"legacy":"c"}', "2025-01-03T00:00:00+00:00"),
+    ]
+
+    legacy.executemany("""
+        INSERT INTO project_activity_events (
+            event_type, source, summary, actor_type,
+            confidence, payload_json, created_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?)
+    """, historical)
+    legacy.commit()
+    legacy.close()
+
+    barrier = Barrier(2)
+
+    def first_connect():
+        barrier.wait(timeout=10)
+        connection = project_memory.connect()
+        try:
+            return connection.execute(
+                "SELECT COUNT(*) FROM project_activity_events"
+            ).fetchone()[0]
+        finally:
+            connection.close()
+
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        futures = [
+            executor.submit(first_connect),
+            executor.submit(first_connect),
+        ]
+        results = [future.result(timeout=30) for future in futures]
+
+    assert results == [3, 3]
+
+    migrated = project_memory.connect()
+    try:
+        rows = migrated.execute("""
+            SELECT id, event_type, source, summary, actor_type,
+                   confidence, payload_json, created_at,
+                   schema_version, event_id
+            FROM project_activity_events
+            ORDER BY id
+        """).fetchall()
+
+        assert len(rows) == 3
+        event_ids = [row["event_id"] for row in rows]
+        assert all(event_ids)
+        assert len(set(event_ids)) == 3
+
+        for event_id in event_ids:
+            uuid.UUID(event_id)
+
+        for index, row in enumerate(rows):
+            expected = historical[index]
+            assert row["event_type"] == expected[0]
+            assert row["source"] == expected[1]
+            assert row["summary"] == expected[2]
+            assert row["actor_type"] == expected[3]
+            assert row["confidence"] == expected[4]
+            assert row["payload_json"] == expected[5]
+            assert row["created_at"] == expected[6]
+            assert row["schema_version"] == 1
+
+        indexes = {
+            row["name"]
+            for row in migrated.execute(
+                "PRAGMA index_list(project_activity_events)"
+            )
+        }
+        assert "idx_activity_event_id_unique" in indexes
+        assert "idx_activity_producer_idempotency" in indexes
+        original_ids = list(event_ids)
+    finally:
+        migrated.close()
+
+    check = project_memory.connect()
+    try:
+        later_ids = [
+            row["event_id"]
+            for row in check.execute(
+                "SELECT event_id FROM project_activity_events ORDER BY id"
+            ).fetchall()
+        ]
+        assert later_ids == original_ids
+    finally:
+        check.close()

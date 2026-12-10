@@ -254,6 +254,13 @@ export default function ArkiAiLabCockpitPage() {
       <div className="ail-mainbar-right"><span className="ail-pill">A / B INDEPENDIENTES</span><span className="ail-pill ail-pill-muted">API NO CONECTADA</span></div>
     </div>
 
+    {activeModule === "gpu-runtime" && showModule && <nav className="ail-submodule-nav" aria-label="Submódulos GPU y Runtime">
+      {gpuRuntimeSections.map(section => <button key={section.id} type="button"
+        className={gpuSection === section.id ? "active" : ""}
+        aria-current={gpuSection === section.id ? "page" : undefined}
+        onClick={() => setGpuSection(section.id)}>{section.label}</button>)}
+    </nav>}
+
     {showModule && activeModule !== "dashboard" ? <div className="ail-module-shell">
       <button type="button" className="ail-back" onClick={() => { setActiveModule("dashboard"); setShowModule(false); }}>← Volver al cockpit</button>
       <ModuleWorkspace active={activeModule} gpuSection={gpuSection} />

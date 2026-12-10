@@ -160,7 +160,19 @@ function CopilotPanel() {
   </aside>;
 }
 
-function ModuleWorkspace({ active }: { active: ModuleId }) {
+type GpuRuntimeSectionId = "gpu-monitor" | "gpu-configuration" | "memory-rag" | "generation-optimization" | "auto-optimizer" | "profiles-calibration" | "multi-objective";
+
+const gpuRuntimeSections: Array<{ id: GpuRuntimeSectionId; label: string }> = [
+  { id: "gpu-monitor", label: "GPU Monitor" },
+  { id: "gpu-configuration", label: "GPU Configuration" },
+  { id: "memory-rag", label: "Memory & RAG" },
+  { id: "generation-optimization", label: "Generation Optimization" },
+  { id: "auto-optimizer", label: "Auto Optimizer" },
+  { id: "profiles-calibration", label: "Profiles & Calibration" },
+  { id: "multi-objective", label: "Multi-objective Optimization" },
+];
+
+function ModuleWorkspace({ active, gpuSection }: { active: ModuleId; gpuSection: GpuRuntimeSectionId }) {
   const content: Record<ModuleId, { title: string; description: string; items: string[] }> = {
     dashboard: { title: "Dashboard", description: "Vista de control del laboratorio IA-LAB.", items: ["Estado de la plataforma", "Experimentos recientes", "Recursos detectados", "Evidencias pendientes"] },
     "model-lab": { title: "Model Lab", description: "Inventario, artefactos, checkpoints, formatos, cuantizaciones y licencias.", items: ["Catálogo de modelos", "Integridad y SHA-256", "Versiones y checkpoints", "Compatibilidad de hardware"] },
@@ -172,7 +184,16 @@ function ModuleWorkspace({ active }: { active: ModuleId }) {
     benchmark: { title: "Benchmark & Evidence", description: "Medición reproducible de calidad, latencia, throughput y recursos.", items: ["Tokens por segundo", "Latencia y throughput", "Uso real de GPU / VRAM", "Paquetes de evidencia"] },
     integration: { title: "IA-ARE Integration", description: "Interoperabilidad opcional y controlada. No es una dependencia del núcleo.", items: ["Artefactos aprobados", "Contratos de intercambio", "Validación de integridad", "Registro de entregas"] },
   };
-  const item = content[active];
+  const gpuContent: Record<GpuRuntimeSectionId, { title: string; description: string; items: string[] }> = {
+    "gpu-monitor": { title: "GPU Monitor", description: "Telemetría independiente por dispositivo físico, identificado por UUID.", items: ["Identidad, modelo y UUID de cada GPU", "VRAM total, usada y disponible", "Temperatura y utilización", "Procesos y consumo por dispositivo"] },
+    "gpu-configuration": { title: "GPU Configuration", description: "Configuración controlada de recursos y parámetros de ejecución.", items: ["GPU Layers y GPU Offload", "Context Size, Batch y Micro-batch", "KV Cache y tipos K/V", "Flash Attention y límites de memoria"] },
+    "memory-rag": { title: "Memory & RAG", description: "Parámetros de memoria contextual y recuperación aumentada.", items: ["Embeddings y dimensiones", "Chunking y solapamiento", "Top-K, umbral y reranking", "Presupuesto de tokens y estrategia RAG"] },
+    "generation-optimization": { title: "Generation Optimization", description: "Configuración y medición del rendimiento de generación.", items: ["Temperature, Top-P, Top-K y Min-P", "Repeat Penalty y Max Tokens", "Threads y CPU MoE", "Tokens/s, latencia y consumo durante generación"] },
+    "auto-optimizer": { title: "Auto Optimizer", description: "Búsqueda controlada de configuraciones compatibles con el hardware y el modelo.", items: ["Diagnóstico de capacidad", "Exploración de parámetros", "Restricciones y límites de seguridad", "Comparación de configuraciones candidatas"] },
+    "profiles-calibration": { title: "Profiles & Calibration", description: "Gestión de perfiles reproducibles de GPU, runtime y modelo.", items: ["Guardar y versionar perfiles", "Actualizar y restaurar configuraciones", "Calibración por GPU y runtime", "Hash y trazabilidad de configuración"] },
+    "multi-objective": { title: "Multi-objective Optimization", description: "Optimización experimental con métricas y restricciones explícitas.", items: ["Tokens/s y latencia", "VRAM y contexto efectivo", "Calidad y estabilidad de salida", "Frontera de Pareto y comparación de perfiles"] },
+  };
+  const item = active === "gpu-runtime" ? gpuContent[gpuSection] : content[active];
   return <section className="ail-module-view">
     <div className="ail-module-kicker">IA-LAB / MÓDULO</div>
     <h1>{item.title}</h1>
@@ -197,7 +218,7 @@ export default function ArkiAiLabCockpitPage() {
   const [draftB, setDraftB] = useState("");
   const [messagesA, setMessagesA] = useState<ChatMessage[]>([]);
   const [messagesB, setMessagesB] = useState<ChatMessage[]>([]);
-  const [showModule, setShowModule] = useState(false);
+  const [showModule, setShowModule] = useState(false);\n  const [gpuSection, setGpuSection] = useState<GpuRuntimeSectionId>("gpu-monitor");
 
   const activeLabel = useMemo(() => modules.find(item => item.id === activeModule)?.label ?? "Dashboard", [activeModule]);
   const updateConfigA = (patch: Partial<WorkspaceConfig>) => setConfigA(current => ({ ...current, ...patch }));
@@ -235,7 +256,7 @@ export default function ArkiAiLabCockpitPage() {
 
     {showModule && activeModule !== "dashboard" ? <div className="ail-module-shell">
       <button type="button" className="ail-back" onClick={() => { setActiveModule("dashboard"); setShowModule(false); }}>← Volver al cockpit</button>
-      <ModuleWorkspace active={activeModule} />
+      <ModuleWorkspace active={activeModule} gpuSection={gpuSection} />
     </div> : <div className="ail-five-panel">
       <WorkspaceVariables side="A" config={configA} update={updateConfigA} />
       <HpuWorkspace side="A" messages={messagesA} topPrompt={topPromptA} setTopPrompt={setTopPromptA} draft={draftA} setDraft={setDraftA} onSend={() => register("A")} />

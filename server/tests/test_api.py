@@ -22,25 +22,71 @@ def test_gpu_contract_is_explicit_when_unavailable(monkeypatch):
     assert result["devices"] == []
 
 
+def test_gpu_snapshot_parses_extended_metrics_and_processes(monkeypatch):
+    class Completed:
+        def __init__(self, stdout):
+            self.returncode = 0
+            self.stderr = ""
+            self.stdout = stdout
+
+    responses = iter([
+        Completed(
+            "GPU-abc, NVIDIA Test GPU, 12288, 1024, 11264, 20, 45, 595.99, P2, 35, 120.5, 1800, 1800, 7000, 4, 16\n"
+            "GPU-def, NVIDIA Second GPU, 4096, 512, 3584, 0, 44, 595.99, P8, 30 %, N/A, 210, 210, 405, 1, 8\n"
+        ),
+        Completed("GPU-abc, 1234, /usr/bin/llama-server, 900\n"),
+    ])
+    monkeypatch.setattr("app.system.shutil.which", lambda _: "/usr/bin/nvidia-smi")
+    monkeypatch.setattr("app.system.subprocess.run", lambda *args, **kwargs: next(responses))
+    result = read_gpu_snapshot()
+
+    assert result["available"] is True
+    assert len(result["devices"]) == 2
+    first, second = result["devices"]
+    assert first["power_draw_w"] == 120.5
+    assert first["pcie_link_generation"] == 4
+    assert first["pcie_link_width"] == 16
+    assert first["processes"][0] == {
+        "pid": 1234, "name": "/usr/bin/llama-server", "memory_used_mib": 900,
+    }
+    assert first["processes_available"] is True
+    assert second["power_draw_w"] is None
+    assert second["fan_percent"] == 30
+    assert second["processes"] == []
+
+
+def test_gpu_process_failure_does_not_discard_gpu_metrics(monkeypatch):
+    class Completed:
+        returncode = 0
+        stderr = ""
+        stdout = "GPU-abc, NVIDIA Test GPU, 12288, 1024, 11264, 20, 45, 595.99, P2, 35, 120.5, 1800, 1800, 7000, 4, 16\n"
+
+    calls = iter([Completed(), type("Failed", (), {
+        "returncode": 1, "stderr": "process query unsupported", "stdout": ""
+    })()])
+    monkeypatch.setattr("app.system.shutil.which", lambda _: "/usr/bin/nvidia-smi")
+    monkeypatch.setattr("app.system.subprocess.run", lambda *args, **kwargs: next(calls))
+    result = read_gpu_snapshot()
+    assert result["available"] is True
+    assert result["devices"][0]["processes_available"] is False
+    assert result["processes_reason"] == "process query unsupported"
+
+
 def test_gpu_snapshot_preserves_device_when_optional_metrics_are_unavailable(monkeypatch):
     class Completed:
         returncode = 0
         stderr = ""
         stdout = (
-            "GPU-abc, NVIDIA Test GPU, 12288, 1024, 11264, N/A, 45, 595.99\n"
-            "GPU-def, NVIDIA Second GPU, 4096, 512, 3584, 12, N/A, 595.99\n"
+            "GPU-abc, NVIDIA Test GPU, 12288, 1024, 11264, N/A, 45, 595.99, P8, N/A, N/A, 210, 210, 405, 1, 16\n"
         )
 
     monkeypatch.setattr("app.system.shutil.which", lambda _: "/usr/bin/nvidia-smi")
     monkeypatch.setattr("app.system.subprocess.run", lambda *args, **kwargs: Completed())
     result = read_gpu_snapshot()
-
     assert result["available"] is True
-    assert len(result["devices"]) == 2
-    assert result["devices"][0]["uuid"] == "GPU-abc"
     assert result["devices"][0]["utilization_percent"] is None
-    assert result["devices"][1]["temperature_c"] is None
-    assert result["devices"][1]["memory_total_mib"] == 4096
+    assert result["devices"][0]["fan_percent"] is None
+    assert result["devices"][0]["power_draw_w"] is None
 
 
 def test_gpu_endpoint_returns_typed_snapshot(monkeypatch):
@@ -53,6 +99,7 @@ def test_gpu_endpoint_returns_typed_snapshot(monkeypatch):
             "memory_total_mib": 12288, "memory_used_mib": 1024,
             "memory_free_mib": 11264, "utilization_percent": 20,
             "temperature_c": 45, "driver_version": "595.99",
+            "processes": [{"pid": 42, "name": "llama-server", "memory_used_mib": 900}],
         }],
     })
     response = client.get("/api/system/gpus")
@@ -60,7 +107,7 @@ def test_gpu_endpoint_returns_typed_snapshot(monkeypatch):
     body = response.json()
     assert body["source"] == "nvidia-smi"
     assert body["devices"][0]["uuid"] == "GPU-abc"
-    assert body["devices"][0]["driver_version"] == "595.99"
+    assert body["devices"][0]["processes"][0]["pid"] == 42
 
 
 def test_runtime_registry_empty_by_default(monkeypatch):

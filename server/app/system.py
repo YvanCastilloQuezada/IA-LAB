@@ -308,8 +308,16 @@ def correlate_runtime_gpu(
     ]
     observed = sorted({gpu_uuid for gpu_uuid, _ in observed_pairs})
     if not observed:
-        result["gpu_assignment_status"] = "process_not_found"
-        result["gpu_assignment_reason"] = "El PID listener no aparece en el inventario de procesos GPU"
+        evidence = process_evidence or {}
+        if evidence.get("available") and not evidence.get("inspection_complete", True):
+            result["gpu_assignment_status"] = "process_tree_incomplete"
+            result["gpu_assignment_reason"] = (
+                "No se encontró coincidencia en la parte observable del árbol; "
+                "la inspección de procesos fue parcial"
+            )
+        else:
+            result["gpu_assignment_status"] = "process_not_found"
+            result["gpu_assignment_reason"] = "Ningún PID observado del runtime aparece en el inventario de procesos GPU"
         return result
     if len(observed) != 1:
         result["gpu_assignment_status"] = "ambiguous_gpu"

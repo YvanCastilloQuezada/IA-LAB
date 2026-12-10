@@ -178,7 +178,7 @@ def runtime_process_tree(
             exe = None
         try:
             raw_cmdline = (process_dir / "cmdline").read_bytes()
-            cmdline = raw_cmdline.replace(b"\\x00", b" ").decode(errors="replace").strip() or None
+            cmdline = raw_cmdline.replace(b"\x00", b" ").decode(errors="replace").strip() or None
         except OSError:
             cmdline = None
         children: list[int] = []

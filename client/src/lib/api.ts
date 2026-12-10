@@ -45,7 +45,7 @@ export type RuntimeStatus = {
   observed_gpu_uuid: string | null;
   listener_pid: number | null;
   gpu_process_pid: number | null;
-  runtime_processes: Array<{ pid: number; parent_observed: boolean; executable_name: string | null; process_name: string | null; identity_available: boolean; start_time_ticks?: number | null }>;
+  runtime_processes: Array<{ pid: number; parent_pid: number | null; descendant_observed: boolean; executable_name: string | null; process_name: string | null; identity_available: boolean; start_time_ticks?: number | null }>;
   gpu_assignment_reason: string | null;
   gpu_assignment_observed_at: string | null;
   gpu_assignment_source: string;

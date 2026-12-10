@@ -168,13 +168,13 @@ def runtime_process_tree(
         }
     root = Path(proc_root)
     discovered: dict[int, dict[str, Any]] = {}
-    pending = list(listener_pids)
+    pending = [(pid, None) for pid in listener_pids]
     visited: set[int] = set()
     unreadable_pids: list[int] = []
     inspection_complete = True
 
     while pending and len(visited) < 256:
-        pid = pending.pop(0)
+        pid, parent_pid = pending.pop(0)
         if pid in visited or pid <= 0:
             continue
         visited.add(pid)
@@ -226,12 +226,14 @@ def runtime_process_tree(
             inspection_complete = False
 
         discovered[pid] = {
-            "pid": pid, "parent_observed": pid not in listener_pids,
+            "pid": pid,
+            "parent_pid": parent_pid,
+            "descendant_observed": parent_pid is not None,
             "executable_name": executable_name, "process_name": process_name,
-            "identity_available": bool(process_name),
+            "identity_available": start_time_ticks is not None,
             "start_time_ticks": start_time_ticks,
         }
-        pending.extend(child for child in children if child not in visited)
+        pending.extend((child, pid) for child in children if child not in visited)
 
     truncated = bool(pending)
     if truncated:

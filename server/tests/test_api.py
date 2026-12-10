@@ -368,3 +368,44 @@ def test_gpu_correlation_does_not_claim_process_absence_from_partial_tree():
     )
     assert result["gpu_assignment_status"] == "process_tree_incomplete"
     assert result["observed_gpu_uuid"] is None
+
+
+
+def test_runtime_process_tree_records_observed_parent_edges(tmp_path):
+    from app.system import runtime_process_tree
+
+    root = tmp_path / "100"
+    child = tmp_path / "200"
+    grandchild = tmp_path / "300"
+    for process in (root, child, grandchild):
+        (process / "task" / str(process.name)).mkdir(parents=True)
+        (process / "cmdline").write_bytes(b"worker\\x00")
+    (root / "task" / "100" / "children").write_text("200")
+    (child / "task" / "200" / "children").write_text("300")
+    (grandchild / "task" / "300" / "children").write_text("")
+
+    result = runtime_process_tree([100], proc_root=tmp_path)
+    by_pid = {item["pid"]: item for item in result["processes"]}
+    assert by_pid[100]["parent_pid"] is None
+    assert by_pid[100]["descendant_observed"] is False
+    assert by_pid[200]["parent_pid"] == 100
+    assert by_pid[200]["descendant_observed"] is True
+    assert by_pid[300]["parent_pid"] == 200
+    assert by_pid[300]["descendant_observed"] is True
+
+
+def test_runtime_process_tree_does_not_invent_parent_for_multiple_listeners(tmp_path):
+    from app.system import runtime_process_tree
+
+    for pid in (100, 200):
+        process = tmp_path / str(pid)
+        (process / "task" / str(pid)).mkdir(parents=True)
+        (process / "task" / str(pid) / "children").write_text("")
+        (process / "cmdline").write_bytes(b"listener\\x00")
+
+    result = runtime_process_tree([100, 200], proc_root=tmp_path)
+    by_pid = {item["pid"]: item for item in result["processes"]}
+    assert by_pid[100]["parent_pid"] is None
+    assert by_pid[200]["parent_pid"] is None
+    assert by_pid[100]["descendant_observed"] is False
+    assert by_pid[200]["descendant_observed"] is False

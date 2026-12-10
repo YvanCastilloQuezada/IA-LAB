@@ -9,7 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from .config import RuntimeConfig, load_runtimes
 from .schemas import ChatRequest, ChatResponse, GpuSnapshot
-from .system import correlate_runtime_gpu, read_gpu_snapshot, runtime_listener_pids, runtime_process_tree, stable_process_pids
+from .system import correlate_runtime_gpu, read_gpu_snapshot, runtime_listener_pids, runtime_process_tree, stable_process_pids, process_identity_check_complete
 
 app = FastAPI(title="IA-LAB API", version="0.1.0")
 
@@ -58,10 +58,7 @@ async def probe_runtime(
             **after_tree,
             "identity_check_performed": True,
             "stable_pids": stable_pids,
-            "identity_check_complete": bool(
-                before_tree.get("inspection_complete")
-                and after_tree.get("inspection_complete")
-            ),
+            "identity_check_complete": process_identity_check_complete(before_tree, after_tree),
         }
         gpu_evidence = correlate_runtime_gpu(
             runtime, snapshot, listener_pids, listener_error,

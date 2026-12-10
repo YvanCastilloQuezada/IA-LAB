@@ -79,7 +79,7 @@ export default function ProjectMemoryWorkspace() {
         <label>Evidencias (una referencia por línea)<textarea rows={3} value={(draft.evidence??[]).join("\n")} onChange={e=>setDraft(v=>({...v,evidence:e.target.value.split("\n").map(x=>x.trim()).filter(Boolean)}))} placeholder="Commit SHA, URL de PR, ruta de informe, prueba…"/></label>
         <label>Decisión vigente<textarea rows={2} value={draft.decision??""} onChange={e=>setDraft(v=>({...v,decision:e.target.value}))} placeholder="Decisión tomada y criterio."/></label>
         {draft.status==="verified"&&!(draft.evidence??[]).length&&<p className="ail-memory-warning">No se recomienda marcar como verificada sin al menos una referencia de evidencia.</p>}
-        <button type="button" onClick={()=>void save()} disabled={busy}>{busy?"Guardando…":"Guardar estado y registrar historial"}</button>
+        <button type="button" onClick={()=>void save()} disabled={busy||((draft.status==="verified"||draft.status==="accepted")&&!(draft.evidence??[]).length)||(draft.status==="accepted"&&selectedItem.status!=="verified"&&selectedItem.status!=="accepted")}>{busy?"Guardando…":"Guardar estado y registrar historial"}</button>
       </>:<div className="ail-memory-empty">Selecciona una tarea para registrar su avance, evidencia y siguiente acción.</div>}</div>
     </div>}
     {snapshot&&active==="decisions"&&<div className="ail-memory-records"><h2>Registro de decisiones</h2><p>Las decisiones se conservan en cada tarea mediante el campo «Decisión vigente». El historial de cambios permite recuperar el valor anterior.</p>{items.filter(item=>item.decision).map(item=><article key={item.item_id}><strong>{item.task}</strong><p>{item.decision}</p><small>{item.module_id} / {item.section_id}</small></article>)}</div>}

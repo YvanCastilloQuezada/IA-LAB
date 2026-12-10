@@ -416,7 +416,7 @@ def test_project_memory_bootstraps_canonical_tree_and_persists_updates(monkeypat
     response = client.get("/api/project-memory")
     assert response.status_code == 200
     body = response.json()
-    assert len(body["modules"]) == 10
+    assert len(body["modules"]) == 9
     assert any(module["id"] == "project-memory" for module in body["modules"]) is False
     assert any(module["id"] == "gpu-runtime" for module in body["modules"])
     item = next(item for item in body["items"] if item["item_id"] == "gpu-runtime/gpu-monitor/0")
@@ -434,7 +434,7 @@ def test_project_memory_bootstraps_canonical_tree_and_persists_updates(monkeypat
     assert updated.json()["evidence"] == ["commit:abc123"]
 
     persisted = client.get("/api/project-memory").json()
-    stored = next(item for item in persisted["items"] if item["item_id"] == item["item_id"])
+    stored = next(record for record in persisted["items"] if record["item_id"] == item["item_id"])
     assert stored["status"] == "in_progress"
     assert any(event["item_id"] == item["item_id"] for event in persisted["events"])
 

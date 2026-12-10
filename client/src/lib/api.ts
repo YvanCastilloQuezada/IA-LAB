@@ -157,4 +157,8 @@ export const iaLabApi = {
     method: "POST",
     body: JSON.stringify({ ...body, stream: false }),
   }),
+  projectMemory: () => request<ProjectMemorySnapshot>("/api/project-memory"),
+  updateProjectMemoryItem: (itemId: string, body: Partial<ProjectMemoryItem>) => request<ProjectMemoryItem>(`/api/project-memory/items/${encodeURIComponent(itemId)}`, {
+    method: "PUT", body: JSON.stringify(body),
+  }),
 };

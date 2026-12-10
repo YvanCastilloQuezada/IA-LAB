@@ -81,6 +81,19 @@ export type ChatResult = {
   response: Record<string, unknown>;
 };
 
+
+export type ProjectMemorySection = { id: string; title: string; description: string; tasks: string[] };
+export type ProjectMemoryModule = { id: string; title: string; description: string; sections: ProjectMemorySection[] };
+export type ProjectMemoryItem = {
+  item_id: string; module_id: string; section_id: string; task: string; status: string;
+  notes: string; next_action: string; evidence: string[]; decision: string; updated_at: string;
+};
+export type ProjectMemoryEvent = { id: number; item_id: string; created_at: string; event: Record<string, unknown> };
+export type ProjectMemorySnapshot = {
+  version: number; storage: string; database: string; modules: ProjectMemoryModule[];
+  items: ProjectMemoryItem[]; events: ProjectMemoryEvent[];
+};
+
 export class ApiError extends Error {
   readonly status: number;
   readonly details: unknown;

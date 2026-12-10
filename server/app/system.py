@@ -271,6 +271,32 @@ def stable_process_pids(
     )
 
 
+def process_identity_check_complete(
+    before: dict[str, Any], after: dict[str, Any],
+) -> bool:
+    """True only when both observations contain the same fully identified PID set."""
+    def identities(evidence: dict[str, Any]) -> dict[int, int] | None:
+        processes = evidence.get("processes", [])
+        result: dict[int, int] = {}
+        for item in processes:
+            pid = item.get("pid")
+            start_time = item.get("start_time_ticks")
+            if not isinstance(pid, int) or not isinstance(start_time, int):
+                return None
+            result[pid] = start_time
+        return result
+
+    before_ids = identities(before)
+    after_ids = identities(after)
+    return (
+        before_ids is not None
+        and after_ids is not None
+        and before_ids == after_ids
+        and before.get("inspection_complete") is True
+        and after.get("inspection_complete") is True
+    )
+
+
 def correlate_runtime_gpu(
     runtime: Any, gpu_snapshot: dict[str, Any],
     listener_pids: list[int] | None, listener_error: str | None = None,
@@ -336,7 +362,7 @@ def correlate_runtime_gpu(
     observed = sorted({gpu_uuid for gpu_uuid, _ in observed_pairs})
     if not observed:
         if (
-            evidence.get("identity_check_performed")
+            (evidence.get("identity_check_performed") and not evidence.get("identity_check_complete"))
             or (process_evidence is not None and not evidence.get("inspection_complete", True))
         ):
             result["gpu_assignment_status"] = "process_tree_incomplete"

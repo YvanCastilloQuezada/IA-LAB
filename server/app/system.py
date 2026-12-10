@@ -178,19 +178,26 @@ def runtime_process_tree(
             exe = None
         try:
             raw_cmdline = (process_dir / "cmdline").read_bytes()
-            cmdline = raw_cmdline.replace(b"\x00", b" ").decode(errors="replace").strip() or None
+            argv0 = raw_cmdline.split(b"\x00", 1)[0].decode(errors="replace").strip() or None
         except OSError:
-            cmdline = None
-        children: list[int] = []
+            argv0 = None
+        executable_name = Path(exe).name if exe else None
+        process_name = executable_name or (Path(argv0).name if argv0 else None)
+        children: set[int] = set()
         try:
-            children_text = (process_dir / "task" / str(pid) / "children").read_text()
-            children = [int(value) for value in children_text.split() if value.isdigit()]
-        except (OSError, ValueError):
+            task_root = process_dir / "task"
+            for task_dir in task_root.iterdir():
+                try:
+                    children_text = (task_dir / "children").read_text()
+                    children.update(int(value) for value in children_text.split() if value.isdigit())
+                except (OSError, ValueError):
+                    continue
+        except OSError:
             pass
         discovered[pid] = {
             "pid": pid, "parent_observed": pid not in listener_pids,
-            "executable": exe, "cmdline": cmdline,
-            "identity_available": bool(exe or cmdline),
+            "executable_name": executable_name, "process_name": process_name,
+            "identity_available": bool(process_name),
         }
         pending.extend(child for child in children if child not in visited)
     processes = [discovered[pid] for pid in sorted(discovered)]

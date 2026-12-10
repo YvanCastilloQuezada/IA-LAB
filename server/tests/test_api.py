@@ -262,3 +262,47 @@ def test_runtime_gpu_correlation_distinguishes_empty_gpu_inventory():
     result = correlate_runtime_gpu(runtime, {"available": True, "devices": []}, [1180])
     assert result["gpu_assignment_status"] == "no_gpu_devices"
     assert result["observed_gpu_uuid"] is None
+
+
+def test_runtime_process_tree_discovers_descendant_pids(tmp_path):
+    from app.system import runtime_process_tree
+
+    parent = tmp_path / "100"
+    child = tmp_path / "200"
+    (parent / "task" / "100").mkdir(parents=True)
+    (child / "task" / "200").mkdir(parents=True)
+    (parent / "task" / "100" / "children").write_text("200")
+    (child / "task" / "200" / "children").write_text("")
+    (parent / "cmdline").write_bytes(b"python\\x00proxy\\x00")
+    (child / "cmdline").write_bytes(b"llama-server\\x00--port\\x0011800\\x00")
+
+    result = runtime_process_tree([100], proc_root=tmp_path)
+    assert result["available"] is True
+    assert result["pids"] == [100, 200]
+    assert result["processes"][1]["cmdline"] == "llama-server --port 11800"
+
+
+def test_runtime_gpu_correlation_matches_descendant_compute_pid():
+    from app.config import RuntimeConfig
+    from app.system import correlate_runtime_gpu
+
+    runtime = RuntimeConfig("runtime-a", "Runtime A", "http://127.0.0.1:11800", "GPU-abc")
+    snapshot = {"available": True, "captured_at": "2026-12-10T12:00:00+00:00", "devices": [
+        {"uuid": "GPU-abc", "processes_available": True, "processes": [{"pid": 200}]},
+    ]}
+    evidence = {"available": True, "processes": [{"pid": 100}, {"pid": 200, "cmdline": "llama-server"}]}
+    result = correlate_runtime_gpu(
+        runtime, snapshot, [100], process_pids=[100, 200], process_evidence=evidence,
+    )
+    assert result["gpu_assignment_status"] == "matched"
+    assert result["listener_pid"] == 100
+    assert result["gpu_process_pid"] == 200
+    assert len(result["runtime_processes"]) == 2
+
+
+def test_runtime_process_tree_marks_unobservable_pid_inventory():
+    from app.system import runtime_process_tree
+
+    result = runtime_process_tree(None)
+    assert result["available"] is False
+    assert result["pids"] == []

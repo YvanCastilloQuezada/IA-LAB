@@ -68,7 +68,7 @@ function WorkspaceVariables({ side, config, update, gpus, runtimes, models, apiE
     </header>
     <div className="ail-variable-scroll">
       <div className="ail-section-label">RECURSOS DE EJECUCIÓN</div>
-      <SelectField label="GPU física" value={config.gpu} onChange={gpu => update({ gpu })}
+      <SelectField label="GPU objetivo (referencial)" value={config.gpu} onChange={gpu => update({ gpu })}
         placeholder={gpus?.available ? "Seleccionar GPU" : "GPU no disponible"} options={gpuOptions} />
       <SelectField label="Motor / Runtime" value={config.runtime} onChange={runtime => {
         const next = runtimes.find(item => item.id === runtime);
@@ -77,7 +77,8 @@ function WorkspaceVariables({ side, config, update, gpus, runtimes, models, apiE
       <SelectField label="Modelo" value={config.model} onChange={model => update({ model })}
         placeholder="Seleccionar modelo" options={modelOptions} />
       {config.runtime && runtimes.find(item => item.id === config.runtime)?.gpu_uuid &&
-        <p className="ail-hint">GPU asociada al runtime: {runtimes.find(item => item.id === config.runtime)?.gpu_uuid}</p>}
+        <p className="ail-hint">GPU declarada por runtime (no verificada): {runtimes.find(item => item.id === config.runtime)?.gpu_uuid}</p>}
+      {config.runtime && <p className="ail-hint">La selección de GPU en el HPU es referencial; no reasigna la GPU de un runtime que ya está iniciado.</p>}
       <div className="ail-section-label">PARÁMETROS DE INFERENCIA</div>
       <Field label={`Temperatura · ${config.temperature.toFixed(2)}`}>
         <input type="range" min="0" max="2" step="0.05" value={config.temperature}

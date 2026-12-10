@@ -160,50 +160,81 @@ function CopilotPanel() {
   </aside>;
 }
 
-type GpuRuntimeSectionId = "gpu-monitor" | "gpu-configuration" | "memory-rag" | "generation-optimization" | "auto-optimizer" | "profiles-calibration" | "multi-objective";
+type ModuleSection = { id: string; label: string; title: string; description: string; items: string[] };
 
-const gpuRuntimeSections: Array<{ id: GpuRuntimeSectionId; label: string }> = [
-  { id: "gpu-monitor", label: "GPU Monitor" },
-  { id: "gpu-configuration", label: "GPU Configuration" },
-  { id: "memory-rag", label: "Memory & RAG" },
-  { id: "generation-optimization", label: "Generation Optimization" },
-  { id: "auto-optimizer", label: "Auto Optimizer" },
-  { id: "profiles-calibration", label: "Profiles & Calibration" },
-  { id: "multi-objective", label: "Multi-objective Optimization" },
-];
+const moduleSections: Partial<Record<ModuleId, ModuleSection[]>> = {
+  "model-lab": [
+    { id:"catalog", label:"Model Catalog", title:"Model Catalog", description:"Inventario central de modelos locales y sus metadatos verificables.", items:["Catálogo y fichas técnicas","Arquitectura, parámetros y contexto","Formato, cuantización y tamaño","Origen, licencia y procedencia"] },
+    { id:"artifacts", label:"Artifacts & Integrity", title:"Artifacts & Integrity", description:"Control de archivos, integridad y trazabilidad de artefactos.", items:["Rutas y almacenamiento","SHA-256 y verificación","Detección de duplicados","Estado de descarga e integridad"] },
+    { id:"versions", label:"Versions & Checkpoints", title:"Versions & Checkpoints", description:"Versionado de modelos, variantes y checkpoints.", items:["Versiones y revisiones","Checkpoints y adaptadores","Relación base–derivado","Historial de cambios"] },
+    { id:"compatibility", label:"Hardware Compatibility", title:"Hardware Compatibility", description:"Evaluación de compatibilidad antes de cargar un modelo.", items:["Requisitos de VRAM","Compatibilidad GPU / CPU","Contexto máximo y cuantización","Preflight de carga"] },
+    { id:"deployment", label:"Model Deployment", title:"Model Deployment", description:"Preparación controlada de un modelo para su uso en un runtime.", items:["Selección de artefacto","Destino runtime","Parámetros de carga","Validación posterior a carga"] },
+  ],
+  training: [
+    { id:"datasets", label:"Datasets", title:"Datasets & Provenance", description:"Registro, inspección y preparación de conjuntos de datos.", items:["Importación y formatos","Procedencia y licencias","Limpieza y deduplicación","Versionado y particiones"] },
+    { id:"preflight", label:"Training Preflight", title:"Training Preflight", description:"Comprobaciones previas de datos, modelo, hardware y dependencias.", items:["Validación de dataset","Modelo base y tokenizer","Estimación de VRAM y almacenamiento","Dependencias y configuración"] },
+    { id:"methods", label:"Fine-Tuning Methods", title:"Fine-Tuning Methods", description:"Definición de estrategias de ajuste y sus parámetros.", items:["LoRA y QLoRA","Full fine-tuning","Hiperparámetros y scheduler","Precisión, optimizador y acumulación"] },
+    { id:"jobs", label:"Training Jobs", title:"Training Jobs", description:"Creación y seguimiento trazable de trabajos de entrenamiento.", items:["Cola y estado de jobs","Logs y métricas por época","Pausar / reanudar / cancelar","Errores y recuperación"] },
+    { id:"checkpoints", label:"Checkpoints & Export", title:"Checkpoints & Export", description:"Gestión de checkpoints y preparación de modelos resultantes.", items:["Guardar y validar checkpoints","Evaluación intermedia","Exportación y conversión","Registro del modelo derivado"] },
+  ],
+  "gpu-runtime": [
+    { id:"gpu-monitor", label:"GPU Monitor", title:"GPU Monitor", description:"Telemetría independiente por dispositivo físico, identificado por UUID.", items:["Identidad, modelo y UUID de cada GPU","VRAM total, usada y disponible","Temperatura y utilización","Procesos y consumo por dispositivo"] },
+    { id:"gpu-configuration", label:"GPU Configuration", title:"GPU Configuration", description:"Configuración controlada de recursos y parámetros de ejecución.", items:["GPU Layers y GPU Offload","Context Size, Batch y Micro-batch","KV Cache y tipos K/V","Flash Attention y límites de memoria"] },
+    { id:"memory-rag", label:"Memory & RAG", title:"Memory & RAG", description:"Parámetros de memoria contextual y recuperación aumentada.", items:["Embeddings y dimensiones","Chunking y solapamiento","Top-K, umbral y reranking","Presupuesto de tokens y estrategia RAG"] },
+    { id:"generation-optimization", label:"Generation Optimization", title:"Generation Optimization", description:"Configuración y medición del rendimiento de generación.", items:["Temperature, Top-P, Top-K y Min-P","Repeat Penalty y Max Tokens","Threads y CPU MoE","Tokens/s, latencia y consumo durante generación"] },
+    { id:"auto-optimizer", label:"Auto Optimizer", title:"Auto Optimizer", description:"Búsqueda controlada de configuraciones compatibles con el hardware y el modelo.", items:["Diagnóstico de capacidad","Exploración de parámetros","Restricciones y límites de seguridad","Comparación de configuraciones candidatas"] },
+    { id:"profiles-calibration", label:"Profiles & Calibration", title:"Profiles & Calibration", description:"Gestión de perfiles reproducibles de GPU, runtime y modelo.", items:["Guardar y versionar perfiles","Actualizar y restaurar configuraciones","Calibración por GPU y runtime","Hash y trazabilidad de configuración"] },
+    { id:"multi-objective", label:"Multi-objective Optimization", title:"Multi-objective Optimization", description:"Optimización experimental con métricas y restricciones explícitas.", items:["Tokens/s y latencia","VRAM y contexto efectivo","Calidad y estabilidad de salida","Frontera de Pareto y comparación de perfiles"] },
+  ],
+  evaluation: [
+    { id:"batteries", label:"Batteries & Datasets", title:"Batteries & Datasets", description:"Administración de baterías de evaluación versionadas.", items:["Catálogo de baterías","Preguntas, casos y etiquetas","Hash y control de versiones","Cobertura y criterios de inclusión"] },
+    { id:"protocols", label:"Protocols & Rubrics", title:"Protocols & Rubrics", description:"Definición del protocolo experimental y criterios de puntuación.", items:["Dimensiones de evaluación","Rúbricas y escalas","Reglas de ejecución","Criterios de validez"] },
+    { id:"execution", label:"Evaluation Runs", title:"Evaluation Runs", description:"Configuración y ejecución reproducible de evaluaciones.", items:["Modelo, runtime y parámetros","Límites de contexto y tokens","Progreso, logs y errores","Reanudación y control de ejecución"] },
+    { id:"results", label:"Results & Analysis", title:"Results & Analysis", description:"Análisis de resultados por pregunta, dimensión y modelo.", items:["Puntuaciones y desglose","Respuestas y trazas","Comparación entre modelos","Análisis de fallos y casos límite"] },
+    { id:"regression", label:"Regression", title:"Regression & Acceptance", description:"Control de regresiones y criterios de aceptación.", items:["Comparación contra baseline","Detección de regresiones","Umbrales de aceptación","Informe de aprobación / rechazo"] },
+  ],
+  memory: [
+    { id:"sources", label:"Sources & Collections", title:"Sources & Collections", description:"Registro de fuentes y colecciones de conocimiento.", items:["Archivos y fuentes admitidas","Colecciones y namespaces","Procedencia y permisos","Versionado e indexación"] },
+    { id:"ingestion", label:"Ingestion & Chunking", title:"Ingestion & Chunking", description:"Pipeline de preparación e indexación de documentos.", items:["Extracción y normalización","Chunking y solapamiento","Metadatos y filtros","Errores y reindexación"] },
+    { id:"retrieval", label:"Retrieval Strategies", title:"Retrieval Strategies", description:"Configuración de búsqueda semántica e híbrida.", items:["Embeddings y vector store","Búsqueda semántica / híbrida","Top-K y umbrales","Reranking y filtros"] },
+    { id:"continuity", label:"Continuity & Memory", title:"Continuity & Memory", description:"Persistencia y recuperación de contexto entre sesiones.", items:["Memoria de trabajo y persistente","Normalización y deduplicación","Continuidad de conversaciones","Políticas de retención"] },
+    { id:"memory-tests", label:"Memory Evaluation", title:"Memory Evaluation", description:"Medición de precisión y calidad de recuperación.", items:["Recall y precision","Pertinencia y grounding","Pruebas de continuidad","Casos de recuperación fallida"] },
+  ],
+  experiments: [
+    { id:"registry", label:"Experiment Registry", title:"Experiment Registry", description:"Registro central de experimentos y sus estados.", items:["Alta y descripción","Objetivo e hipótesis","Responsables y etiquetas","Estado y ciclo de vida"] },
+    { id:"campaigns", label:"Campaigns", title:"Campaigns & Snapshots", description:"Agrupación de ejecuciones con configuración congelada.", items:["Campañas y lotes","Campaign Snapshot","Configuración inmutable","Reanudación y cierre"] },
+    { id:"design", label:"Experiment Design", title:"Experiment Design", description:"Diseño de comparaciones controladas y variables.", items:["Variables independientes","Baseline y grupos A/B","Repeticiones y semillas","Criterios de comparación"] },
+    { id:"tracking", label:"Runs & Tracking", title:"Runs & Tracking", description:"Seguimiento de ejecuciones y sus artefactos.", items:["Registro de cada run","Parámetros efectivos","Logs, métricas y artefactos","Relación con modelo y hardware"] },
+    { id:"comparison", label:"Compare & Regressions", title:"Compare & Regressions", description:"Comparación histórica y detección de cambios.", items:["Comparación entre runs","Diferencias de configuración","Tendencias y regresiones","Reproducibilidad"] },
+  ],
+  benchmark: [
+    { id:"performance", label:"Performance Benchmark", title:"Performance Benchmark", description:"Medición de rendimiento de inferencia y generación.", items:["Tokens/s de entrada y salida","Time to First Token","Latencia total y por token","Throughput concurrente"] },
+    { id:"resources", label:"Resource Benchmark", title:"Resource Benchmark", description:"Medición de consumo de recursos durante pruebas.", items:["VRAM y RAM","Utilización GPU / CPU","Temperatura y potencia disponible","Picos y estabilidad"] },
+    { id:"quality", label:"Quality Benchmark", title:"Quality Benchmark", description:"Medición de calidad junto al rendimiento.", items:["Exactitud y rúbricas","Consistencia de respuestas","Calidad por dimensión","Trade-off calidad / velocidad"] },
+    { id:"suites", label:"Benchmark Suites", title:"Benchmark Suites", description:"Definición de suites repetibles y comparables.", items:["Perfiles de carga","Prompts y escenarios","Concurrencia y duración","Repeticiones y control ambiental"] },
+    { id:"evidence", label:"Evidence Packages", title:"Evidence Packages", description:"Consolidación de resultados verificables.", items:["Manifiestos y hashes","Logs y métricas originales","Entorno y versiones","Informe reproducible"] },
+  ],
+  integration: [
+    { id:"contracts", label:"Exchange Contracts", title:"Exchange Contracts", description:"Contratos explícitos para intercambio con IA-ARE.", items:["Esquemas de entrada y salida","Versionado de contratos","Validación de payloads","Compatibilidad hacia atrás"] },
+    { id:"artifacts", label:"Approved Artifacts", title:"Approved Artifacts", description:"Selección de artefactos autorizados para intercambio.", items:["Modelos y resultados aprobados","Evidencias asociadas","Hashes y procedencia","Lista de exclusión"] },
+    { id:"validation", label:"Integrity Validation", title:"Integrity Validation", description:"Verificación de integridad antes y después del intercambio.", items:["Validación de esquema","SHA-256 y consistencia","Reglas de aceptación","Registro de incidencias"] },
+    { id:"delivery", label:"Delivery & Audit", title:"Delivery & Audit", description:"Trazabilidad de entregas entre sistemas.", items:["Paquetes de entrega","Registro de recepción","Historial y auditoría","Rechazo y reintento controlado"] },
+  ],
+};
 
-function ModuleWorkspace({ active, gpuSection }: { active: ModuleId; gpuSection: GpuRuntimeSectionId }) {
-  const content: Record<ModuleId, { title: string; description: string; items: string[] }> = {
-    dashboard: { title: "Dashboard", description: "Vista de control del laboratorio IA-LAB.", items: ["Estado de la plataforma", "Experimentos recientes", "Recursos detectados", "Evidencias pendientes"] },
-    "model-lab": { title: "Model Lab", description: "Inventario, artefactos, checkpoints, formatos, cuantizaciones y licencias.", items: ["Catálogo de modelos", "Integridad y SHA-256", "Versiones y checkpoints", "Compatibilidad de hardware"] },
-    training: { title: "Training & Fine-Tuning", description: "Preparación de datasets, preflight, configuración y seguimiento de entrenamiento.", items: ["Modelos base", "Datasets y procedencia", "LoRA / QLoRA / Full fine-tuning", "Jobs y checkpoints"] },
-    "gpu-runtime": { title: "GPU & Runtime", description: "Descubrimiento físico, registro de motores y compatibilidad de ejecución.", items: ["GPU por UUID físico", "Telemetría VRAM / temperatura / utilización", "Registro de llama.cpp y Ollama", "Asignación GPU → Runtime → Modelo"] },
-    evaluation: { title: "Evaluation Engine", description: "Baterías, protocolos, harnesses, rúbricas y resultados.", items: ["Baterías versionadas", "Configuración de ejecución", "Validación de protocolo", "Resultados y regresiones"] },
-    memory: { title: "Memory Lab", description: "Sistemas de memoria, indexación, recuperación y continuidad.", items: ["Fuentes y colecciones", "Estrategias de recuperación", "Pruebas de continuidad", "Métricas de recuperación"] },
-    experiments: { title: "Experiment Management", description: "Gestión trazable de experimentos, campañas, comparaciones y regresiones.", items: ["Registro de experimentos", "Manifiestos y hashes", "Comparaciones A/B", "Historial y estados"] },
-    benchmark: { title: "Benchmark & Evidence", description: "Medición reproducible de calidad, latencia, throughput y recursos.", items: ["Tokens por segundo", "Latencia y throughput", "Uso real de GPU / VRAM", "Paquetes de evidencia"] },
-    integration: { title: "IA-ARE Integration", description: "Interoperabilidad opcional y controlada. No es una dependencia del núcleo.", items: ["Artefactos aprobados", "Contratos de intercambio", "Validación de integridad", "Registro de entregas"] },
-  };
-  const gpuContent: Record<GpuRuntimeSectionId, { title: string; description: string; items: string[] }> = {
-    "gpu-monitor": { title: "GPU Monitor", description: "Telemetría independiente por dispositivo físico, identificado por UUID.", items: ["Identidad, modelo y UUID de cada GPU", "VRAM total, usada y disponible", "Temperatura y utilización", "Procesos y consumo por dispositivo"] },
-    "gpu-configuration": { title: "GPU Configuration", description: "Configuración controlada de recursos y parámetros de ejecución.", items: ["GPU Layers y GPU Offload", "Context Size, Batch y Micro-batch", "KV Cache y tipos K/V", "Flash Attention y límites de memoria"] },
-    "memory-rag": { title: "Memory & RAG", description: "Parámetros de memoria contextual y recuperación aumentada.", items: ["Embeddings y dimensiones", "Chunking y solapamiento", "Top-K, umbral y reranking", "Presupuesto de tokens y estrategia RAG"] },
-    "generation-optimization": { title: "Generation Optimization", description: "Configuración y medición del rendimiento de generación.", items: ["Temperature, Top-P, Top-K y Min-P", "Repeat Penalty y Max Tokens", "Threads y CPU MoE", "Tokens/s, latencia y consumo durante generación"] },
-    "auto-optimizer": { title: "Auto Optimizer", description: "Búsqueda controlada de configuraciones compatibles con el hardware y el modelo.", items: ["Diagnóstico de capacidad", "Exploración de parámetros", "Restricciones y límites de seguridad", "Comparación de configuraciones candidatas"] },
-    "profiles-calibration": { title: "Profiles & Calibration", description: "Gestión de perfiles reproducibles de GPU, runtime y modelo.", items: ["Guardar y versionar perfiles", "Actualizar y restaurar configuraciones", "Calibración por GPU y runtime", "Hash y trazabilidad de configuración"] },
-    "multi-objective": { title: "Multi-objective Optimization", description: "Optimización experimental con métricas y restricciones explícitas.", items: ["Tokens/s y latencia", "VRAM y contexto efectivo", "Calidad y estabilidad de salida", "Frontera de Pareto y comparación de perfiles"] },
-  };
-  const item = active === "gpu-runtime" ? gpuContent[gpuSection] : content[active];
+function ModuleWorkspace({ active, sectionId }: { active: ModuleId; sectionId: string }) {
+  const section = moduleSections[active]?.find(item => item.id === sectionId) ?? moduleSections[active]?.[0];
+  if (!section) return <section className="ail-module-view"><h1>Dashboard</h1><p>Vista general del laboratorio IA-LAB.</p></section>;
   return <section className="ail-module-view">
-    <div className="ail-module-kicker">IA-LAB / MÓDULO</div>
-    <h1>{item.title}</h1>
-    <p>{item.description}</p>
-    <div className="ail-module-grid">{item.items.map((label, index) =>
+    <div className="ail-module-kicker">IA-LAB / {active.toUpperCase().replace("-", " ")}</div>
+    <h1>{section.title}</h1>
+    <p>{section.description}</p>
+    <div className="ail-module-grid">{section.items.map((label, index) =>
       <article className="ail-module-card" key={label}>
-        <span>0{index + 1}</span><strong>{label}</strong><small>Interfaz preparada · servicio pendiente de integración</small>
+        <span>0{index + 1}</span><strong>{label}</strong><small>Alcance funcional previsto · implementación pendiente</small>
       </article>)}</div>
-    <div className="ail-module-warning"><strong>Estado de integración: FRONTEND BASE</strong>
-      <p>Esta vista no simula datos operativos. Los indicadores y acciones reales se habilitarán al conectar los servicios y contratos API de IA-LAB.</p>
+    <div className="ail-module-warning"><strong>ESTADO: MAPA FUNCIONAL</strong>
+      <p>Esta pantalla define el alcance del submódulo. No representa una función operativa ni genera datos simulados. Cada capacidad requerirá contrato de servicio, implementación y pruebas de aceptación.</p>
     </div>
   </section>;
 }
@@ -218,7 +249,7 @@ export default function ArkiAiLabCockpitPage() {
   const [draftB, setDraftB] = useState("");
   const [messagesA, setMessagesA] = useState<ChatMessage[]>([]);
   const [messagesB, setMessagesB] = useState<ChatMessage[]>([]);
-  const [showModule, setShowModule] = useState(false);\n  const [gpuSection, setGpuSection] = useState<GpuRuntimeSectionId>("gpu-monitor");
+  const [showModule, setShowModule] = useState(false);\n  const [activeSection, setActiveSection] = useState("gpu-monitor");
 
   const activeLabel = useMemo(() => modules.find(item => item.id === activeModule)?.label ?? "Dashboard", [activeModule]);
   const updateConfigA = (patch: Partial<WorkspaceConfig>) => setConfigA(current => ({ ...current, ...patch }));
@@ -242,7 +273,7 @@ export default function ArkiAiLabCockpitPage() {
         {modules.map(item => <button key={item.id} type="button"
           className={activeModule === item.id ? "active" : ""}
           aria-current={activeModule === item.id ? "page" : undefined}
-          onClick={() => { setActiveModule(item.id); setShowModule(item.id !== "dashboard"); }}>
+          onClick={() => { setActiveModule(item.id); setShowModule(item.id !== "dashboard"); setActiveSection(moduleSections[item.id]?.[0]?.id ?? ""); }}>
           {item.label}
         </button>)}
       </nav>
@@ -254,16 +285,16 @@ export default function ArkiAiLabCockpitPage() {
       <div className="ail-mainbar-right"><span className="ail-pill">A / B INDEPENDIENTES</span><span className="ail-pill ail-pill-muted">API NO CONECTADA</span></div>
     </div>
 
-    {activeModule === "gpu-runtime" && showModule && <nav className="ail-submodule-nav" aria-label="Submódulos GPU y Runtime">
-      {gpuRuntimeSections.map(section => <button key={section.id} type="button"
-        className={gpuSection === section.id ? "active" : ""}
-        aria-current={gpuSection === section.id ? "page" : undefined}
-        onClick={() => setGpuSection(section.id)}>{section.label}</button>)}
+    {showModule && moduleSections[activeModule] && <nav className="ail-submodule-nav" aria-label={`Submódulos de ${activeLabel}`}>
+      {moduleSections[activeModule]!.map(section => <button key={section.id} type="button"
+        className={activeSection === section.id ? "active" : ""}
+        aria-current={activeSection === section.id ? "page" : undefined}
+        onClick={() => setActiveSection(section.id)}>{section.label}</button>)}
     </nav>}
 
     {showModule && activeModule !== "dashboard" ? <div className="ail-module-shell">
       <button type="button" className="ail-back" onClick={() => { setActiveModule("dashboard"); setShowModule(false); }}>← Volver al cockpit</button>
-      <ModuleWorkspace active={activeModule} gpuSection={gpuSection} />
+      <ModuleWorkspace active={activeModule} sectionId={activeSection} />
     </div> : <div className="ail-five-panel">
       <WorkspaceVariables side="A" config={configA} update={updateConfigA} />
       <HpuWorkspace side="A" messages={messagesA} topPrompt={topPromptA} setTopPrompt={setTopPromptA} draft={draftA} setDraft={setDraftA} onSend={() => register("A")} />

@@ -9,7 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from .config import RuntimeConfig, load_runtimes
 from .schemas import ChatRequest, ChatResponse, GpuSnapshot
-from .system import read_gpu_snapshot
+from .system import correlate_runtime_gpu, read_gpu_snapshot, runtime_listener_pids
 
 app = FastAPI(title="IA-LAB API", version="0.1.0")
 
@@ -41,10 +41,15 @@ def runtime_gpu_metadata(runtime: RuntimeConfig) -> dict[str, Any]:
     }
 
 
-async def probe_runtime(runtime: RuntimeConfig) -> dict[str, Any]:
+async def probe_runtime(
+    runtime: RuntimeConfig, gpu_snapshot: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    gpu_snapshot = gpu_snapshot if gpu_snapshot is not None else {"available": False, "reason": "snapshot no suministrado"}
+    listener_pids, listener_error = runtime_listener_pids(runtime.base_url)
+    gpu_evidence = correlate_runtime_gpu(runtime, gpu_snapshot, listener_pids, listener_error)
     if not runtime.enabled:
         return {"id": runtime.id, "label": runtime.label, "base_url": runtime.base_url,
-                **runtime_gpu_metadata(runtime), "enabled": False, "healthy": False,
+                **gpu_evidence, "enabled": False, "healthy": False,
                 "models": [], "error": "Runtime deshabilitado por configuración"}
     timeout = httpx.Timeout(3.0, connect=2.0)
     try:
@@ -57,14 +62,14 @@ async def probe_runtime(runtime: RuntimeConfig) -> dict[str, Any]:
             models = [item.get("id") for item in payload.get("data", []) if isinstance(item, dict) and item.get("id")]
         return {
             "id": runtime.id, "label": runtime.label, "base_url": runtime.base_url,
-            **runtime_gpu_metadata(runtime), "enabled": True,
+            **gpu_evidence, "enabled": True,
             "healthy": health.is_success, "health_status": health.status_code,
             "models": models,
             "models_status": models_response.status_code,
         }
     except (httpx.HTTPError, ValueError) as exc:
         return {"id": runtime.id, "label": runtime.label, "base_url": runtime.base_url,
-                **runtime_gpu_metadata(runtime), "enabled": True, "healthy": False,
+                **gpu_evidence, "enabled": True, "healthy": False,
                 "models": [], "error": str(exc)}
 
 
@@ -81,7 +86,8 @@ async def gpus() -> GpuSnapshot:
 @app.get("/api/runtimes")
 async def runtimes() -> dict[str, Any]:
     configured = runtime_registry()
-    results = [await probe_runtime(runtime) for runtime in configured]
+    gpu_snapshot = read_gpu_snapshot()
+    results = [await probe_runtime(runtime, gpu_snapshot) for runtime in configured]
     return {"configured": len(configured), "runtimes": results}
 
 

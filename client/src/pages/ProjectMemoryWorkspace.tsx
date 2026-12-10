@@ -33,7 +33,7 @@ export default function ProjectMemoryWorkspace() {
     try { const result=await iaLabApi.projectMemory(); setSnapshot(result); setError(""); }
     catch(e){setError(e instanceof ApiError?e.message:"No se pudo cargar la memoria persistente.");}
   };
-  useEffect(()=>{void load();},[]);
+  useEffect(()=>{void load();const timer=window.setInterval(()=>{void load();},5000);return ()=>window.clearInterval(timer);},[]);
   const items=snapshot?.items??[];
   const selectedItem=items.find(item=>item.item_id===selected)??null;
   useEffect(()=>{if(selectedItem)setDraft({

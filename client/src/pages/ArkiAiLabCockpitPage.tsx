@@ -1,4 +1,5 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
+import { ApiError, iaLabApi, type GpuSnapshot } from "../lib/api";
 import "./ArkiAiLabCockpitPage.css";
 
 type Side = "A" | "B";
@@ -222,8 +223,95 @@ const moduleSections: Partial<Record<ModuleId, ModuleSection[]>> = {
   ],
 };
 
+function GpuMonitorWorkspace() {
+  const [snapshot, setSnapshot] = useState<GpuSnapshot | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [refreshKey, setRefreshKey] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    const load = async () => {
+      try {
+        const result = await iaLabApi.gpus();
+        if (!active) return;
+        setSnapshot(result);
+        setError(null);
+      } catch (cause) {
+        if (!active) return;
+        setError(cause instanceof ApiError
+          ? (cause.status === 0 ? "No se pudo conectar con IA-LAB API." : cause.message)
+          : "Error inesperado consultando telemetría GPU.");
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+    void load();
+    const timer = window.setInterval(() => { void load(); }, 5000);
+    return () => { active = false; window.clearInterval(timer); };
+  }, [refreshKey]);
+
+  const capturedAt = snapshot?.captured_at
+    ? new Date(snapshot.captured_at).toLocaleString()
+    : "Sin captura disponible";
+  const mib = (value: number | null) => value === null ? "N/D" : `${value.toLocaleString()} MiB`;
+  const percent = (used: number | null, total: number | null) =>
+    used === null || total === null || total <= 0 ? null : Math.min(100, Math.max(0, used / total * 100));
+
+  return <section className="ail-module-view ail-gpu-monitor">
+    <div className="ail-gpu-toolbar">
+      <div><div className="ail-module-kicker">SYSTEM / HARDWARE TELEMETRY</div>
+        <h1>GPU Monitor</h1>
+        <p>Fuente canónica: lectura directa de nvidia-smi en el host donde se ejecuta IA-LAB API.</p>
+      </div>
+      <button type="button" onClick={() => { setLoading(true); setRefreshKey(key => key + 1); }}>Actualizar</button>
+    </div>
+    <div className="ail-gpu-source">
+      <span className={snapshot?.available ? "ail-gpu-indicator online" : "ail-gpu-indicator"} />
+      <strong>{loading && !snapshot ? "Consultando host…" : snapshot?.available ? "TELEMETRÍA DISPONIBLE" : "TELEMETRÍA NO DISPONIBLE"}</strong>
+      <span>Fuente: {snapshot?.source ?? "nvidia-smi"}</span>
+      <span>Captura: {capturedAt}</span>
+      {snapshot?.available && <span>{snapshot.devices.length} dispositivo(s)</span>}
+    </div>
+    {error && <div className="ail-gpu-alert"><strong>Error de conexión</strong><p>{error}</p></div>}
+    {snapshot && !snapshot.available && <div className="ail-gpu-alert"><strong>Host sin telemetría NVIDIA disponible</strong><p>{snapshot.reason ?? "La fuente no devolvió información."}</p></div>}
+    {snapshot?.available && snapshot.devices.length === 0 &&
+      <div className="ail-gpu-alert"><strong>No se detectaron GPU NVIDIA</strong><p>La fuente respondió correctamente, pero no reportó dispositivos.</p></div>}
+    {snapshot?.available && snapshot.devices.length > 0 && <div className="ail-gpu-device-grid">
+      {snapshot.devices.map(device => {
+        const usage = percent(device.memory_used_mib, device.memory_total_mib);
+        return <article className="ail-gpu-device" key={device.uuid}>
+          <header><div><span>DISPOSITIVO FÍSICO</span><h2>{device.name}</h2></div>
+            <span className="ail-gpu-live">DETECTADA</span></header>
+          <div className="ail-gpu-uuid">{device.uuid}</div>
+          <div className="ail-gpu-metrics">
+            <div><span>VRAM USADA</span><strong>{mib(device.memory_used_mib)}</strong></div>
+            <div><span>VRAM LIBRE</span><strong>{mib(device.memory_free_mib)}</strong></div>
+            <div><span>VRAM TOTAL</span><strong>{mib(device.memory_total_mib)}</strong></div>
+            <div><span>UTILIZACIÓN</span><strong>{device.utilization_percent === null ? "N/D" : `${device.utilization_percent}%`}</strong></div>
+            <div><span>TEMPERATURA</span><strong>{device.temperature_c === null ? "N/D" : `${device.temperature_c} °C`}</strong></div>
+            <div><span>DRIVER</span><strong>{device.driver_version ?? "N/D"}</strong></div>
+          </div>
+          <div className="ail-gpu-memory-bar" aria-label="Uso de memoria GPU">
+            <span style={{ width: usage === null ? "0%" : `${usage}%` }} />
+          </div>
+          <small>{usage === null ? "Porcentaje de memoria no calculable con la lectura actual." : `${usage.toFixed(1)}% de VRAM ocupada`}</small>
+        </article>;
+      })}
+    </div>}
+    {!snapshot && !error && loading && <div className="ail-gpu-alert">Esperando la primera lectura de la API.</div>}
+    <div className="ail-gpu-integrity"><strong>REGLAS DE INTEGRIDAD</strong>
+      <ul><li>Cada dispositivo se identifica por UUID, no por índice CUDA.</li>
+        <li>La VRAM de GPU distintas nunca se suma.</li>
+        <li>Los valores N/D indican métricas no reportadas por el controlador.</li>
+        <li>Actualización automática cada 5 segundos mientras esta vista está abierta.</li></ul>
+    </div>
+  </section>;
+}
+
 function ModuleWorkspace({ active, sectionId }: { active: ModuleId; sectionId: string }) {
   const section = moduleSections[active]?.find(item => item.id === sectionId) ?? moduleSections[active]?.[0];
+  if (active === "gpu-runtime" && section?.id === "gpu-monitor") return <GpuMonitorWorkspace />;
   if (!section) return <section className="ail-module-view"><h1>Dashboard</h1><p>Vista general del laboratorio IA-LAB.</p></section>;
   return <section className="ail-module-view">
     <div className="ail-module-kicker">IA-LAB / {active.toUpperCase().replace("-", " ")}</div>

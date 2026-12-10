@@ -30,7 +30,7 @@ const modules: Array<{ id: ModuleId; label: string; short: string; description: 
   { id: "experiments", label: "Experiment Management", short: "Experimentos", description: "Registro, diseño, campañas, ejecuciones y comparación experimental." },
   { id: "benchmark", label: "Benchmark & Evidence", short: "Benchmark", description: "Medición de rendimiento, recursos, calidad y evidencia reproducible." },
   { id: "integration", label: "IA-ARE Integration", short: "Integración", description: "Contratos, artefactos aprobados, validación y entrega hacia IA-ARE." },
-  { id: "project-memory", label: "Project Memory", short: "Memoria del proyecto", description: "Memoria estructurada y persistente del proyecto: objetivos, módulos, tareas, decisiones, evidencias y continuidad." },
+  { id: "project-memory", label: "Project Director", short: "Dirección", description: "Dirección y control del proyecto: WBS, cronograma, agentes, sesiones, GPUs, actividad técnica, desviaciones, decisiones y evidencias." },
 ];
 
 const initialConfig = (): WorkspaceConfig => ({
@@ -235,12 +235,15 @@ const moduleSections: Partial<Record<ModuleId, ModuleSection[]>> = {
     { id:"evidence", label:"Evidence Packages", title:"Evidence Packages", description:"Consolidación de resultados verificables.", items:["Manifiestos y hashes","Logs y métricas originales","Entorno y versiones","Informe reproducible"] },
   ],
   "project-memory": [
-    { id:"structure", label:"Estructura del proyecto", title:"Estructura del proyecto", description:"Árbol canónico de módulos, submódulos y tareas que define el alcance de IA-LAB.", items:["Jerarquía del laboratorio","Módulos y submódulos","Tareas y capacidades","Alcance aprobado"] },
-    { id:"roadmap", label:"Hoja de ruta y tareas", title:"Hoja de ruta y tareas", description:"Estado real, prioridades, bloqueos y próxima acción de cada tarea.", items:["Estados y avance","Prioridades y dependencias","Bloqueos y responsables","Siguiente acción"] },
+    { id:"overview", label:"Centro de dirección", title:"Centro de dirección", description:"Situación global del proyecto, frentes activos, bloqueos y decisiones que requieren intervención.", items:["Estado general y avance","Actividades en curso","Desviaciones y bloqueos","Próximas decisiones"] },
+    { id:"structure", label:"WBS / Estructura", title:"WBS / Estructura del proyecto", description:"Descomposición jerárquica del proyecto en módulos, submódulos, actividades y entregables.", items:["Jerarquía del laboratorio","Módulos y submódulos","Actividades y subactividades","Entregables y criterios de aceptación"] },
+    { id:"roadmap", label:"Actividades y avance", title:"Actividades y avance", description:"Estado de ejecución, responsable, progreso, prioridad y siguiente acción.", items:["Estados de ejecución","Responsables humanos y agentes","Prioridades y bloqueos","Siguiente acción autorizada"] },
+    { id:"schedule", label:"Cronograma / Gantt", title:"Cronograma / Gantt", description:"Planificación temporal, duraciones, dependencias, hitos y comparación entre línea base y avance real.", items:["Fechas y duraciones","Dependencias y ruta crítica","Hitos y entregables","Planificado frente a real"] },
+    { id:"activity", label:"Actividad en vivo", title:"Actividad en vivo", description:"Observación de conversaciones instrumentadas, sesiones de agentes, comandos y cambios locales. No se declara en vivo hasta conectar sus fuentes.", items:["Conversaciones y decisiones","Sesiones y acciones de agentes","Cambios locales sin commit","Desviaciones respecto de la tarea"] },
+    { id:"resources", label:"Agentes y GPUs", title:"Agentes y GPUs", description:"Relación observable entre proyecto, actividad, agente, sesión, modelo, proceso y GPU física.", items:["Agentes y sesiones","Modelos y runtimes","GPU por UUID y procesos","Asignación y consumo de recursos"] },
     { id:"decisions", label:"Decisiones", title:"Registro de decisiones", description:"Decisiones vigentes, razones, alternativas y cambios de criterio.", items:["Decisiones aprobadas","Justificación","Alternativas descartadas","Historial de decisiones"] },
-    { id:"evidence", label:"Evidencias", title:"Evidencias y trazabilidad", description:"Referencias verificables a pruebas, commits, PR, informes y artefactos.", items:["Pruebas y resultados","Commits y pull requests","Informes y artefactos","Criterios de verificación"] },
-    { id:"continuity", label:"Continuidad y siguiente paso", title:"Continuidad de trabajo", description:"Conserva el punto exacto de reanudación y la acción siguiente.", items:["Último punto de trabajo","Pendientes activos","Próxima acción autorizada","Contexto para continuar"] },
-    { id:"integrity", label:"Integridad de memoria", title:"Integridad de memoria", description:"Persistencia, historial, consistencia y auditoría del registro.", items:["Almacenamiento persistente","Historial de cambios","Consistencia del árbol","Verificación de integridad"] },
+    { id:"evidence", label:"Evidencias", title:"Evidencias y trazabilidad", description:"Evidencias observadas y verificadas: archivos, diffs, pruebas, commits, PR, CI e informes.", items:["Cambios y diffs locales","Pruebas y resultados CI","Commits y pull requests","Criterios de verificación y aceptación"] },
+    { id:"continuity", label:"Continuidad e integridad", title:"Continuidad e integridad", description:"Punto de reanudación, historial auditable, persistencia y recuperación segura del trabajo.", items:["Último punto válido","Puntos de recuperación","Historial de eventos","Persistencia y consistencia"] },
   ],
   integration: [
     { id:"contracts", label:"Exchange Contracts", title:"Exchange Contracts", description:"Contratos explícitos para intercambio con IA-ARE.", items:["Esquemas de entrada y salida","Versionado de contratos","Validación de payloads","Compatibilidad hacia atrás"] },

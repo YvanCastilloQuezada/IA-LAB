@@ -489,7 +489,7 @@ export default function ArkiAiLabCockpitPage() {
       <div className="ail-mainbar-right"><span className="ail-pill">A / B INDEPENDIENTES</span><span className="ail-pill ail-pill-muted">API: ESTADO POR MÓDULO</span></div>
     </div>
 
-    {showModule && <div className="ail-context-tooltip"><span>DESCRIPCIÓN DEL MÓDULO</span><strong>{activeLabel}</strong><p>{activeModuleMeta?.description}</p>{activeSectionMeta && <><span>SUBMÓDULO ACTIVO · {activeSectionMeta.label}</span><p>{activeSectionMeta.description}</p></>}</div>}
+    <div className="ail-context-tooltip"><span>DESCRIPCIÓN DEL MÓDULO</span><strong>{activeLabel}</strong><p>{activeModuleMeta?.description}</p>{activeSectionMeta && <><span>SUBMÓDULO ACTIVO · {activeSectionMeta.label}</span><p>{activeSectionMeta.description}</p></>}</div>
 
     {showModule && moduleSections[activeModule] && <nav className="ail-submodule-nav" aria-label={`Submódulos de ${activeLabel}`}>
       {moduleSections[activeModule]!.map(section => <button key={section.id} type="button"

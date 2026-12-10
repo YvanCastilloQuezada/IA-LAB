@@ -85,7 +85,7 @@ export class ApiError extends Error {
 }
 
 const configuredBaseUrl = import.meta.env.VITE_IA_LAB_API_URL?.trim();
-const API_BASE_URL = (configuredBaseUrl || "http://localhost:8001").replace(/\/$/, "");
+const API_BASE_URL = (configuredBaseUrl || "http://localhost:8101").replace(/\/$/, "");
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   let response: Response;

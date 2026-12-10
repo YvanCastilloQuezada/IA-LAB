@@ -1,248 +1,251 @@
-import React, { useState } from "react";
-import {
-  Activity, BookOpen, Box, Calculator, Database, Download, FileText,
-  HardHat, Layers, Shield, UserRound, Sparkles, Send,
-} from "lucide-react";
-import AiLabCopilotPanel from "./ai-lab/AiLabCopilotPanel";
-import { useCalibrationState } from "./ai-lab/calibration/useCalibrationState";
-import {
-  ParameterPanel, Conversation, type Mode,
-} from "./ai-lab/calibration/CalibrationPrimitives";
+import React, { useMemo, useState } from "react";
+import "./ArkiAiLabCockpitPage.css";
+
+type Side = "A" | "B";
+type ModuleId =
+  | "dashboard" | "model-lab" | "training" | "gpu-runtime"
+  | "evaluation" | "memory" | "experiments" | "benchmark" | "integration";
+
+type WorkspaceConfig = {
+  gpu: string;
+  runtime: string;
+  model: string;
+  temperature: number;
+  context: number;
+  maxTokens: number;
+  systemPrompt: string;
+};
+
+type ChatMessage = { id: number; role: "user" | "assistant"; text: string; timestamp: string };
+
+const modules: Array<{ id: ModuleId; label: string; short: string }> = [
+  { id: "dashboard", label: "Dashboard", short: "Inicio" },
+  { id: "model-lab", label: "Model Lab", short: "Modelos" },
+  { id: "training", label: "Training & Fine-Tuning", short: "Training" },
+  { id: "gpu-runtime", label: "GPU & Runtime", short: "GPU" },
+  { id: "evaluation", label: "Evaluation Engine", short: "Evaluación" },
+  { id: "memory", label: "Memory Lab", short: "Memoria" },
+  { id: "experiments", label: "Experiment Management", short: "Experimentos" },
+  { id: "benchmark", label: "Benchmark & Evidence", short: "Benchmark" },
+  { id: "integration", label: "IA-ARE Integration", short: "Integración" },
+];
+
+const initialConfig = (): WorkspaceConfig => ({
+  gpu: "", runtime: "", model: "", temperature: 0.2,
+  context: 8192, maxTokens: 2048, systemPrompt: "",
+});
+
+function Field({ label, children, hint }: { label: string; children: React.ReactNode; hint?: string }) {
+  return <label className="ail-field"><span>{label}</span>{children}{hint && <small>{hint}</small>}</label>;
+}
+
+function SelectField({ label, value, onChange, options, placeholder }: {
+  label: string; value: string; onChange: (value: string) => void;
+  options: Array<{ value: string; label: string }>; placeholder: string;
+}) {
+  return <Field label={label}>
+    <select value={value} onChange={e => onChange(e.target.value)}>
+      <option value="">{placeholder}</option>
+      {options.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
+    </select>
+  </Field>;
+}
+
+function WorkspaceVariables({ side, config, update }: {
+  side: Side; config: WorkspaceConfig; update: (patch: Partial<WorkspaceConfig>) => void;
+}) {
+  return <aside className="ail-variables">
+    <header className="ail-panel-heading">
+      <div className="ail-letter">{side}</div>
+      <div><strong>VARIABLES {side}</strong><small>Configuración del HPU {side}</small></div>
+    </header>
+    <div className="ail-variable-scroll">
+      <div className="ail-section-label">RECURSOS DE EJECUCIÓN</div>
+      <SelectField label="GPU física" value={config.gpu} onChange={gpu => update({ gpu })}
+        placeholder="Esperando descubrimiento de GPU"
+        options={[]} />
+      <p className="ail-hint">La lista se habilitará al conectar el servicio de descubrimiento. No se inventan dispositivos.</p>
+      <SelectField label="Motor / Runtime" value={config.runtime} onChange={runtime => update({ runtime })}
+        placeholder="Sin runtimes detectados" options={[]} />
+      <SelectField label="Modelo" value={config.model} onChange={model => update({ model })}
+        placeholder="Sin modelos vinculados" options={[]} />
+      <div className="ail-section-label">PARÁMETROS DE INFERENCIA</div>
+      <Field label={`Temperatura · ${config.temperature.toFixed(2)}`}>
+        <input type="range" min="0" max="2" step="0.05" value={config.temperature}
+          onChange={e => update({ temperature: Number(e.target.value) })} />
+      </Field>
+      <Field label="Contexto (tokens)">
+        <input type="number" min="512" step="512" value={config.context}
+          onChange={e => update({ context: Math.max(512, Number(e.target.value) || 512) })} />
+      </Field>
+      <Field label="Máximo de salida (tokens)">
+        <input type="number" min="1" step="256" value={config.maxTokens}
+          onChange={e => update({ maxTokens: Math.max(1, Number(e.target.value) || 1) })} />
+      </Field>
+      <Field label="Instrucción de sistema">
+        <textarea rows={4} value={config.systemPrompt}
+          onChange={e => update({ systemPrompt: e.target.value })}
+          placeholder="Instrucciones específicas para este workspace..." />
+      </Field>
+      <div className="ail-status-card">
+        <span className="ail-status-dot" />
+        <div><strong>API no conectada</strong><small>Configuración local; ejecución deshabilitada.</small></div>
+      </div>
+    </div>
+  </aside>;
+}
+
+function HpuWorkspace({ side, messages, draft, setDraft, onSend }: {
+  side: Side; messages: ChatMessage[]; draft: string; setDraft: (value: string) => void;
+  onSend: () => void;
+}) {
+  return <section className="ail-hpu">
+    <header className="ail-hpu-header">
+      <div><span className="ail-hpu-tag">HPU {side}</span><strong>HUMAN–PROCESSING UNIT</strong></div>
+      <span className="ail-connection"><i /> API PENDIENTE</span>
+    </header>
+    <div className="ail-query-top">
+      <label htmlFor={`top-query-${side}`}>CONSULTA / INSTRUCCIÓN SUPERIOR</label>
+      <textarea id={`top-query-${side}`} rows={2} placeholder={`Define el objetivo o contexto de trabajo del HPU ${side}...`}
+        value={draft} onChange={e => setDraft(e.target.value)} />
+    </div>
+    <div className="ail-conversation" aria-live="polite">
+      {messages.length === 0 ? <div className="ail-empty">
+        <div className="ail-empty-symbol">{side}</div>
+        <strong>Workspace {side} preparado</strong>
+        <p>Configura GPU, runtime y modelo en el panel exterior. La ejecución se habilitará cuando exista conexión con la API.</p>
+      </div> : messages.map(message => <article className={`ail-message ail-message-${message.role}`} key={message.id}>
+        <div className="ail-message-meta">{message.role === "user" ? "CONSULTA" : "RESPUESTA LOCAL"} · {message.timestamp}</div>
+        <p>{message.text}</p>
+      </article>)}
+    </div>
+    <footer className="ail-query-bottom">
+      <label htmlFor={`bottom-query-${side}`}>NUEVA CONSULTA</label>
+      <div className="ail-compose">
+        <textarea id={`bottom-query-${side}`} rows={2} value={draft}
+          onChange={e => setDraft(e.target.value)} placeholder="Escribe una consulta..." />
+        <button type="button" onClick={onSend} disabled={!draft.trim()} title="Registrar consulta local">Registrar</button>
+      </div>
+      <small>El registro es local a esta sesión. No se envía a ningún modelo.</small>
+    </footer>
+  </section>;
+}
+
+function CopilotPanel() {
+  const [draft, setDraft] = useState("");
+  const [notes, setNotes] = useState<string[]>([]);
+  return <aside className="ail-copilot">
+    <header className="ail-panel-heading ail-copilot-heading">
+      <div className="ail-copilot-mark">✳</div>
+      <div><strong>COPILOTO</strong><small>Asistente de IA-LAB</small></div>
+    </header>
+    <div className="ail-copilot-body">
+      {notes.length === 0 ? <div className="ail-copilot-empty">
+        <strong>Copiloto IA-LAB</strong>
+        <p>Espacio reservado para asistencia contextual sobre modelos, runtimes y experimentos.</p>
+        <span>Conector de IA pendiente</span>
+      </div> : notes.map((note, index) => <div className="ail-copilot-note" key={index}>{note}</div>)}
+    </div>
+    <form className="ail-copilot-compose" onSubmit={e => {
+      e.preventDefault();
+      if (!draft.trim()) return;
+      setNotes(current => [...current, draft.trim()]);
+      setDraft("");
+    }}>
+      <textarea rows={3} value={draft} onChange={e => setDraft(e.target.value)}
+        placeholder="Escribe una instrucción para el copiloto..." />
+      <button type="submit" disabled={!draft.trim()}>Guardar nota</button>
+      <small>Notas locales; todavía no hay conexión a un modelo.</small>
+    </form>
+  </aside>;
+}
+
+function ModuleWorkspace({ active }: { active: ModuleId }) {
+  const content: Record<ModuleId, { title: string; description: string; items: string[] }> = {
+    dashboard: { title: "Dashboard", description: "Vista de control del laboratorio IA-LAB.", items: ["Estado de la plataforma", "Experimentos recientes", "Recursos detectados", "Evidencias pendientes"] },
+    "model-lab": { title: "Model Lab", description: "Inventario, artefactos, checkpoints, formatos, cuantizaciones y licencias.", items: ["Catálogo de modelos", "Integridad y SHA-256", "Versiones y checkpoints", "Compatibilidad de hardware"] },
+    training: { title: "Training & Fine-Tuning", description: "Preparación de datasets, preflight, configuración y seguimiento de entrenamiento.", items: ["Modelos base", "Datasets y procedencia", "LoRA / QLoRA / Full fine-tuning", "Jobs y checkpoints"] },
+    "gpu-runtime": { title: "GPU & Runtime", description: "Descubrimiento físico, registro de motores y compatibilidad de ejecución.", items: ["GPU por UUID físico", "Telemetría VRAM / temperatura / utilización", "Registro de llama.cpp y Ollama", "Asignación GPU → Runtime → Modelo"] },
+    evaluation: { title: "Evaluation Engine", description: "Baterías, protocolos, harnesses, rúbricas y resultados.", items: ["Baterías versionadas", "Configuración de ejecución", "Validación de protocolo", "Resultados y regresiones"] },
+    memory: { title: "Memory Lab", description: "Sistemas de memoria, indexación, recuperación y continuidad.", items: ["Fuentes y colecciones", "Estrategias de recuperación", "Pruebas de continuidad", "Métricas de recuperación"] },
+    experiments: { title: "Experiment Management", description: "Gestión trazable de experimentos, campañas, comparaciones y regresiones.", items: ["Registro de experimentos", "Manifiestos y hashes", "Comparaciones A/B", "Historial y estados"] },
+    benchmark: { title: "Benchmark & Evidence", description: "Medición reproducible de calidad, latencia, throughput y recursos.", items: ["Tokens por segundo", "Latencia y throughput", "Uso real de GPU / VRAM", "Paquetes de evidencia"] },
+    integration: { title: "IA-ARE Integration", description: "Interoperabilidad opcional y controlada. No es una dependencia del núcleo.", items: ["Artefactos aprobados", "Contratos de intercambio", "Validación de integridad", "Registro de entregas"] },
+  };
+  const item = content[active];
+  return <section className="ail-module-view">
+    <div className="ail-module-kicker">IA-LAB / MÓDULO</div>
+    <h1>{item.title}</h1>
+    <p>{item.description}</p>
+    <div className="ail-module-grid">{item.items.map((label, index) =>
+      <article className="ail-module-card" key={label}>
+        <span>0{index + 1}</span><strong>{label}</strong><small>Interfaz preparada · servicio pendiente de integración</small>
+      </article>)}</div>
+    <div className="ail-module-warning"><strong>Estado de integración: FRONTEND BASE</strong>
+      <p>Esta vista no simula datos operativos. Los indicadores y acciones reales se habilitarán al conectar los servicios y contratos API de IA-LAB.</p>
+    </div>
+  </section>;
+}
 
 export default function ArkiAiLabCockpitPage() {
-  const state = useCalibrationState();
-  const {
-    modelA, setModelA, modelB, setModelB,
-    paramsA, paramsB, mode, prompt, setPrompt,
-    messagesA, messagesB, batteryA, batteryB,
-    batteryErrorA, batteryErrorB,
-    leftCollapsed, setLeftCollapsed,
-    rightCollapsed, setRightCollapsed,
-    notice, updateParamsA, updateParamsB,
-    changeMode, loadMarkdown, registerPrompt,
-  } = state;
+  const [activeModule, setActiveModule] = useState<ModuleId>("dashboard");
+  const [configA, setConfigA] = useState<WorkspaceConfig>(initialConfig);
+  const [configB, setConfigB] = useState<WorkspaceConfig>(initialConfig);
+  const [draftA, setDraftA] = useState("");
+  const [draftB, setDraftB] = useState("");
+  const [messagesA, setMessagesA] = useState<ChatMessage[]>([]);
+  const [messagesB, setMessagesB] = useState<ChatMessage[]>([]);
+  const [showModule, setShowModule] = useState(false);
 
-  const [tooltipText, setTooltipText] = useState<string | null>(
-    "IA-LAB • Laboratorio Central de Inteligencia Artificial"
-  );
-  const [copilotDraft, setCopilotDraft] = useState("");
-  const [activeModule, setActiveModule] = useState("dashboard");
+  const activeLabel = useMemo(() => modules.find(item => item.id === activeModule)?.label ?? "Dashboard", [activeModule]);
+  const updateConfigA = (patch: Partial<WorkspaceConfig>) => setConfigA(current => ({ ...current, ...patch }));
+  const updateConfigB = (patch: Partial<WorkspaceConfig>) => setConfigB(current => ({ ...current, ...patch }));
 
-  const labModules = [
-    {
-      id: "dashboard",
-      label: "Dashboard",
-      description: "Panel general del laboratorio IA-LAB.",
-      icon: Activity,
-    },
-    {
-      id: "model-lab",
-      label: "Model Lab",
-      description: "Inventario, checkpoints, formatos, cuantizaciones y versiones.",
-      icon: Box,
-    },
-    {
-      id: "training",
-      label: "Training & Fine-Tuning",
-      description: "Entrenamiento, ajuste fino y experimentación con datasets.",
-      icon: Layers,
-    },
-    {
-      id: "gpu-runtime",
-      label: "GPU & Runtime",
-      description: "Calibración de parámetros, memoria, contexto y rendimiento.",
-      icon: Calculator,
-    },
-    {
-      id: "evaluation",
-      label: "Evaluation Engine",
-      description: "Baterías, protocolos y evaluación generalizada.",
-      icon: BookOpen,
-    },
-    {
-      id: "memory",
-      label: "Memory Lab",
-      description: "Experimentación con memoria a largo plazo.",
-      icon: Database,
-    },
-    {
-      id: "experiments",
-      label: "Experiment Management",
-      description: "Experimentos, campañas, comparaciones y regresiones.",
-      icon: FileText,
-    },
-    {
-      id: "benchmark",
-      label: "Benchmark & Evidence",
-      description: "Métricas, resultados, evidencias y certificación.",
-      icon: Shield,
-    },
-    {
-      id: "ia-are",
-      label: "IA-ARE Integration",
-      description: "Entrega controlada de capacidades validadas a IA-ARE.",
-      icon: Download,
-    },
-  ];
+  const register = (side: Side) => {
+    const text = side === "A" ? draftA.trim() : draftB.trim();
+    if (!text) return;
+    const message: ChatMessage = {
+      id: Date.now(), role: "user", text,
+      timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+    };
+    if (side === "A") { setMessagesA(current => [...current, message]); setDraftA(""); }
+    else { setMessagesB(current => [...current, message]); setDraftB(""); }
+  };
 
-  return (
-    <main aria-label="IA-LAB Cockpit"
-      className="flex h-screen w-full flex-col overflow-hidden bg-[#061522] text-[#d7e8f2]">
-      {/* BARRA SUPERIOR: TOOLTIPS + MENU */}
-        <div className="w-full flex-shrink-0 z-[100] relative">
-{/* BARRA DE TOOLTIPS */}
-        <div className="w-full flex-shrink-0 flex items-center justify-center bg-[#0f172a] border-b border-[#1e293b] h-[28px] px-4 z-[110] relative">
-          <div className="flex items-center gap-2">
-            {tooltipText ? (
-              <>
-                <div className="bg-[#38bdf8] rounded-full p-0.5"><svg className="w-2.5 h-2.5 text-black" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg></div>
-                <span className="text-[#f0a35b] text-[15px] font-normal tracking-wide uppercase">{tooltipText}</span>
-              </>
-            ) : (
-              <span className="text-[#64748b] text-[10px] font-mono uppercase tracking-widest">ARKI • Command Center</span>
-            )}
-          </div>
-        </div>
+  return <main className="ail-app">
+    <header className="ail-topbar">
+      <div className="ail-brand"><div className="ail-brand-mark">AI</div><div><strong>IA-LAB</strong><small>INDEPENDENT AI RESEARCH LAB</small></div></div>
+      <nav className="ail-module-nav" aria-label="Módulos IA-LAB">
+        {modules.map(item => <button key={item.id} type="button"
+          className={activeModule === item.id ? "active" : ""}
+          aria-current={activeModule === item.id ? "page" : undefined}
+          onClick={() => { setActiveModule(item.id); setShowModule(item.id !== "dashboard"); }}>
+          {item.label}
+        </button>)}
+      </nav>
+      <div className="ail-top-status"><i /> FRONTEND LOCAL</div>
+    </header>
 
-        {/* MENÚ HORIZONTAL SUPERIOR */}
-        <div className="flex items-center gap-1 border-b border-[#1e293b] bg-[#0f172a] h-[41px] px-2 whitespace-nowrap relative z-[100] overflow-x-auto overflow-y-visible">
-          {/* INSTALACIÓN Y PERFIL */}
-          <div className="relative flex-shrink-0 flex items-center gap-1 border-r border-[#1e293b] pr-2 mr-1">
-            <button
-              type="button"
-              onMouseEnter={() => setTooltipText("Instalar IA-LAB como aplicación web.")}
-              title="Instalar IA-LAB"
-              className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg transition text-[11px] text-[#e2e8f0] hover:bg-[#f0a35b] hover:text-black hover:font-bold"
-              onClick={() => window.dispatchEvent(new Event("arki:pwa-install"))}
-            >
-              <Download size={12} color="#38bdf8" />
-              Install
-            </button>
+    <div className="ail-mainbar">
+      <div><span>LABORATORIO CENTRAL</span><strong>{activeLabel}</strong></div>
+      <div className="ail-mainbar-right"><span className="ail-pill">A / B INDEPENDIENTES</span><span className="ail-pill ail-pill-muted">API NO CONECTADA</span></div>
+    </div>
 
-            <button
-              type="button"
-              onMouseEnter={() => setTooltipText("Perfil y avatar del usuario.")}
-              title="Avatar"
-              className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg transition text-[11px] text-[#e2e8f0] hover:bg-[#f0a35b] hover:text-black hover:font-bold"
-            >
-              <UserRound size={12} color="#a78bfa" />
-              Avatar
-            </button>
-          </div>
+    {showModule && activeModule !== "dashboard" ? <div className="ail-module-shell">
+      <button type="button" className="ail-back" onClick={() => { setActiveModule("dashboard"); setShowModule(false); }}>← Volver al cockpit</button>
+      <ModuleWorkspace active={activeModule} />
+    </div> : <div className="ail-five-panel">
+      <WorkspaceVariables side="A" config={configA} update={updateConfigA} />
+      <HpuWorkspace side="A" messages={messagesA} draft={draftA} setDraft={setDraftA} onSend={() => register("A")} />
+      <HpuWorkspace side="B" messages={messagesB} draft={draftB} setDraft={setDraftB} onSend={() => register("B")} />
+      <WorkspaceVariables side="B" config={configB} update={updateConfigB} />
+      <CopilotPanel />
+    </div>}
 
-          {/* NAVEGACIÓN PROPIA DE IA-LAB */}
-          {labModules.map((module) => {
-            const Icon = module.icon;
-            const selected = activeModule === module.id;
-
-            return (
-              <button
-                key={module.id}
-                type="button"
-                aria-pressed={selected}
-                onClick={() => {
-                  setActiveModule(module.id);
-                  setTooltipText(module.description);
-                }}
-                onMouseEnter={() => setTooltipText(module.description)}
-                title={module.description}
-                className={`flex-shrink-0 flex items-center gap-1.5 px-2 py-1.5 rounded-lg transition text-[10px] ${
-                  selected
-                    ? "bg-[#f0a35b] text-black font-bold"
-                    : "text-[#e2e8f0] hover:bg-[#1e293b]"
-                }`}
-              >
-                <Icon
-                  size={12}
-                  className={selected ? "text-black" : "text-[#38bdf8]"}
-                />
-                {module.label}
-              </button>
-            );
-          })}
-        </div>
-
-
-        </div>
-        
-
-      <div className="flex-1 min-h-0 flex overflow-hidden w-full relative">
-        <aside className="w-[200px] flex-shrink-0 border-r border-[#1e293b] flex flex-col bg-[#0f172a] overflow-hidden">
-          <div className="flex items-center gap-2 border-b border-[#1e293b] h-[41px] px-2 flex-shrink-0">
-            <div className="w-7 h-7 rounded bg-[#f0a35b] flex items-center justify-center font-bold text-black text-sm">A</div>
-            <span className="font-bold tracking-widest text-sm">ARKI <span className="text-[10px] text-[#f0a35b]">v2.0</span></span>
-          </div>
-          <div className="min-h-0 flex-1 overflow-hidden">
-            <ParameterPanel side="A" model={modelA} setModel={setModelA}
-              params={paramsA} setParams={updateParamsA}
-              collapsed={leftCollapsed} onToggle={() => setLeftCollapsed(!leftCollapsed)} />
-          </div>
-          <div className="p-3 border-t border-[#1e293b] text-[11px] text-[#64748b] flex-shrink-0">
-            <p>GPU A · Estado no verificado</p><p>Core: SICL</p>
-          </div>
-        </aside>
-
-        <div className="flex-1 min-w-0 flex flex-col overflow-hidden">
-          <div className="flex-1 min-h-0 flex overflow-visible relative z-0 items-start">
-            <section className="flex-1 min-w-0 h-full flex flex-col overflow-hidden border-r border-[#1e293b] bg-[#0a0f16]">
-              <div className="h-[38px] flex-shrink-0 flex items-center gap-2 px-3 border-b border-[#1e293b] bg-[#0f172a]">
-                <span className="text-[10px] font-bold">PROMPT A/B</span>
-                <input aria-label="Prompt compartido A/B" value={prompt}
-                  onChange={e => setPrompt(e.target.value)}
-                  placeholder="Instrucción común para ambos modelos..."
-                  className="flex-1 min-w-0 bg-[#091725] border border-[#30465d] rounded px-2 py-1 text-[10px] text-white" />
-                <select aria-label="Modo de comparación" value={mode}
-                  onChange={e => changeMode(e.target.value as Mode)}
-                  className="bg-[#091725] border border-[#30465d] rounded px-2 py-1 text-[10px]">
-                  <option value="controlled">Controlado</option>
-                  <option value="optimized">Independiente</option>
-                </select>
-                <button type="button" onClick={registerPrompt}
-                  className="flex items-center gap-1 rounded border border-sky-700 px-2 py-1 text-[10px] text-sky-200">
-                  <Send size={11}/> Registrar
-                </button>
-              </div>
-              {notice && <div role="status" className="flex-shrink-0 px-3 py-1 text-[10px] text-amber-200 bg-amber-950/30 border-b border-amber-900/40">{notice}</div>}
-              <div className="flex flex-1 min-h-0 overflow-hidden">
-                <div className="flex-1 min-w-0 min-h-0 overflow-hidden border-r border-[#1e293b]">
-                  <Conversation side="A" messages={messagesA} battery={batteryA}
-                    batteryError={batteryErrorA} onBatteryFile={file => void loadMarkdown("A", file)} />
-                </div>
-                <div className="flex-1 min-w-0 min-h-0 overflow-hidden">
-                  <Conversation side="B" messages={messagesB} battery={batteryB}
-                    batteryError={batteryErrorB} onBatteryFile={file => void loadMarkdown("B", file)} />
-                </div>
-              </div>
-            </section>
-
-            <aside className="w-[200px] flex-shrink-0 border-r border-[#1e293b] bg-[#0f172a] flex flex-col h-[80%] mt-0 overflow-hidden">
-              <div className="p-3 border-b border-[#1e293b] flex items-center justify-between flex-shrink-0">
-                <span className="text-xs font-bold">CORRECCIONES</span><Sparkles size={14} className="text-[#f0a35b]"/>
-              </div>
-              <div className="min-h-0 flex-1 overflow-hidden">
-                <ParameterPanel side="B" model={modelB} setModel={setModelB}
-                  params={mode === "controlled" ? paramsA : paramsB} setParams={updateParamsB}
-                  collapsed={rightCollapsed} onToggle={() => setRightCollapsed(!rightCollapsed)} />
-              </div>
-            </aside>
-
-            <aside className="w-[200px] flex-shrink-0 bg-[#0f172a] flex flex-col h-[80%] mt-0 overflow-hidden">
-              <div className="p-3 border-b border-[#1e293b] flex items-center justify-between flex-shrink-0">
-                <span className="text-xs font-bold">COPILOTO</span><Sparkles size={14} className="text-[#f0a35b]"/>
-              </div>
-              <div className="flex-1 min-h-0 overflow-hidden"><AiLabCopilotPanel /></div>
-            </aside>
-          </div>
-        </div>
-      </div>
-
-      <div className="fixed bottom-0 right-0 w-[400px] max-w-[400px] h-[20vh] z-[1000] border border-[#1e293b] bg-[#0f172a] p-2">
-        <textarea aria-label="Borrador para Copiloto IA-LAB"
-          value={copilotDraft} onChange={e => setCopilotDraft(e.target.value)}
-          placeholder="Describe lo que quieres construir..."
-          className="h-full w-full resize-none rounded-md bg-[#111d2e] border border-[#30465d] p-3 pr-10 text-xs text-white placeholder:text-slate-500" />
-        <span className="absolute bottom-3 right-4 text-[9px] text-slate-500">Borrador local</span>
-      </div>
-    </main>
-  );
+    <footer className="ail-footer">
+      <span>IA-LAB · PRODUCTO INDEPENDIENTE</span>
+      <span>Sin ejecución simulada · Sin dependencia de SICL / ARKI</span>
+      <span>Workspace A y B aislados</span>
+    </footer>
+  </main>;
 }

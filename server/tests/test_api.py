@@ -447,3 +447,52 @@ def test_gpu_correlation_rejects_pid_match_without_stable_identity():
     assert result["gpu_assignment_status"] == "process_tree_incomplete"
     assert result["observed_gpu_uuid"] is None
     assert result["gpu_process_pid"] is None
+
+
+def test_process_identity_check_is_incomplete_when_pid_changes_or_disappears():
+    from app.system import process_identity_check_complete
+
+    before = {
+        "inspection_complete": True,
+        "processes": [{"pid": 10, "start_time_ticks": 100}],
+    }
+    changed = {
+        "inspection_complete": True,
+        "processes": [{"pid": 10, "start_time_ticks": 200}],
+    }
+    missing = {"inspection_complete": True, "processes": []}
+    assert process_identity_check_complete(before, changed) is False
+    assert process_identity_check_complete(before, missing) is False
+
+
+def test_process_identity_check_requires_complete_process_tree_observations():
+    from app.system import process_identity_check_complete
+
+    before = {
+        "inspection_complete": False,
+        "processes": [{"pid": 10, "start_time_ticks": 100}],
+    }
+    after = {
+        "inspection_complete": True,
+        "processes": [{"pid": 10, "start_time_ticks": 100}],
+    }
+    assert process_identity_check_complete(before, after) is False
+
+
+def test_gpu_correlation_reports_process_not_found_only_after_complete_stable_check():
+    from app.config import RuntimeConfig
+    from app.system import correlate_runtime_gpu
+
+    runtime = RuntimeConfig("runtime-a", "Runtime A", "http://127.0.0.1:11800", "GPU-abc")
+    snapshot = {"available": True, "devices": [
+        {"uuid": "GPU-abc", "processes_available": True, "processes": []},
+    ]}
+    evidence = {
+        "available": True, "inspection_complete": True,
+        "identity_check_performed": True, "identity_check_complete": True,
+        "stable_pids": [1180], "processes": [{"pid": 1180, "start_time_ticks": 100}],
+    }
+    result = correlate_runtime_gpu(
+        runtime, snapshot, [1180], process_pids=[1180], process_evidence=evidence,
+    )
+    assert result["gpu_assignment_status"] == "process_not_found"

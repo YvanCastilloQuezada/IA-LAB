@@ -449,3 +449,22 @@ def test_project_memory_rejects_unknown_item(monkeypatch, tmp_path):
     monkeypatch.setenv("IA_LAB_MEMORY_DB", str(tmp_path / "project-memory.sqlite3"))
     response = client.put("/api/project-memory/items/missing/item/0", json={"status":"planned"})
     assert response.status_code == 404
+
+
+def test_project_memory_requires_evidence_for_verified_and_accepted(monkeypatch, tmp_path):
+    monkeypatch.setenv("IA_LAB_MEMORY_DB", str(tmp_path / "project-memory.sqlite3"))
+    item_id = "gpu-runtime/gpu-monitor/0"
+    verified_without_evidence = client.put(f"/api/project-memory/items/{item_id}", json={"status":"verified"})
+    assert verified_without_evidence.status_code == 422
+
+    accepted_before_verification = client.put(f"/api/project-memory/items/{item_id}", json={
+        "status":"accepted", "evidence":["commit:abc123"]
+    })
+    assert accepted_before_verification.status_code == 422
+
+    verified = client.put(f"/api/project-memory/items/{item_id}", json={
+        "status":"verified", "evidence":["commit:abc123"]
+    })
+    assert verified.status_code == 200
+    accepted = client.put(f"/api/project-memory/items/{item_id}", json={"status":"accepted"})
+    assert accepted.status_code == 200

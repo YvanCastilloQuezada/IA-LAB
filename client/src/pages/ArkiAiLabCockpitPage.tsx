@@ -30,6 +30,7 @@ const modules: Array<{ id: ModuleId; label: string; short: string; description: 
   { id: "experiments", label: "Experiment Management", short: "Experimentos", description: "Registro, diseño, campañas, ejecuciones y comparación experimental." },
   { id: "benchmark", label: "Benchmark & Evidence", short: "Benchmark", description: "Medición de rendimiento, recursos, calidad y evidencia reproducible." },
   { id: "integration", label: "IA-ARE Integration", short: "Integración", description: "Contratos, artefactos aprobados, validación y entrega hacia IA-ARE." },
+  { id: "project-memory", label: "Project Memory", short: "Memoria del proyecto", description: "Memoria estructurada y persistente del proyecto: objetivos, módulos, tareas, decisiones, evidencias y continuidad." },
 ];
 
 const initialConfig = (): WorkspaceConfig => ({
@@ -233,6 +234,14 @@ const moduleSections: Partial<Record<ModuleId, ModuleSection[]>> = {
     { id:"suites", label:"Benchmark Suites", title:"Benchmark Suites", description:"Definición de suites repetibles y comparables.", items:["Perfiles de carga","Prompts y escenarios","Concurrencia y duración","Repeticiones y control ambiental"] },
     { id:"evidence", label:"Evidence Packages", title:"Evidence Packages", description:"Consolidación de resultados verificables.", items:["Manifiestos y hashes","Logs y métricas originales","Entorno y versiones","Informe reproducible"] },
   ],
+  "project-memory": [
+    { id:"structure", label:"Estructura del proyecto", title:"Estructura del proyecto", description:"Árbol canónico de módulos, submódulos y tareas que define el alcance de IA-LAB.", items:["Jerarquía del laboratorio","Módulos y submódulos","Tareas y capacidades","Alcance aprobado"] },
+    { id:"roadmap", label:"Hoja de ruta y tareas", title:"Hoja de ruta y tareas", description:"Estado real, prioridades, bloqueos y próxima acción de cada tarea.", items:["Estados y avance","Prioridades y dependencias","Bloqueos y responsables","Siguiente acción"] },
+    { id:"decisions", label:"Decisiones", title:"Registro de decisiones", description:"Decisiones vigentes, razones, alternativas y cambios de criterio.", items:["Decisiones aprobadas","Justificación","Alternativas descartadas","Historial de decisiones"] },
+    { id:"evidence", label:"Evidencias", title:"Evidencias y trazabilidad", description:"Referencias verificables a pruebas, commits, PR, informes y artefactos.", items:["Pruebas y resultados","Commits y pull requests","Informes y artefactos","Criterios de verificación"] },
+    { id:"continuity", label:"Continuidad y siguiente paso", title:"Continuidad de trabajo", description:"Conserva el punto exacto de reanudación y la acción siguiente.", items:["Último punto de trabajo","Pendientes activos","Próxima acción autorizada","Contexto para continuar"] },
+    { id:"integrity", label:"Integridad de memoria", title:"Integridad de memoria", description:"Persistencia, historial, consistencia y auditoría del registro.", items:["Almacenamiento persistente","Historial de cambios","Consistencia del árbol","Verificación de integridad"] },
+  ],
   integration: [
     { id:"contracts", label:"Exchange Contracts", title:"Exchange Contracts", description:"Contratos explícitos para intercambio con IA-ARE.", items:["Esquemas de entrada y salida","Versionado de contratos","Validación de payloads","Compatibilidad hacia atrás"] },
     { id:"artifacts", label:"Approved Artifacts", title:"Approved Artifacts", description:"Selección de artefactos autorizados para intercambio.", items:["Modelos y resultados aprobados","Evidencias asociadas","Hashes y procedencia","Lista de exclusión"] },
@@ -385,7 +394,9 @@ export default function ArkiAiLabCockpitPage() {
   const [showModule, setShowModule] = useState(false);
   const [activeSection, setActiveSection] = useState("gpu-monitor");
 
-  const activeModuleMeta = useMemo(() => modules.find(item => item.id === activeModule), [activeModule]);\n  const activeSectionMeta = useMemo(() => moduleSections[activeModule]?.find(item => item.id === activeSection), [activeModule, activeSection]);\n  const activeLabel = activeModuleMeta?.label ?? "Dashboard";
+  const activeModuleMeta = useMemo(() => modules.find(item => item.id === activeModule), [activeModule]);
+  const activeSectionMeta = useMemo(() => moduleSections[activeModule]?.find(item => item.id === activeSection), [activeModule, activeSection]);
+  const activeLabel = activeModuleMeta?.label ?? "Dashboard";
   const updateConfigA = (patch: Partial<WorkspaceConfig>) => setConfigA(current => ({ ...current, ...patch }));
   const updateConfigB = (patch: Partial<WorkspaceConfig>) => setConfigB(current => ({ ...current, ...patch }));
 
@@ -463,7 +474,8 @@ export default function ArkiAiLabCockpitPage() {
       <div className="ail-brand"><div className="ail-brand-mark">AI</div><div><strong>IA-LAB</strong><small>INDEPENDENT AI RESEARCH LAB</small></div></div>
       <nav className="ail-module-nav" aria-label="Módulos IA-LAB">
         {modules.map(item => <button key={item.id} type="button"
-          title={item.description}\n          className={activeModule === item.id ? "active" : ""}
+          title={item.description}
+          className={activeModule === item.id ? "active" : ""}
           aria-current={activeModule === item.id ? "page" : undefined}
           onClick={() => { setActiveModule(item.id); setShowModule(item.id !== "dashboard"); setActiveSection(moduleSections[item.id]?.[0]?.id ?? ""); }}>
           {item.label}
@@ -477,11 +489,14 @@ export default function ArkiAiLabCockpitPage() {
       <div className="ail-mainbar-right"><span className="ail-pill">A / B INDEPENDIENTES</span><span className="ail-pill ail-pill-muted">API: ESTADO POR MÓDULO</span></div>
     </div>
 
-    {showModule && <div className="ail-context-tooltip"><span>DESCRIPCIÓN DEL MÓDULO</span><strong>{activeLabel}</strong><p>{activeModuleMeta?.description}</p>{activeSectionMeta && <><span>SUBMÓDULO ACTIVO · {activeSectionMeta.label}</span><p>{activeSectionMeta.description}</p></>}</div>}\n\n    {showModule && moduleSections[activeModule] && <nav className="ail-submodule-nav" aria-label={`Submódulos de ${activeLabel}`}>
+    {showModule && <div className="ail-context-tooltip"><span>DESCRIPCIÓN DEL MÓDULO</span><strong>{activeLabel}</strong><p>{activeModuleMeta?.description}</p>{activeSectionMeta && <><span>SUBMÓDULO ACTIVO · {activeSectionMeta.label}</span><p>{activeSectionMeta.description}</p></>}</div>}
+
+    {showModule && moduleSections[activeModule] && <nav className="ail-submodule-nav" aria-label={`Submódulos de ${activeLabel}`}>
       {moduleSections[activeModule]!.map(section => <button key={section.id} type="button"
         className={activeSection === section.id ? "active" : ""}
         aria-current={activeSection === section.id ? "page" : undefined}
-        title={section.description}\n        onClick={() => setActiveSection(section.id)}>{section.label}</button>)}
+        title={section.description}
+        onClick={() => setActiveSection(section.id)}>{section.label}</button>)}
     </nav>}
 
     {showModule && activeModule === "project-memory" ? <div className="ail-module-shell"><button type="button" className="ail-back" onClick={() => { setActiveModule("dashboard"); setShowModule(false); }}>← Volver al cockpit</button><ProjectMemoryWorkspace /></div> : showModule && activeModule !== "dashboard" ? <div className="ail-module-shell">

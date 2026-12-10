@@ -1,27 +1,39 @@
 # Historical note — Project Memory
 
-This document describes the initial Project Memory proposal implemented as the first persistence layer.
+This document describes the initial Project Memory proposal and its persistence foundation.
 
-**The product direction has been superseded by Project Director.** The authoritative architecture, operating model, MVP sequence, visibility boundaries, and integrity rules are now documented in [PROJECT_DIRECTOR_ARCHITECTURE.md](./PROJECT_DIRECTOR_ARCHITECTURE.md).
+**The product direction is Project Director.** The authoritative architecture, operating model, MVP sequence, visibility boundaries, and integrity rules are documented in [PROJECT_DIRECTOR_ARCHITECTURE.md](./PROJECT_DIRECTOR_ARCHITECTURE.md).
 
-The existing `/api/project-memory` routes and SQLite tables remain as a compatibility foundation during the transition. They currently persist the canonical module/task registry, execution status, notes, next action, evidence references, decisions, and before/after event history.
+## Current implementation
 
-Do not interpret the legacy API name as the product scope. Project Director must evolve this foundation into a WBS, schedule, activity ledger, agent/resource attribution, evidence verification, and controlled intervention system.
+- SQLite task registry and idempotent canonical module/task seed.
+- Additive migration of existing records with WBS planning fields: objective, work description, expected outcome, acceptance criteria, maturity, owner, priority, planned/actual dates, duration, dependencies, and milestone.
+- GET/PUT work-item API with before/after history.
+- Append-only activity ingestion endpoint: POST `/api/project-memory/activity-events`.
+- Activity events preserve source, actor, session, runtime, model, process PID, GPU UUID, confidence, payload, and timestamp.
+- Project Director workspace exposes WBS planning fields, a date-based schedule timeline, and activity ledger.
 
-## Existing persistence contract
+## API
+
+- GET `/api/project-memory`
+- PUT `/api/project-memory/items/{item_id}`
+- POST `/api/project-memory/activity-events`
+
+The event endpoint records observations; it does not infer completion or change task state. Producers for external chats, agents, process/GPU telemetry, and filesystem changes still need to be integrated.
+
+## Persistence contract
 
 - Default SQLite database: `server/data/project_memory.sqlite3`.
 - Override: `IA_LAB_MEMORY_DB`.
 - Startup seeding is idempotent and does not overwrite existing task state.
-- GET `/api/project-memory` returns modules, task records, and recent events.
-- PUT `/api/project-memory/items/{item_id}` updates one task and appends a before/after event.
 - `verified` and `accepted` require evidence references; acceptance follows verification.
+- Additive schema migrations preserve existing task rows.
 
-## Known limitations retained for the transition
+## Remaining limitations
 
-- Initial task statuses are seeded as planned and must be reconciled against actual repository evidence.
-- Evidence references are operator-entered and are not independently validated yet.
-- WBS parent-child relations, maturity, owners, dates, durations, dependencies, priorities, and milestones are not first-class persisted fields yet.
-- No live chat/tool/process/file event ingestion exists yet.
-- No Gantt/critical-path engine or safe recovery workflow exists yet.
+- Parent/child WBS beyond the canonical module/section/task tree is not yet first-class.
+- No baseline snapshot, calendar-aware scheduling, dependency validation, or critical path.
+- No automatic chat/agent/process/GPU/filesystem event producers.
+- No automatic evidence verification against GitHub or CI.
+- No deviation engine or controlled recovery workflow.
 - Durable deployment storage has not been verified.

@@ -282,3 +282,27 @@ def test_runtime_process_tree_marks_unobservable_pid_inventory():
     result = runtime_process_tree(None)
     assert result["available"] is False
     assert result["pids"] == []
+
+
+
+def test_models_catalog_skips_gpu_process_introspection(monkeypatch):
+    from app.config import RuntimeConfig
+
+    runtime = RuntimeConfig("runtime-a", "Runtime A", "http://127.0.0.1:11800", "GPU-abc")
+    monkeypatch.setattr("app.main.runtime_registry", lambda: [runtime])
+
+    async def fake_probe(runtime, gpu_snapshot=None, inspect_gpu_evidence=True):
+        assert inspect_gpu_evidence is False
+        return {
+            "id": runtime.id, "label": runtime.label, "healthy": True,
+            "models": ["model-a"], "gpu_uuid": runtime.gpu_uuid,
+            "gpu_assignment_status": "declared_unverified",
+        }
+
+    monkeypatch.setattr("app.main.probe_runtime", fake_probe)
+    response = client.get("/api/models")
+    assert response.status_code == 200
+    assert response.json()["models"] == [{
+        "id": "model-a", "runtime_id": "runtime-a", "runtime_label": "Runtime A",
+        "gpu_uuid": "GPU-abc", "gpu_assignment_status": "declared_unverified",
+    }]

@@ -34,19 +34,37 @@ def runtime_registry() -> list[RuntimeConfig]:
 
 async def probe_runtime(
     runtime: RuntimeConfig, gpu_snapshot: dict[str, Any] | None = None,
+    inspect_gpu_evidence: bool = True,
 ) -> dict[str, Any]:
-    gpu_snapshot = gpu_snapshot if gpu_snapshot is not None else {"available": False, "reason": "snapshot no suministrado"}
-    listener_pids, listener_error = runtime_listener_pids(runtime.base_url)
-    process_evidence = runtime_process_tree(listener_pids)
-    gpu_evidence = correlate_runtime_gpu(
-        runtime, gpu_snapshot, listener_pids, listener_error,
-        process_pids=process_evidence["pids"] if process_evidence["available"] else None,
-        process_evidence=process_evidence,
-    )
+    if inspect_gpu_evidence:
+        snapshot = gpu_snapshot if gpu_snapshot is not None else {
+            "available": False, "reason": "snapshot no suministrado"
+        }
+        listener_pids, listener_error = runtime_listener_pids(runtime.base_url)
+        process_evidence = runtime_process_tree(listener_pids)
+        gpu_evidence = correlate_runtime_gpu(
+            runtime, snapshot, listener_pids, listener_error,
+            process_pids=process_evidence["pids"] if process_evidence["available"] else None,
+            process_evidence=process_evidence,
+        )
+    else:
+        # El catálogo de modelos solo necesita salud y modelos disponibles.
+        # La asignación GPU permanece declarativa y explícitamente no verificada.
+        gpu_evidence = {
+            "gpu_uuid": runtime.gpu_uuid,
+            "gpu_assignment_status": "unconfigured" if not runtime.gpu_uuid else "declared_unverified",
+            "observed_gpu_uuid": None,
+            "listener_pid": None,
+            "gpu_process_pid": None,
+            "runtime_processes": [],
+            "gpu_assignment_reason": "Correlación GPU omitida en el catálogo de modelos",
+            "gpu_assignment_observed_at": None,
+            "gpu_assignment_source": "not_checked",
+        }
     if not runtime.enabled:
-        return {"id": runtime.id, "label": runtime.label, "base_url": runtime.base_url,
+        return { "id": runtime.id, "label": runtime.label, "base_url": runtime.base_url,
                 **gpu_evidence, "enabled": False, "healthy": False,
-                "models": [], "error": "Runtime deshabilitado por configuración"}
+                "models": [], "error": "Runtime deshabilitado por configuración" }
     timeout = httpx.Timeout(3.0, connect=2.0)
     try:
         async with httpx.AsyncClient(timeout=timeout) as client:
@@ -90,7 +108,7 @@ async def runtimes() -> dict[str, Any]:
 @app.get("/api/models")
 async def models() -> dict[str, Any]:
     configured = runtime_registry()
-    results = [await probe_runtime(runtime) for runtime in configured]
+    results = [await probe_runtime(runtime, inspect_gpu_evidence=False) for runtime in configured]
     catalog = [
         {"id": model_id, "runtime_id": runtime["id"], "runtime_label": runtime["label"],
          "gpu_uuid": runtime.get("gpu_uuid"),

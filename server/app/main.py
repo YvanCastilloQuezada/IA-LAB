@@ -32,15 +32,6 @@ def runtime_registry() -> list[RuntimeConfig]:
         raise HTTPException(status_code=500, detail=str(exc)) from exc
 
 
-def runtime_gpu_metadata(runtime: RuntimeConfig) -> dict[str, Any]:
-    """Expose declared GPU metadata without claiming process-level verification."""
-    return {
-        "gpu_uuid": runtime.gpu_uuid,
-        "gpu_assignment_status": "declared_unverified" if runtime.gpu_uuid else "unconfigured",
-        "observed_gpu_uuid": None,
-    }
-
-
 async def probe_runtime(
     runtime: RuntimeConfig, gpu_snapshot: dict[str, Any] | None = None,
 ) -> dict[str, Any]:

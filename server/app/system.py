@@ -140,11 +140,17 @@ def runtime_listener_pids(base_url: str) -> tuple[list[int] | None, str | None]:
     if result.returncode != 0:
         return None, result.stderr.strip() or "No se pudo consultar ss"
     pids: set[int] = set()
+    socket_found = False
     for line in result.stdout.splitlines():
         columns = line.split()
         if len(columns) < 5 or not columns[3].endswith(f":{parsed.port}"):
             continue
+        socket_found = True
         pids.update(int(value) for value in re.findall(r"pid=(\d+)", line))
+    if socket_found and not pids:
+        return None, "listener_pid_unavailable: ss ve el socket, pero no expone el PID (permisos o proceso externo)"
+    if not socket_found:
+        return [], None
     return sorted(pids), None
 
 
@@ -160,11 +166,16 @@ def correlate_runtime_gpu(
         "observed_gpu_uuid": None,
         "listener_pid": None,
         "gpu_assignment_reason": None,
+        "gpu_assignment_observed_at": gpu_snapshot.get("captured_at"),
+        "gpu_assignment_source": "ss+nvidia-smi PID correlation",
     }
     if not declared:
         return result
     if listener_pids is None:
-        result["gpu_assignment_status"] = "listener_unavailable"
+        result["gpu_assignment_status"] = (
+            "listener_pid_unavailable" if (listener_error or "").startswith("listener_pid_unavailable:")
+            else "listener_unavailable"
+        )
         result["gpu_assignment_reason"] = listener_error or "PID listener no observable"
         return result
     if not listener_pids:
@@ -182,7 +193,11 @@ def correlate_runtime_gpu(
         result["gpu_assignment_reason"] = gpu_snapshot.get("reason") or "Telemetría GPU no disponible"
         return result
     devices = gpu_snapshot.get("devices", [])
-    if not devices or not all(device.get("processes_available") for device in devices):
+    if not devices:
+        result["gpu_assignment_status"] = "no_gpu_devices"
+        result["gpu_assignment_reason"] = "nvidia-smi respondió, pero no informó dispositivos GPU"
+        return result
+    if not all(device.get("processes_available") for device in devices):
         result["gpu_assignment_status"] = "process_telemetry_unavailable"
         result["gpu_assignment_reason"] = gpu_snapshot.get("processes_reason") or "Inventario de procesos GPU no disponible"
         return result

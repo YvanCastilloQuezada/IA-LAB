@@ -3,12 +3,15 @@ import { ApiError, iaLabApi, type ProjectMemorySnapshot, type ProjectMemoryItem 
 import "./ProjectMemoryWorkspace.css";
 
 const sections = [
-  { id:"structure", label:"Estructura del proyecto", description:"Árbol canónico de IA-LAB: módulos, submódulos y tareas. Define el alcance; no marca avances por sí mismo." },
-  { id:"roadmap", label:"Hoja de ruta y tareas", description:"Estado operativo de cada tarea, dependencias conceptuales y próximo trabajo. Los estados deben reflejar hechos comprobables." },
+  { id:"overview", label:"Centro de dirección", description:"Situación del proyecto, frentes activos, bloqueos y decisiones pendientes. Los indicadores se calculan solo con datos disponibles." },
+  { id:"structure", label:"WBS / Estructura", description:"Árbol canónico de módulos, submódulos, actividades, subactividades y entregables." },
+  { id:"roadmap", label:"Actividades y avance", description:"Estado de ejecución, progreso registrado, responsable y siguiente acción de cada actividad." },
+  { id:"schedule", label:"Cronograma / Gantt", description:"Fechas, duraciones, dependencias, hitos y línea base. La vista Gantt se habilitará cuando esos campos estén persistidos." },
+  { id:"activity", label:"Actividad en vivo", description:"Conversaciones instrumentadas, sesiones de agentes, comandos y cambios locales. Las fuentes aún deben conectarse." },
+  { id:"resources", label:"Agentes y GPUs", description:"Relación entre actividad, agente, sesión, modelo, proceso y GPU física identificada por UUID." },
   { id:"decisions", label:"Decisiones", description:"Registro de decisiones vigentes, su justificación y las alternativas descartadas." },
-  { id:"evidence", label:"Evidencias", description:"Referencias a pruebas, commits, informes y artefactos. Una tarea no se considera verificada sin evidencia." },
-  { id:"continuity", label:"Continuidad y siguiente paso", description:"Conserva dónde quedó el trabajo, qué falta y cuál es la siguiente acción autorizada." },
-  { id:"integrity", label:"Integridad de memoria", description:"Auditoría de consistencia, historial de cambios y persistencia de la información." },
+  { id:"evidence", label:"Evidencias", description:"Cambios locales, diffs, pruebas, commits, PR, CI e informes. Observar actividad no equivale a verificar un resultado." },
+  { id:"continuity", label:"Continuidad e integridad", description:"Punto de reanudación, historial auditable, persistencia y recuperación segura del trabajo." },
 ] as const;
 
 const statuses = [
@@ -19,7 +22,7 @@ const statuses = [
 
 export default function ProjectMemoryWorkspace() {
   const [snapshot,setSnapshot]=useState<ProjectMemorySnapshot|null>(null);
-  const [active,setActive]=useState<string>("roadmap");
+  const [active,setActive]=useState<string>("overview");
   const [selected,setSelected]=useState<string>("");
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState("");
@@ -47,18 +50,19 @@ export default function ProjectMemoryWorkspace() {
   const visibleItems=items.filter(item=>filter==="all"||item.status===filter);
   return <section className="ail-module-view ail-project-memory">
     <div className="ail-memory-heading">
-      <div><div className="ail-module-kicker">IA-LAB / PROJECT MEMORY & ROADMAP</div><h1>Memoria persistente del proyecto</h1>
-        <p>Fuente de continuidad del laboratorio: estructura, avance real, decisiones, evidencias y siguiente acción.</p></div>
+      <div><div className="ail-module-kicker">IA-LAB / PROJECT DIRECTOR</div><h1>Dirección y control del proyecto</h1>
+        <p>WBS, cronograma, avance, agentes, GPUs, actividad técnica, decisiones y evidencias en una fuente persistente.</p></div>
       <button type="button" onClick={()=>void load()} disabled={busy}>Actualizar memoria</button>
     </div>
-    <div className="ail-memory-principle"><strong>REGLA DE INTEGRIDAD</strong><span>Planificada no significa implementada. Implementada no significa verificada. Verificada exige evidencia registrada.</span></div>
+    <div className="ail-memory-principle"><strong>REGLA DE DIRECCIÓN</strong><span>La actividad observada actualiza el seguimiento; la evidencia valida resultados. Un commit no equivale a completar una actividad y una GPU no equivale a un agente.</span></div>
     <div className="ail-memory-stats">{totals.map(item=><div key={item.key}><strong>{item.count}</strong><span>{item.label}</span></div>)}</div>
-    <nav className="ail-memory-tabs" aria-label="Secciones de memoria">
+    <nav className="ail-memory-tabs" aria-label="Secciones de dirección del proyecto">
       {sections.map(section=><button type="button" key={section.id} className={active===section.id?"active":""} onClick={()=>setActive(section.id)} title={section.description}>{section.label}</button>)}
     </nav>
     <div className="ail-memory-context"><span>SECCIÓN ACTIVA</span><strong>{sections.find(item=>item.id===active)?.label}</strong><p>{activeDescription}</p></div>
     {error&&<div className="ail-memory-error">{error}</div>}
     {!snapshot&&!error&&<div className="ail-memory-empty">Cargando registro persistente…</div>}
+    {snapshot&&active==="overview"&&<div className="ail-memory-records"><h2>Situación del proyecto</h2><p>La persistencia de tareas y eventos está operativa. La captura continua de conversaciones, sesiones y cambios locales todavía no está conectada; por tanto, esta vista no inventa actividad en vivo.</p><article><strong>Base disponible</strong><p>{items.length} actividades registradas · {snapshot.events.length} eventos de historial · almacenamiento SQLite informado por la API.</p></article><article><strong>Próximo frente de implementación</strong><p>Ampliar el registro WBS con responsables, planificación, madurez, dependencias y criterios de aceptación; después instrumentar las fuentes de actividad.</p></article><article><strong>Regla de avance</strong><p>El Director puede registrar hechos observados y proponer cambios. Verificación, aceptación, replanificación y acciones destructivas requieren criterios y autorización.</p></article></div>}
     {snapshot&&active==="structure"&&<div className="ail-memory-tree">
       {grouped.map(module=><details key={module.id} open><summary><strong>{module.title}</strong><small>{module.description}</small></summary>
         {module.sections.map(section=><details key={section.id}><summary><strong>{section.title}</strong><small>{section.description}</small></summary>
@@ -82,6 +86,9 @@ export default function ProjectMemoryWorkspace() {
         <button type="button" onClick={()=>void save()} disabled={busy||((draft.status==="verified"||draft.status==="accepted")&&!(draft.evidence??[]).length)||(draft.status==="accepted"&&selectedItem.status!=="verified"&&selectedItem.status!=="accepted")}>{busy?"Guardando…":"Guardar estado y registrar historial"}</button>
       </>:<div className="ail-memory-empty">Selecciona una tarea para registrar su avance, evidencia y siguiente acción.</div>}</div>
     </div>}
+    {snapshot&&active==="schedule"&&<div className="ail-memory-records"><h2>Cronograma / Gantt</h2><p>La vista de planificación queda definida, pero el modelo actual todavía no almacena fechas, duraciones, dependencias, hitos ni línea base. No se mostrarán barras o porcentajes ficticios.</p><article><strong>Campos que incorporará el MVP</strong><p>Inicio y fin planificados, duración, inicio y fin reales, predecesoras, hito, prioridad y responsable.</p></article><article><strong>Regla de planificación</strong><p>La ruta crítica se calculará únicamente cuando existan dependencias y duraciones válidas.</p></article></div>}
+    {snapshot&&active==="activity"&&<div className="ail-memory-records"><h2>Actividad en vivo</h2><p>La captura en tiempo real requiere instrumentación de las interfaces de chat, herramientas de agentes y procesos de trabajo. La API actual no recibe todavía esos eventos.</p><article><strong>Fuentes previstas</strong><p>Mensajes y decisiones de sesiones instrumentadas, llamadas a herramientas, comandos permitidos, cambios de archivos y diffs locales antes del commit.</p></article><article><strong>Estado actual</strong><p>Sin fuente de eventos conectada. No se atribuye actividad a agentes ni a GPUs por inferencia indirecta.</p></article></div>}
+    {snapshot&&active==="resources"&&<div className="ail-memory-records"><h2>Agentes y GPUs</h2><p>El inventario de GPU/runtime existente es una fuente técnica independiente. La relación agente–sesión–modelo–proceso–GPU todavía no se persiste en Project Director.</p><article><strong>Modelo de atribución</strong><p>Proyecto → actividad → agente → sesión → modelo/runtime → proceso → GPU física por UUID.</p></article><article><strong>Regla de integridad</strong><p>Una GPU puede ejecutar varios procesos y un agente puede cambiar de recurso. No se asumirá una relación uno a uno.</p></article></div>}
     {snapshot&&active==="decisions"&&<div className="ail-memory-records"><h2>Registro de decisiones</h2><p>Las decisiones se conservan en cada tarea mediante el campo «Decisión vigente». El historial de cambios permite recuperar el valor anterior.</p>{items.filter(item=>item.decision).map(item=><article key={item.item_id}><strong>{item.task}</strong><p>{item.decision}</p><small>{item.module_id} / {item.section_id}</small></article>)}</div>}
     {snapshot&&active==="evidence"&&<div className="ail-memory-records"><h2>Índice de evidencias registradas</h2>{items.filter(item=>item.evidence.length).map(item=><article key={item.item_id}><strong>{item.task}</strong><ul>{item.evidence.map(ref=><li key={ref}>{ref}</li>)}</ul><small>{item.status} · {item.updated_at}</small></article>)}</div>}
     {snapshot&&active==="continuity"&&<div className="ail-memory-records"><h2>Siguiente trabajo pendiente</h2>{items.filter(item=>item.next_action&&item.status!=="accepted"&&item.status!=="discarded").sort((a,b)=>a.updated_at.localeCompare(b.updated_at)).map(item=><article key={item.item_id}><strong>{item.task}</strong><p>{item.next_action}</p><small>{item.module_id} / {item.section_id} · {item.status}</small></article>)}</div>}

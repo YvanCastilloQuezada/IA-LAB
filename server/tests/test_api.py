@@ -279,7 +279,8 @@ def test_runtime_process_tree_discovers_descendant_pids(tmp_path):
     result = runtime_process_tree([100], proc_root=tmp_path)
     assert result["available"] is True
     assert result["pids"] == [100, 200]
-    assert result["processes"][1]["cmdline"] == "llama-server --port 11800"
+    assert result["processes"][1]["process_name"] == "llama-server"
+    assert "cmdline" not in result["processes"][1]
 
 
 def test_runtime_gpu_correlation_matches_descendant_compute_pid():

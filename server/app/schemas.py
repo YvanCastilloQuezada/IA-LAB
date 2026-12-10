@@ -1,6 +1,12 @@
 from pydantic import BaseModel, Field
 
 
+class GpuProcess(BaseModel):
+    pid: int | None = None
+    name: str | None = None
+    memory_used_mib: int | None = None
+
+
 class GpuDevice(BaseModel):
     uuid: str
     name: str
@@ -10,6 +16,16 @@ class GpuDevice(BaseModel):
     utilization_percent: int | None = None
     temperature_c: int | None = None
     driver_version: str | None = None
+    performance_state: str | None = None
+    fan_percent: int | None = None
+    power_draw_w: float | None = None
+    graphics_clock_mhz: int | None = None
+    sm_clock_mhz: int | None = None
+    memory_clock_mhz: int | None = None
+    pcie_link_generation: int | None = None
+    pcie_link_width: int | None = None
+    processes: list[GpuProcess] = Field(default_factory=list)
+    processes_available: bool = False
 
 
 class GpuSnapshot(BaseModel):
@@ -17,6 +33,7 @@ class GpuSnapshot(BaseModel):
     source: str
     captured_at: str
     reason: str | None = None
+    processes_reason: str | None = None
     devices: list[GpuDevice]
 
 

@@ -20,6 +20,13 @@ type WorkspaceConfig = {
 
 type ChatMessage = { id: number; role: "user" | "assistant"; text: string; timestamp: string };
 
+function redactActivityText(value: string): string {
+  return value
+    .replace(/(Bearer\\s+)[A-Za-z0-9._~+\\/-]+=*/gi, "$1[REDACTED]")
+    .replace(/((?:api[_-]?key|access[_-]?token|refresh[_-]?token|password|secret)\\s*[:=]\\s*)[^\\s,;]+/gi, "$1[REDACTED]")
+    .replace(/\\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9_-]{20,})\\b/g, "[REDACTED_TOKEN]");
+}
+
 const modules: Array<{ id: ModuleId; label: string; short: string; description: string }> = [
   { id: "dashboard", label: "Dashboard", short: "Inicio", description: "Vista general del laboratorio, accesos y estado de los espacios de trabajo." },
   { id: "model-lab", label: "Model Lab", short: "Modelos", description: "Catálogo, integridad, compatibilidad y despliegue de modelos locales." },
@@ -469,10 +476,10 @@ export default function ArkiAiLabCockpitPage() {
     setMessages(current => [...current, userMessage]);
     setDraft("");
     await recordActivity({
-      event_type: "chat_message", source: "hpu_chat", summary: `HPU ${side} · consulta: ${draft.slice(0, 500)}`,
+      event_type: "chat_message", source: "hpu_chat", summary: `HPU ${side} · consulta: ${redactActivityText(draft).slice(0, 500)}`,
       actor_type: "human", actor_id: "workspace-user", session_id: sessionId,
       runtime_id: config.runtime, model_id: config.model, gpu_uuid: observedGpuUuid,
-      payload: { role: "user", content: draft.slice(0, 8000), truncated: draft.length > 8000 },
+      payload: { role: "user", content: redactActivityText(draft).slice(0, 8000), truncated: draft.length > 8000 },
     });
     try {
       const messages = [
@@ -495,10 +502,10 @@ export default function ArkiAiLabCockpitPage() {
         id: Date.now() + 1, role: "assistant", text: answer, timestamp: timestamp(),
       }]);
       await recordActivity({
-        event_type: "chat_message", source: "hpu_chat", summary: `HPU ${side} · respuesta: ${answer.slice(0, 500)}`,
+        event_type: "chat_message", source: "hpu_chat", summary: `HPU ${side} · respuesta: ${redactActivityText(answer).slice(0, 500)}`,
         actor_type: "model", actor_id: config.model, session_id: sessionId,
         runtime_id: config.runtime, model_id: config.model, gpu_uuid: observedGpuUuid,
-        payload: { role: "assistant", content: answer.slice(0, 8000), truncated: answer.length > 8000 },
+        payload: { role: "assistant", content: redactActivityText(answer).slice(0, 8000), truncated: answer.length > 8000 },
       });
     } catch (error) {
       const message = error instanceof ApiError

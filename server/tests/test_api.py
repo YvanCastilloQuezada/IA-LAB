@@ -332,6 +332,25 @@ def test_runtime_process_tree_does_not_claim_unreadable_pid_as_observed(tmp_path
     assert result["unreadable_pids"] == [999]
 
 
+def test_gpu_correlation_keeps_unknown_when_listener_process_is_unreadable():
+    from app.config import RuntimeConfig
+    from app.system import correlate_runtime_gpu
+
+    runtime = RuntimeConfig("runtime-a", "Runtime A", "http://127.0.0.1:11800", "GPU-abc")
+    snapshot = {"available": True, "devices": [
+        {"uuid": "GPU-abc", "processes_available": True, "processes": []},
+    ]}
+    evidence = {
+        "available": False, "inspection_complete": False,
+        "processes": [], "pids": [], "unreadable_pids": [1180],
+    }
+    result = correlate_runtime_gpu(
+        runtime, snapshot, [1180], process_pids=[], process_evidence=evidence,
+    )
+    assert result["gpu_assignment_status"] == "process_tree_incomplete"
+    assert result["observed_gpu_uuid"] is None
+
+
 def test_gpu_correlation_does_not_claim_process_absence_from_partial_tree():
     from app.config import RuntimeConfig
     from app.system import correlate_runtime_gpu

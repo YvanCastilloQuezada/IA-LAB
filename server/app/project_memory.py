@@ -90,6 +90,10 @@ def update_project_item(item_id: str, update: ItemUpdate) -> dict[str, Any]:
             raise HTTPException(status_code=422, detail="Estado no permitido")
         current = serialize(row)
         merged = {**current, **changes}
+        if merged["status"] in {"verified", "accepted"} and not merged["evidence"]:
+            raise HTTPException(status_code=422, detail="Las tareas verificadas o aceptadas requieren al menos una referencia de evidencia")
+        if merged["status"] == "accepted" and current["status"] not in {"verified", "accepted"}:
+            raise HTTPException(status_code=422, detail="Una tarea solo puede aceptarse después de estar verificada")
         timestamp = now()
         db.execute("""UPDATE project_items SET status=?,notes=?,next_action=?,evidence_json=?,decision=?,updated_at=?
             WHERE item_id=?""", (merged["status"],merged["notes"],merged["next_action"],

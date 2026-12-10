@@ -291,11 +291,28 @@ function GpuMonitorWorkspace() {
             <div><span>UTILIZACIÓN</span><strong>{device.utilization_percent === null ? "N/D" : `${device.utilization_percent}%`}</strong></div>
             <div><span>TEMPERATURA</span><strong>{device.temperature_c === null ? "N/D" : `${device.temperature_c} °C`}</strong></div>
             <div><span>DRIVER</span><strong>{device.driver_version ?? "N/D"}</strong></div>
+            <div><span>ESTADO P</span><strong>{device.performance_state ?? "N/D"}</strong></div>
+            <div><span>POTENCIA</span><strong>{device.power_draw_w === null ? "N/D" : `${device.power_draw_w} W`}</strong></div>
+            <div><span>VENTILADOR</span><strong>{device.fan_percent === null ? "N/D" : `${device.fan_percent}%`}</strong></div>
+            <div><span>PCIe</span><strong>{device.pcie_link_generation === null || device.pcie_link_width === null ? "N/D" : `Gen${device.pcie_link_generation} ×${device.pcie_link_width}`}</strong></div>
+            <div><span>GRAPHICS / SM</span><strong>{device.graphics_clock_mhz === null || device.sm_clock_mhz === null ? "N/D" : `${device.graphics_clock_mhz} / ${device.sm_clock_mhz} MHz`}</strong></div>
+            <div><span>MEMORY CLOCK</span><strong>{device.memory_clock_mhz === null ? "N/D" : `${device.memory_clock_mhz} MHz`}</strong></div>
           </div>
           <div className="ail-gpu-memory-bar" aria-label="Uso de memoria GPU">
             <span style={{ width: usage === null ? "0%" : `${usage}%` }} />
           </div>
           <small>{usage === null ? "Porcentaje de memoria no calculable con la lectura actual." : `${usage.toFixed(1)}% de VRAM ocupada`}</small>
+          <div className="ail-gpu-integrity"><strong>PROCESOS COMPUTE</strong>
+            {!device.processes_available
+              ? <p>Inventario de procesos no disponible{snapshot.processes_reason ? `: ${snapshot.processes_reason}` : "."}</p>
+              : device.processes.length === 0
+                ? <p>Sin procesos compute reportados.</p>
+                : <div className="ail-gpu-process-list">{device.processes.map((process, index) =>
+                    <div key={`${process.pid ?? "pid"}-${index}`}>
+                      <span>{process.name ?? "Proceso sin nombre"} · PID {process.pid ?? "N/D"}</span>
+                      <strong>{process.memory_used_mib === null ? "N/D" : `${process.memory_used_mib.toLocaleString()} MiB`}</strong>
+                    </div>)}</div>}
+          </div>
         </article>;
       })}
     </div>}

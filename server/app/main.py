@@ -10,8 +10,10 @@ from fastapi.middleware.cors import CORSMiddleware
 from .config import RuntimeConfig, load_runtimes
 from .schemas import ChatRequest, ChatResponse, GpuSnapshot
 from .system import correlate_runtime_gpu, read_gpu_snapshot, runtime_listener_pids, runtime_process_tree
+from .project_memory import router as project_memory_router
 
 app = FastAPI(title="IA-LAB API", version="0.1.0")
+app.include_router(project_memory_router)
 
 origins = [item.strip() for item in os.getenv(
     "IA_LAB_CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173"

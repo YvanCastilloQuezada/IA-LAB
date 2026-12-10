@@ -3,14 +3,21 @@ export type ApiHealth = { status: string; service: string; version: string };
 export type GpuDevice = {
   uuid: string;
   name: string;
-  memory_total_mib: number;
-  memory_used_mib: number;
-  memory_free_mib: number;
-  utilization_percent: number;
-  temperature_c: number;
+  memory_total_mib: number | null;
+  memory_used_mib: number | null;
+  memory_free_mib: number | null;
+  utilization_percent: number | null;
+  temperature_c: number | null;
+  driver_version: string | null;
 };
 
-export type GpuSnapshot = { available: boolean; reason?: string; devices: GpuDevice[] };
+export type GpuSnapshot = {
+  available: boolean;
+  source: string;
+  captured_at: string;
+  reason?: string;
+  devices: GpuDevice[];
+};
 
 export type RuntimeStatus = {
   id: string;

@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { ApiError, iaLabApi, type AvailableModel, type GpuSnapshot, type RuntimeStatus } from "../lib/api";
+import { ApiError, iaLabApi, type AvailableModel, type GpuSnapshot, type RuntimeStatus, type ProjectMemoryItem } from "../lib/api";
 import "./ArkiAiLabCockpitPage.css";
 import ProjectMemoryWorkspace from "./ProjectMemoryWorkspace";
 
@@ -114,6 +114,8 @@ function HpuWorkspace({ side, config, messages, topPrompt, setTopPrompt, draft, 
   topPrompt: string; setTopPrompt: (value: string) => void;
   draft: string; setDraft: (value: string) => void; onSend: () => void;
   sending: boolean; error: string | null; connected: boolean;
+  workItems: ProjectMemoryItem[]; workItemId: string; onWorkItemChange: (value: string) => void;
+  workItems: ProjectMemoryItem[]; workItemId: string; onWorkItemChange: (value: string) => void;
 }) {
   const ready = Boolean(config.runtime && config.model);
   return <section className="ail-hpu">
@@ -139,6 +141,11 @@ function HpuWorkspace({ side, config, messages, topPrompt, setTopPrompt, draft, 
       {sending && <div className="ail-message"><div className="ail-message-meta">HPU {side}</div><p>Esperando respuesta del runtime...</p></div>}
     </div>
     <footer className="ail-query-bottom">
+      <label htmlFor={`work-item-${side}`}>ACTIVIDAD DEL CRONOGRAMA</label>
+      <select id={`work-item-${side}`} value={workItemId} onChange={e=>onWorkItemChange(e.target.value)}>
+        <option value="">Sin actividad vinculada</option>
+        {workItems.map(item=><option key={item.item_id} value={item.item_id}>{item.module_id} / {item.section_id} — {item.task}</option>)}
+      </select>
       <label htmlFor={`bottom-query-${side}`}>NUEVA CONSULTA · {config.runtime || "SIN RUNTIME"} · {config.model || "SIN MODELO"}</label>
       <div className="ail-compose">
         <textarea id={`bottom-query-${side}`} rows={2} value={draft}
@@ -393,6 +400,9 @@ export default function ArkiAiLabCockpitPage() {
   const [sendingB, setSendingB] = useState(false);
   const [errorA, setErrorA] = useState<string | null>(null);
   const [errorB, setErrorB] = useState<string | null>(null);
+  const [workItems, setWorkItems] = useState<ProjectMemoryItem[]>([]);
+  const [workItemA, setWorkItemA] = useState("");
+  const [workItemB, setWorkItemB] = useState("");
   const [sessionA] = useState(() => `hpu-a-${Date.now()}-${Math.random().toString(36).slice(2,8)}`);
   const [sessionB] = useState(() => `hpu-b-${Date.now()}-${Math.random().toString(36).slice(2,8)}`);
 
@@ -408,8 +418,8 @@ export default function ArkiAiLabCockpitPage() {
   useEffect(() => {
     let active = true;
     const refresh = async () => {
-      const [gpuResult, runtimeResult, modelResult] = await Promise.allSettled([
-        iaLabApi.gpus(), iaLabApi.runtimes(), iaLabApi.models(),
+      const [gpuResult, runtimeResult, modelResult, projectResult] = await Promise.allSettled([
+        iaLabApi.gpus(), iaLabApi.runtimes(), iaLabApi.models(), iaLabApi.projectMemory(),
       ]);
       if (!active) return;
       const failures: string[] = [];
@@ -419,6 +429,8 @@ export default function ArkiAiLabCockpitPage() {
       else failures.push(`Runtimes: ${runtimeResult.reason instanceof Error ? runtimeResult.reason.message : "error"}`);
       if (modelResult.status === "fulfilled") setModelList(modelResult.value.models);
       else failures.push(`Modelos: ${modelResult.reason instanceof Error ? modelResult.reason.message : "error"}`);
+      if (projectResult.status === "fulfilled") setWorkItems(projectResult.value.items);
+      else failures.push(`Project Director: ${projectResult.reason instanceof Error ? projectResult.reason.message : "error"}`);
       const connected = runtimeResult.status === "fulfilled" || gpuResult.status === "fulfilled";
       setApiConnected(connected);
       setApiError(failures.length === 3 ? failures.join(" · ") : null);
@@ -438,6 +450,7 @@ export default function ArkiAiLabCockpitPage() {
     const setDraft = side === "A" ? setDraftA : setDraftB;
     const currentMessages = side === "A" ? messagesA : messagesB;
     const sessionId = side === "A" ? sessionA : sessionB;
+    const workItemId = side === "A" ? workItemA : workItemB;
     const runtime = runtimeList.find(item => item.id === config.runtime);
     const observedGpuUuid = runtime?.gpu_assignment_status === "matched" ? runtime.observed_gpu_uuid : null;
     const recordActivity = async (event: {
@@ -445,7 +458,7 @@ export default function ArkiAiLabCockpitPage() {
       actor_id: string; session_id: string; runtime_id: string; model_id: string;
       gpu_uuid: string | null; payload: Record<string, unknown>;
     }) => {
-      try { await iaLabApi.appendProjectActivityEvent({ ...event, work_item_id: null,
+      try { await iaLabApi.appendProjectActivityEvent({ ...event, work_item_id: workItemId || null,
         process_pid: runtime?.gpu_process_pid ?? null, confidence: observedGpuUuid ? 1 : 0.65 }); }
       catch { /* Activity logging must not break inference; ingestion errors remain non-blocking. */ }
     };
@@ -539,8 +552,8 @@ export default function ArkiAiLabCockpitPage() {
       <ModuleWorkspace active={activeModule} sectionId={activeSection} />
     </div> : <div className="ail-five-panel">
       <WorkspaceVariables side="A" config={configA} update={updateConfigA} gpus={gpuSnapshot} runtimes={runtimeList} models={modelList} apiError={apiError} />
-      <HpuWorkspace side="A" config={configA} messages={messagesA} topPrompt={topPromptA} setTopPrompt={setTopPromptA} draft={draftA} setDraft={setDraftA} onSend={() => void sendToRuntime("A")} sending={sendingA} error={errorA} connected={apiConnected} />
-      <HpuWorkspace side="B" config={configB} messages={messagesB} topPrompt={topPromptB} setTopPrompt={setTopPromptB} draft={draftB} setDraft={setDraftB} onSend={() => void sendToRuntime("B")} sending={sendingB} error={errorB} connected={apiConnected} />
+      <HpuWorkspace side="A" config={configA} messages={messagesA} topPrompt={topPromptA} setTopPrompt={setTopPromptA} draft={draftA} setDraft={setDraftA} onSend={() => void sendToRuntime("A")} sending={sendingA} error={errorA} connected={apiConnected} workItems={workItems} workItemId={workItemA} onWorkItemChange={setWorkItemA} />
+      <HpuWorkspace side="B" config={configB} messages={messagesB} topPrompt={topPromptB} setTopPrompt={setTopPromptB} draft={draftB} setDraft={setDraftB} onSend={() => void sendToRuntime("B")} sending={sendingB} error={errorB} connected={apiConnected} workItems={workItems} workItemId={workItemB} onWorkItemChange={setWorkItemB} />
       <WorkspaceVariables side="B" config={configB} update={updateConfigB} gpus={gpuSnapshot} runtimes={runtimeList} models={modelList} apiError={apiError} />
       <CopilotPanel />
     </div>}

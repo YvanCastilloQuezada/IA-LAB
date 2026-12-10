@@ -9,7 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from .config import RuntimeConfig, load_runtimes
 from .schemas import ChatRequest, ChatResponse, GpuSnapshot
-from .system import correlate_runtime_gpu, read_gpu_snapshot, runtime_listener_pids
+from .system import correlate_runtime_gpu, read_gpu_snapshot, runtime_listener_pids, runtime_process_tree
 
 app = FastAPI(title="IA-LAB API", version="0.1.0")
 
@@ -46,7 +46,12 @@ async def probe_runtime(
 ) -> dict[str, Any]:
     gpu_snapshot = gpu_snapshot if gpu_snapshot is not None else {"available": False, "reason": "snapshot no suministrado"}
     listener_pids, listener_error = runtime_listener_pids(runtime.base_url)
-    gpu_evidence = correlate_runtime_gpu(runtime, gpu_snapshot, listener_pids, listener_error)
+    process_evidence = runtime_process_tree(listener_pids)
+    gpu_evidence = correlate_runtime_gpu(
+        runtime, gpu_snapshot, listener_pids, listener_error,
+        process_pids=process_evidence["pids"] if process_evidence["available"] else None,
+        process_evidence=process_evidence,
+    )
     if not runtime.enabled:
         return {"id": runtime.id, "label": runtime.label, "base_url": runtime.base_url,
                 **gpu_evidence, "enabled": False, "healthy": False,

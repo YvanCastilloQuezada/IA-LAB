@@ -9,7 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from .config import RuntimeConfig, load_runtimes
 from .schemas import ChatRequest, ChatResponse, GpuSnapshot
-from .system import correlate_runtime_gpu, read_gpu_snapshot, runtime_listener_pids, runtime_process_tree
+from .system import correlate_runtime_gpu, read_gpu_snapshot, runtime_listener_pids, runtime_process_tree, stable_process_pids
 
 app = FastAPI(title="IA-LAB API", version="0.1.0")
 

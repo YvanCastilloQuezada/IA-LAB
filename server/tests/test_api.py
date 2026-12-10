@@ -125,3 +125,28 @@ def test_chat_rejects_unknown_runtime(monkeypatch):
         "messages": [{"role": "user", "content": "test"}]
     })
     assert response.status_code == 404
+
+
+
+def test_runtime_gpu_metadata_never_claims_observed_assignment():
+    from app.config import RuntimeConfig
+    from app.main import runtime_gpu_metadata
+
+    declared = RuntimeConfig(
+        id="runtime-a", label="Runtime A", base_url="http://127.0.0.1:11800",
+        gpu_uuid="GPU-abc",
+    )
+    unconfigured = RuntimeConfig(
+        id="runtime-b", label="Runtime B", base_url="http://127.0.0.1:11801",
+    )
+
+    assert runtime_gpu_metadata(declared) == {
+        "gpu_uuid": "GPU-abc",
+        "gpu_assignment_status": "declared_unverified",
+        "observed_gpu_uuid": None,
+    }
+    assert runtime_gpu_metadata(unconfigured) == {
+        "gpu_uuid": None,
+        "gpu_assignment_status": "unconfigured",
+        "observed_gpu_uuid": None,
+    }

@@ -193,7 +193,7 @@ def runtime_process_tree(
             exe = None
         try:
             raw_cmdline = (process_dir / "cmdline").read_bytes()
-            argv0 = raw_cmdline.split(b"\\x00", 1)[0].decode(errors="replace").strip() or None
+            argv0 = raw_cmdline.split(b"\x00", 1)[0].decode(errors="replace").strip() or None
         except OSError:
             argv0 = None
 

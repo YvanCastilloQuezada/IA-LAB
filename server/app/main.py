@@ -35,7 +35,7 @@ def runtime_registry() -> list[RuntimeConfig]:
 def runtime_gpu_metadata(runtime: RuntimeConfig) -> dict[str, Any]:
     """Expose declared GPU metadata without claiming process-level verification."""
     return {
-        **runtime_gpu_metadata(runtime),
+        "gpu_uuid": runtime.gpu_uuid,
         "gpu_assignment_status": "declared_unverified" if runtime.gpu_uuid else "unconfigured",
         "observed_gpu_uuid": None,
     }
@@ -91,7 +91,8 @@ async def models() -> dict[str, Any]:
     results = [await probe_runtime(runtime) for runtime in configured]
     catalog = [
         {"id": model_id, "runtime_id": runtime["id"], "runtime_label": runtime["label"],
-         "gpu_uuid": runtime.get("gpu_uuid"),\n         "gpu_assignment_status": runtime.get("gpu_assignment_status", "unconfigured")}
+         "gpu_uuid": runtime.get("gpu_uuid"),
+         "gpu_assignment_status": runtime.get("gpu_assignment_status", "unconfigured")}
         for runtime in results if runtime.get("healthy")
         for model_id in runtime.get("models", [])
     ]

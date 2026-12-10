@@ -533,3 +533,14 @@ def test_project_director_activity_event_rejects_unknown_work_item(monkeypatch, 
         "work_item_id":"missing/item/0",
     })
     assert response.status_code == 404
+
+
+
+def test_project_director_cors_allows_put_from_configured_frontend():
+    response = client.options("/api/project-memory/items/example", headers={
+        "Origin": "http://localhost:5173",
+        "Access-Control-Request-Method": "PUT",
+        "Access-Control-Request-Headers": "content-type",
+    })
+    assert response.status_code == 200
+    assert "PUT" in response.headers.get("access-control-allow-methods", "")

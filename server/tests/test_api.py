@@ -409,3 +409,41 @@ def test_runtime_process_tree_does_not_invent_parent_for_multiple_listeners(tmp_
     assert by_pid[200]["parent_pid"] is None
     assert by_pid[100]["descendant_observed"] is False
     assert by_pid[200]["descendant_observed"] is False
+
+
+def test_stable_process_pids_requires_same_start_time_on_both_sides():
+    from app.system import stable_process_pids
+
+    before = {"processes": [
+        {"pid": 100, "start_time_ticks": 1000},
+        {"pid": 200, "start_time_ticks": 2000},
+        {"pid": 300, "start_time_ticks": None},
+    ]}
+    after = {"processes": [
+        {"pid": 100, "start_time_ticks": 1000},
+        {"pid": 200, "start_time_ticks": 9000},
+        {"pid": 300, "start_time_ticks": 3000},
+        {"pid": 400, "start_time_ticks": 4000},
+    ]}
+    assert stable_process_pids(before, after) == [100]
+
+
+def test_gpu_correlation_rejects_pid_match_without_stable_identity():
+    from app.config import RuntimeConfig
+    from app.system import correlate_runtime_gpu
+
+    runtime = RuntimeConfig("runtime-a", "Runtime A", "http://127.0.0.1:11800", "GPU-abc")
+    snapshot = {"available": True, "devices": [
+        {"uuid": "GPU-abc", "processes_available": True, "processes": [{"pid": 1180}]},
+    ]}
+    evidence = {
+        "available": True, "inspection_complete": True,
+        "identity_check_performed": True, "stable_pids": [],
+        "processes": [{"pid": 1180, "start_time_ticks": 2000}],
+    }
+    result = correlate_runtime_gpu(
+        runtime, snapshot, [1180], process_pids=[1180], process_evidence=evidence,
+    )
+    assert result["gpu_assignment_status"] == "process_tree_incomplete"
+    assert result["observed_gpu_uuid"] is None
+    assert result["gpu_process_pid"] is None

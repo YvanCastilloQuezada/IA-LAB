@@ -44,6 +44,8 @@ export type RuntimeStatus = {
   gpu_assignment_status: "declared_unverified" | "unconfigured" | "listener_unavailable" | "listener_pid_unavailable" | "listener_not_found" | "ambiguous_listener" | "gpu_telemetry_unavailable" | "no_gpu_devices" | "process_telemetry_unavailable" | "process_not_found" | "ambiguous_gpu" | "matched" | "mismatch";
   observed_gpu_uuid: string | null;
   listener_pid: number | null;
+  gpu_process_pid: number | null;
+  runtime_processes: Array<{ pid: number; parent_observed: boolean; executable: string | null; cmdline: string | null; identity_available: boolean }>;
   gpu_assignment_reason: string | null;
   gpu_assignment_observed_at: string | null;
   gpu_assignment_source: string;

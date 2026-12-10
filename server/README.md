@@ -17,7 +17,7 @@ Exporta `IA_LAB_RUNTIMES_JSON` desde tu gestor de servicios o carga las variable
 ## Arranque
 
 ```bash
-uvicorn app.main:app --host 0.0.0.0 --port 8001
+uvicorn app.main:app --host 0.0.0.0 --port 8101
 ```
 
 ## Endpoints

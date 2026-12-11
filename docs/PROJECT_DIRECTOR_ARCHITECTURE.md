@@ -210,7 +210,7 @@ The API exposes `GET /api/project-memory/schedule` and calculates a dependency-b
 - Discarded tasks are excluded from the active network.
 - Every other active task must have a usable duration and valid active dependencies before a global project duration or critical path is reported.
 - If any active task lacks a duration or has an invalid dependency, the endpoint returns `complete=false`, lists the missing inputs, and returns no partial critical path. This avoids presenting a misleading project-wide result.
-- When complete, the endpoint returns early/late start and finish offsets, total float, critical activities, and project duration.
+- When complete, the endpoint returns early/late start and finish offsets, total float, all zero-float critical activities, one deterministic connected representative critical sequence, and project duration. Parallel critical sequences are not flattened into one fictitious path.
 - Offsets are relative network-day indices, not calendar dates. They do not establish a baseline date.
 - This calculation is not yet baseline management, resource leveling, working-day scheduling, or planned-versus-actual variance analysis.
 

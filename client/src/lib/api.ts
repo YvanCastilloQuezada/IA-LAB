@@ -114,6 +114,22 @@ export type ProjectSchedule = {
   critical_path: string[]; critical_items: string[]; items: ProjectScheduleItem[]; missing_duration_items: string[];
   invalid_dependencies: Array<{ item_id: string; detail: string }>; message: string;
 };
+export type ProjectScheduleBaseline = {
+  baseline_id: string; name: string; note: string; created_at: string;
+};
+export type ProjectScheduleVarianceItem = {
+  item_id: string; task: string;
+  state: "missing_current_item" | "discarded" | "finished" | "in_progress" | "start_delayed" | "not_started" | "new_after_baseline";
+  baseline_start: string | null; baseline_finish: string | null;
+  actual_start: string | null; actual_finish: string | null;
+  start_variance_days: number | null; finish_variance_days: number | null;
+  milestone: boolean;
+};
+export type ProjectScheduleVariance = {
+  baseline_id: string; baseline_name: string; as_of: string;
+  items: ProjectScheduleVarianceItem[];
+  counts: Record<string, number>; message: string;
+};
 export type ProjectMemorySnapshot = {
   version: number; storage: string; database: string; modules: ProjectMemoryModule[];
   items: ProjectMemoryItem[]; events: ProjectMemoryEvent[]; activity_events: ProjectActivityEvent[];
@@ -184,6 +200,9 @@ export const iaLabApi = {
   }),
   projectMemory: () => request<ProjectMemorySnapshot>("/api/project-memory"),
   projectSchedule: () => request<ProjectSchedule>("/api/project-memory/schedule"),
+  projectScheduleBaselines: () => request<{ baselines: ProjectScheduleBaseline[] }>("/api/project-memory/schedule/baselines"),
+  createProjectScheduleBaseline: (body: { name: string; note?: string }) => request<{ baseline_id: string; name: string; note: string; created_at: string; item_count: number; project_duration_days: number; critical_path: string[]; immutable: boolean }>("/api/project-memory/schedule/baselines", { method: "POST", body: JSON.stringify(body) }),
+  projectScheduleVariance: (baselineId: string) => request<ProjectScheduleVariance>("/api/project-memory/schedule/baselines/" + encodeURIComponent(baselineId) + "/variance"),
   updateProjectMemoryItem: (itemId: string, body: Partial<ProjectMemoryItem>) => request<ProjectMemoryItem>(`/api/project-memory/items/${encodeURIComponent(itemId)}`, {
     method: "PUT", body: JSON.stringify(body),
   }),

@@ -214,3 +214,18 @@ The API exposes `GET /api/project-memory/schedule` and calculates a dependency-b
 - Offsets are relative network-day indices, not calendar dates. They do not establish a baseline date.
 - This calculation is not yet baseline management, resource leveling, working-day scheduling, or planned-versus-actual variance analysis.
 
+
+## Schedule baselines and variance
+
+The API provides immutable schedule snapshots through `POST /api/project-memory/schedule/baselines`, lists them through `GET /api/project-memory/schedule/baselines`, and compares current actual dates through `GET /api/project-memory/schedule/baselines/{baseline_id}/variance`.
+
+- A baseline covers active work items that have both planned start and planned finish dates at the moment of approval.
+- Active items without both planned dates are recorded as explicitly excluded from that baseline; they are not silently treated as new work in later variance reports.
+- The scoped baseline must have a valid dependency graph and a complete CPM calculation. A dependency on an excluded or unknown task blocks the baseline.
+- Explicit duration must agree with the inclusive calendar-day span of the planned dates. This prevents a frozen snapshot from storing contradictory duration and date data.
+- The baseline snapshot stores task identity, planned dates, duration, dependencies, milestone flag, owner, project duration, and critical-path data. Existing snapshots are never updated by ordinary task edits.
+- Variance compares actual start/finish dates to the frozen planned dates. A task not started after its planned start is marked delayed; started work is marked in progress; actual finish dates produce finish variance in days.
+- New tasks added after the baseline are identified separately. Tasks that were present but excluded at baseline remain excluded from the comparison.
+- No percentage completion, forecast finish date, or earned-value metric is invented. Missing actual dates remain missing.
+- Baseline creation is an explicit owner action. There is no automatic baseline creation, overwrite, or deletion in the current UI.
+

@@ -40,8 +40,10 @@ python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 export IA_LAB_CORS_ORIGINS="http://localhost:5173,http://127.0.0.1:5173"
-uvicorn app.main:app --host 0.0.0.0 --port 8101
+uvicorn app.main:app --host 127.0.0.1 --port 8101
 ```
+
+**Seguridad:** la API actual no implementa autenticación. Mantenerla enlazada a `127.0.0.1` para uso local. No cambiar a `0.0.0.0`, publicarla ni ponerla detrás de un proxy accesible desde la red sin incorporar antes autenticación y controles de acceso. CORS no sustituye autenticación y no bloquea clientes HTTP que no sean navegadores.
 
 ### Frontend
 

@@ -99,6 +99,12 @@ def _build_direction_proposal(
     while frontier:
         node = frontier.pop()
         for successor in successors.get(node, []):
+            successor_item = current.get(successor)
+            if successor_item and (
+                successor_item.get("status") == "discarded"
+                or successor_item.get("actual_finish")
+            ):
+                continue
             if successor not in impacted:
                 impacted.add(successor)
                 frontier.append(successor)
@@ -161,7 +167,8 @@ def _build_direction_proposal(
             "delayed_trigger_count": trigger_count,
             "impacted_item_count": len(impacted),
             "critical_delayed_item_ids": critical_triggers,
-            "critical_path_affected": bool(critical_triggers),
+            "critical_impacted_item_ids": sorted(impacted & critical),
+            "critical_path_affected": bool(impacted & critical),
             "critical_path_at_baseline": baseline.get("critical_path", []),
         },
         "impacted_items": findings,

@@ -126,6 +126,22 @@ def test_renamed_file_preserves_original_path(tmp_path):
     assert event["payload"]["original_path"] == "base.txt"
 
 
+def test_tokenizer_assets_are_not_misclassified_as_secrets(tmp_path):
+    root = create_repo(tmp_path / "repo")
+    (root / "tokenizer.json").write_text('{"version":"1"}\\n')
+    (root / "models" ).mkdir()
+    (root / "models" / "tokenizer_config.json").write_text('{"model_max_length":8192}\\n')
+
+    result = scan(root)
+
+    assert result["events_count"] == 2
+    assert result["excluded_count"] == 0
+    assert {event["file_path"] for event in result["events"]} == {
+        "tokenizer.json",
+        "models/tokenizer_config.json",
+    }
+
+
 def test_sensitive_paths_are_excluded_before_hashing(tmp_path):
     root = create_repo(tmp_path / "repo")
     (root / ".env").write_text("API_TOKEN=secret-value\n")

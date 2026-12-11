@@ -1,7 +1,10 @@
+import sqlite3
+from datetime import date
+
 from fastapi.testclient import TestClient
 
 from app.main import app
-from app.project_memory import calculate_project_schedule
+from app.project_memory import build_schedule_variance, calculate_project_schedule
 from app.system import read_gpu_snapshot
 
 
@@ -1666,3 +1669,104 @@ def test_project_schedule_reports_connected_path_and_parallel_critical_items():
     assert result["complete"] is True
     assert result["critical_path"] == ["a", "c"]
     assert result["critical_items"] == ["a", "b", "c", "d"]
+
+
+def test_schedule_variance_reports_actual_date_deltas_and_new_items():
+    baseline = {
+        "baseline_id": "base-1",
+        "name": "Approved plan",
+        "items": [{
+            "item_id": "task-a", "task": "Task A",
+            "planned_start": "2026-12-01", "planned_finish": "2026-12-05",
+            "milestone": False,
+        }],
+    }
+    current = [
+        {
+            "item_id": "task-a", "task": "Task A", "status": "finished",
+            "actual_start": "2026-12-03", "actual_finish": "2026-12-08",
+            "milestone": False,
+        },
+        {
+            "item_id": "task-b", "task": "Task B", "status": "planned",
+            "actual_start": "", "actual_finish": "", "milestone": True,
+        },
+    ]
+
+    result = build_schedule_variance(baseline, current, date.fromisoformat("2026-12-10"))
+    rows = {item["item_id"]: item for item in result["items"]}
+
+    assert rows["task-a"]["state"] == "finished"
+    assert rows["task-a"]["start_variance_days"] == 2
+    assert rows["task-a"]["finish_variance_days"] == 3
+    assert rows["task-b"]["state"] == "new_after_baseline"
+    assert result["counts"]["new_after_baseline"] == 1
+
+
+def test_schedule_variance_marks_unstarted_work_past_baseline_start_as_delayed():
+    baseline = {
+        "baseline_id": "base-2", "name": "Approved plan",
+        "items": [{
+            "item_id": "task-a", "task": "Task A",
+            "planned_start": "2026-12-01", "planned_finish": "2026-12-05",
+            "milestone": True,
+        }],
+    }
+    current = [{
+        "item_id": "task-a", "task": "Task A", "status": "planned",
+        "actual_start": "", "actual_finish": "", "milestone": True,
+    }]
+
+    result = build_schedule_variance(baseline, current, date.fromisoformat("2026-12-03"))
+
+    assert result["items"][0]["state"] == "start_delayed"
+    assert result["items"][0]["start_variance_days"] is None
+
+
+def test_schedule_baseline_requires_all_active_planned_dates(monkeypatch, tmp_path):
+    monkeypatch.setenv("IA_LAB_MEMORY_DB", str(tmp_path / "baseline.sqlite3"))
+    client.get("/api/project-memory")
+    response = client.post("/api/project-memory/schedule/baselines", json={"name": "Approved v1"})
+    assert response.status_code == 422
+    assert "missing_dates" in response.json()["detail"]
+
+
+def test_schedule_baseline_is_immutable_snapshot_and_variance_uses_approved_dates(monkeypatch, tmp_path):
+    database = tmp_path / "baseline.sqlite3"
+    monkeypatch.setenv("IA_LAB_MEMORY_DB", str(database))
+    snapshot = client.get("/api/project-memory").json()
+    with sqlite3.connect(database) as db:
+        db.execute(
+            "UPDATE project_items SET planned_start=?, planned_finish=?, duration_days=NULL, dependencies_json='[]'",
+            ("2026-12-01", "2026-12-03"),
+        )
+        db.commit()
+
+    created = client.post(
+        "/api/project-memory/schedule/baselines",
+        json={"name": "Baseline aprobada v1", "note": "Congelación de prueba"},
+    )
+    assert created.status_code == 200, created.text
+    baseline = created.json()
+    assert baseline["immutable"] is True
+    assert baseline["item_count"] == len(snapshot["items"])
+
+    target_id = snapshot["items"][0]["item_id"]
+    updated = client.put(
+        f"/api/project-memory/items/{target_id}",
+        json={"planned_start": "2026-12-02", "planned_finish": "2026-12-04",
+              "actual_start": "2026-12-02", "actual_finish": "2026-12-05"},
+    )
+    assert updated.status_code == 200, updated.text
+
+    variance = client.get(
+        f"/api/project-memory/schedule/baselines/{baseline['baseline_id']}/variance"
+    )
+    assert variance.status_code == 200, variance.text
+    row = next(item for item in variance.json()["items"] if item["item_id"] == target_id)
+    assert row["baseline_start"] == "2026-12-01"
+    assert row["baseline_finish"] == "2026-12-03"
+    assert row["actual_start"] == "2026-12-02"
+    assert row["actual_finish"] == "2026-12-05"
+    assert row["start_variance_days"] == 1
+    assert row["finish_variance_days"] == 2

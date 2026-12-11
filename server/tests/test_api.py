@@ -1404,3 +1404,131 @@ def test_project_director_v2_concurrent_first_connection_migrates_legacy_db(
         assert later_ids == original_ids
     finally:
         check.close()
+
+
+def test_chat_forwards_generation_parameters_to_runtime(monkeypatch):
+    import asyncio
+    from app.config import RuntimeConfig
+
+    runtime = RuntimeConfig(
+        "runtime-a", "Runtime A", "http://127.0.0.1:11800", "GPU-abc"
+    )
+    monkeypatch.setattr("app.main.runtime_registry", lambda: [runtime])
+    captured = {}
+
+    class FakeResponse:
+        status_code = 200
+
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return {
+                "choices": [{
+                    "message": {"role": "assistant", "content": "IA LAB OK"},
+                    "finish_reason": "stop",
+                }],
+                "usage": {"prompt_tokens": 10, "completion_tokens": 4},
+            }
+
+    class FakeAsyncClient:
+        def __init__(self, **kwargs):
+            captured["timeout"] = kwargs.get("timeout")
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return None
+
+        async def post(self, url, json):
+            captured["url"] = url
+            captured["payload"] = json
+            return FakeResponse()
+
+    monkeypatch.setattr("app.main.httpx.AsyncClient", FakeAsyncClient)
+    response = client.post("/api/chat/completions", json={
+        "runtime_id": "runtime-a",
+        "model": "default",
+        "messages": [{"role": "user", "content": "test"}],
+        "temperature": 0.3,
+        "top_p": 0.9,
+        "top_k": 32,
+        "min_p": 0.04,
+        "repeat_penalty": 1.08,
+        "max_tokens": 512,
+    })
+
+    assert response.status_code == 200, response.text
+    assert captured["url"] == "http://127.0.0.1:11800/v1/chat/completions"
+    assert captured["payload"] == {
+        "model": "default",
+        "messages": [{"role": "user", "content": "test"}],
+        "temperature": 0.3,
+        "top_p": 0.9,
+        "top_k": 32,
+        "min_p": 0.04,
+        "repeat_penalty": 1.08,
+        "max_tokens": 512,
+        "stream": False,
+    }
+    assert response.json()["response"]["choices"][0]["message"]["content"] == "IA LAB OK"
+
+
+def test_chat_generation_parameters_are_range_validated():
+    base = {
+        "runtime_id": "runtime-a",
+        "messages": [{"role": "user", "content": "test"}],
+    }
+    invalid = [
+        {"top_p": 0},
+        {"top_p": 1.01},
+        {"top_k": -1},
+        {"top_k": 1001},
+        {"min_p": -0.01},
+        {"min_p": 1.01},
+        {"repeat_penalty": 0},
+        {"repeat_penalty": 2.01},
+    ]
+    for override in invalid:
+        response = client.post(
+            "/api/chat/completions",
+            json={**base, **override},
+        )
+        assert response.status_code == 422, (override, response.text)
+
+
+def test_chat_generation_parameters_default_to_llama_cpp_baseline(monkeypatch):
+    from app.config import RuntimeConfig
+
+    runtime = RuntimeConfig(
+        "runtime-a", "Runtime A", "http://127.0.0.1:11800", "GPU-abc"
+    )
+    monkeypatch.setattr("app.main.runtime_registry", lambda: [runtime])
+    captured = {}
+
+    class FakeResponse:
+        status_code = 200
+        def raise_for_status(self):
+            return None
+        def json(self):
+            return {"choices": [{"message": {"content": "ok"}}]}
+
+    class FakeAsyncClient:
+        def __init__(self, **kwargs): pass
+        async def __aenter__(self): return self
+        async def __aexit__(self, *args): return None
+        async def post(self, url, json):
+            captured.update(json)
+            return FakeResponse()
+
+    monkeypatch.setattr("app.main.httpx.AsyncClient", FakeAsyncClient)
+    response = client.post("/api/chat/completions", json={
+        "runtime_id": "runtime-a",
+        "messages": [{"role": "user", "content": "test"}],
+    })
+    assert response.status_code == 200, response.text
+    assert captured["top_p"] == 0.95
+    assert captured["top_k"] == 40
+    assert captured["min_p"] == 0.05
+    assert captured["repeat_penalty"] == 1.0

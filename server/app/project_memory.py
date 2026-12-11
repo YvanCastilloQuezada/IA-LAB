@@ -699,6 +699,8 @@ def list_schedule_baselines() -> dict[str, Any]:
 def create_schedule_baseline(request: ScheduleBaselineCreate) -> dict[str, Any]:
     db = connect()
     try:
+        if not request.name.strip():
+            raise HTTPException(status_code=422, detail="El nombre de la línea base no puede estar vacío")
         items = [serialize(row) for row in db.execute(
             "SELECT * FROM project_items WHERE status != 'discarded' ORDER BY item_id"
         )]
@@ -710,6 +712,19 @@ def create_schedule_baseline(request: ScheduleBaselineCreate) -> dict[str, Any]:
             raise HTTPException(
                 status_code=422,
                 detail={"message": "No se puede congelar la línea base: faltan fechas planificadas.", "missing_dates": missing_dates},
+            )
+        inconsistent_durations = []
+        for item in items:
+            planned_days = (
+                date.fromisoformat(item["planned_finish"])
+                - date.fromisoformat(item["planned_start"])
+            ).days + 1
+            if item.get("duration_days") is not None and item["duration_days"] != planned_days:
+                inconsistent_durations.append(item["item_id"])
+        if inconsistent_durations:
+            raise HTTPException(
+                status_code=422,
+                detail={"message": "La duración explícita no coincide con las fechas planificadas.", "inconsistent_duration_items": inconsistent_durations},
             )
         schedule = calculate_project_schedule(items)
         if not schedule["complete"]:

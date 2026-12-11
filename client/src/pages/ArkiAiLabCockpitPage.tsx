@@ -14,12 +14,16 @@ type WorkspaceConfig = {
   runtime: string;
   model: string;
   temperature: number;
+  topP: number;
+  topK: number;
+  minP: number;
+  repeatPenalty: number;
   context: number;
   maxTokens: number;
   systemPrompt: string;
 };
 
-type ChatMessage = { id: number; role: "user" | "assistant"; text: string; timestamp: string };
+type ChatMessage = { id: number; role: "user" | "assistant"; text: string; timestamp: string; telemetry?: string };
 
 const modules: Array<{ id: ModuleId; label: string; short: string; description: string }> = [
   { id: "dashboard", label: "Dashboard", short: "Inicio", description: "Vista general del laboratorio, accesos y estado de los espacios de trabajo." },
@@ -88,7 +92,23 @@ function WorkspaceVariables({ side, config, update, gpus, runtimes, models, apiE
         <input type="range" min="0" max="2" step="0.05" value={config.temperature}
           onChange={e => update({ temperature: Number(e.target.value) })} />
       </Field>
-      <Field label="Contexto (tokens)" hint="Parámetro visible; el contrato actual de inferencia aún no lo transmite al runtime.">
+      <Field label={`Top-P · ${config.topP.toFixed(2)}`}>
+        <input type="range" min="0.01" max="1" step="0.01" value={config.topP}
+          onChange={e => update({ topP: Number(e.target.value) })} />
+      </Field>
+      <Field label="Top-K" hint="0 desactiva el límite Top-K en llama.cpp.">
+        <input type="number" min="0" max="1000" step="1" value={config.topK}
+          onChange={e => update({ topK: Math.min(1000, Math.max(0, Math.trunc(Number(e.target.value) || 0)) })} />
+      </Field>
+      <Field label={`Min-P · ${config.minP.toFixed(2)}`}>
+        <input type="range" min="0" max="1" step="0.01" value={config.minP}
+          onChange={e => update({ minP: Number(e.target.value) })} />
+      </Field>
+      <Field label={`Repeat Penalty · ${config.repeatPenalty.toFixed(2)}`}>
+        <input type="number" min="0.01" max="2" step="0.01" value={config.repeatPenalty}
+          onChange={e => update({ repeatPenalty: Math.min(2, Math.max(0.01, Number(e.target.value) || 1)) })} />
+      </Field>
+      <Field label="Contexto (tokens)" hint="Capacidad de contexto configurada al iniciar el runtime; no se modifica por solicitud.">
         <input type="number" min="512" step="512" value={config.context}
           onChange={e => update({ context: Math.max(512, Number(e.target.value) || 512) })} />
       </Field>
@@ -136,6 +156,7 @@ function HpuWorkspace({ side, config, messages, topPrompt, setTopPrompt, draft, 
       </div> : messages.map(message => <article className={`ail-message ail-message-${message.role}`} key={message.id}>
         <div className="ail-message-meta">{message.role === "user" ? "CONSULTA" : "RESPUESTA DEL MODELO"} · {message.timestamp}</div>
         <p>{message.text}</p>
+        {message.telemetry && <small className="ail-message-telemetry">{message.telemetry}</small>}
       </article>)}
       {error && <div className="ail-gpu-alert"><strong>ERROR DE INFERENCIA</strong><p>{error}</p></div>}
       {sending && <div className="ail-message"><div className="ail-message-meta">HPU {side}</div><p>Esperando respuesta del runtime...</p></div>}
@@ -490,21 +511,38 @@ export default function ArkiAiLabCockpitPage() {
       ];
       const result = await iaLabApi.chat({
         runtime_id: config.runtime, model: config.model, messages,
-        temperature: config.temperature, max_tokens: config.maxTokens,
+        temperature: config.temperature, top_p: config.topP, top_k: config.topK,
+        min_p: config.minP, repeat_penalty: config.repeatPenalty, max_tokens: config.maxTokens,
       });
-      const payload = result.response as { choices?: Array<{ message?: { content?: unknown } }> };
+      const payload = result.response as {
+        choices?: Array<{ message?: { content?: unknown }; finish_reason?: unknown }>;
+        usage?: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number };
+        timings?: { predicted_per_second?: number; predicted_n?: number; prompt_n?: number };
+      };
       const answer = payload.choices?.[0]?.message?.content;
       if (typeof answer !== "string" || !answer.trim()) {
         throw new Error("El runtime respondió, pero no devolvió choices[0].message.content en formato textual.");
       }
+      const finishReason = typeof payload.choices?.[0]?.finish_reason === "string"
+        ? payload.choices[0].finish_reason : "n/d";
+      const usage = payload.usage;
+      const timings = payload.timings;
+      const telemetryParts = [
+        `finish: ${finishReason}`,
+        usage?.total_tokens !== undefined ? `tokens: ${usage.total_tokens}` : null,
+        timings?.predicted_per_second !== undefined
+          ? `generación: ${timings.predicted_per_second.toFixed(1)} tok/s` : null,
+      ].filter(Boolean);
+      const telemetry = telemetryParts.join(" · ");
       setMessages(current => [...current, {
         id: Date.now() + 1, role: "assistant", text: answer, timestamp: timestamp(),
+        ...(telemetry ? { telemetry } : {}),
       }]);
       await recordActivity({
         event_type: "chat_message", source: "hpu_chat", summary: `HPU ${side} · respuesta: ${redactActivityText(answer).slice(0, 500)}`,
         actor_type: "model", actor_id: config.model, session_id: sessionId,
         runtime_id: config.runtime, model_id: config.model, gpu_uuid: observedGpuUuid,
-        payload: { role: "assistant", content: redactActivityText(answer).slice(0, 8000), truncated: answer.length > 8000 },
+        payload: { role: "assistant", content: redactActivityText(answer).slice(0, 8000), truncated: answer.length > 8000, finish_reason: finishReason, usage: usage ?? null, timings: timings ?? null },
       });
     } catch (error) {
       const message = error instanceof ApiError

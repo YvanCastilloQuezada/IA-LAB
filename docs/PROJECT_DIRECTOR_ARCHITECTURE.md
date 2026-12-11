@@ -166,7 +166,7 @@ Implemented in the current branch:
 Not implemented yet:
 - First-class WBS parent/child entities and scheduling fields.
 - Maturity dimension.
-- Gantt computation and critical path.
+- Full Gantt baseline management and planned-versus-actual variance analytics.
 - Responsible-agent assignment and agent/session registry.
 - Chat/tool/process/file event ingestion.
 - Persistent live activity and GPU-to-agent attribution.
@@ -200,3 +200,17 @@ A SQLite file inside an ephemeral container is not durable across container repl
 - No inferred live state when a source is unavailable.
 - No destructive recovery without checkpoint and explicit authorization.
 - Project registry is authoritative; RAG is not the source of truth.
+
+## Schedule calculation contract
+
+The API exposes `GET /api/project-memory/schedule` and calculates a dependency-based Critical Path Method (CPM) network from active work items.
+
+- Time unit: **inclusive calendar days**. No business-day calendar, holidays, or working-week assumptions are inferred.
+- A task duration uses its explicit `duration_days` when present; otherwise it is derived from a valid `planned_start` and `planned_finish` as `(finish - start) + 1`.
+- Discarded tasks are excluded from the active network.
+- Every other active task must have a usable duration and valid active dependencies before a global project duration or critical path is reported.
+- If any active task lacks a duration or has an invalid dependency, the endpoint returns `complete=false`, lists the missing inputs, and returns no partial critical path. This avoids presenting a misleading project-wide result.
+- When complete, the endpoint returns early/late start and finish offsets, total float, critical activities, and project duration.
+- Offsets are relative network-day indices, not calendar dates. They do not establish a baseline date.
+- This calculation is not yet baseline management, resource leveling, working-day scheduling, or planned-versus-actual variance analysis.
+

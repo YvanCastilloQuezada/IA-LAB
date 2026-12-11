@@ -40,6 +40,7 @@ const modules: Array<{ id: ModuleId; label: string; short: string; description: 
 
 const initialConfig = (): WorkspaceConfig => ({
   gpu: "", runtime: "", model: "", temperature: 0.2,
+  topP: 0.95, topK: 40, minP: 0.05, repeatPenalty: 1.0,
   context: 8192, maxTokens: 2048, systemPrompt: "",
 });
 

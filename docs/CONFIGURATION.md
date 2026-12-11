@@ -106,3 +106,23 @@ El escaneo y la persistencia se ejecutan mediante peticiones explícitas. No hay
 - Limitar CORS a orígenes conocidos.
 - Usar rutas persistentes con permisos mínimos.
 - Verificar los UUID de GPU en el host donde corre el runtime.
+
+
+## 9. Parámetros de inferencia
+
+`POST /api/chat/completions` valida y transmite al runtime los parámetros de muestreo por solicitud:
+
+| Campo | Predeterminado | Rango admitido |
+|---|---:|---:|
+| `temperature` | 0.2 | 0–2 |
+| `top_p` | 0.95 | (0, 1] |
+| `top_k` | 40 | 0–1000; 0 desactiva Top-K |
+| `min_p` | 0.05 | 0–1 |
+| `repeat_penalty` | 1.0 | (0, 2] |
+| `max_tokens` | 2048 | 1–131072 |
+
+HPU A y HPU B conservan sus valores de forma independiente. Los parámetros se envían en cada solicitud; no reinician ni reconfiguran el proceso `llama-server`.
+
+El campo `context` del frontend representa la capacidad de contexto configurada al iniciar el runtime. No cambia el `n_ctx` del proceso por solicitud y, por tanto, no debe interpretarse como un control dinámico de contexto.
+
+La API conserva el JSON de respuesta del runtime. El frontend presenta `choices[0].message.content` y registra metadatos de `finish_reason`, `usage` y `timings` cuando el runtime los proporciona. Un HTTP 200 con contenido final vacío no se considera una respuesta de inferencia válida.

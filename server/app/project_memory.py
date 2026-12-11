@@ -47,6 +47,11 @@ class ItemUpdate(BaseModel):
     dependencies: list[str] | None = None
     milestone: bool | None = None
 
+class ScheduleBaselineCreate(BaseModel):
+    name: str = Field(min_length=3, max_length=120)
+    note: str = Field(default="", max_length=1000)
+
+
 class ActivityEventInput(BaseModel):
     # Contrato común: conservar la compatibilidad histórica de V1.
     schema_version: int = Field(default=1, ge=1, le=2)
@@ -351,6 +356,13 @@ def connect() -> sqlite3.Connection:
     for column, definition in migrations.items():
         if column not in columns:
             db.execute(f"ALTER TABLE project_items ADD COLUMN {column} {definition}")
+    db.execute("""CREATE TABLE IF NOT EXISTS project_schedule_baselines (
+        baseline_id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        note TEXT NOT NULL DEFAULT '',
+        snapshot_json TEXT NOT NULL,
+        created_at TEXT NOT NULL
+    )""")
     db.execute("""CREATE TABLE IF NOT EXISTS project_events (
         id INTEGER PRIMARY KEY AUTOINCREMENT, item_id TEXT NOT NULL,
         event_json TEXT NOT NULL, created_at TEXT NOT NULL)""")
@@ -588,6 +600,175 @@ def calculate_project_schedule(items: list[dict[str, Any]]) -> dict[str, Any]:
         "invalid_dependencies": [],
         "message": "Ruta crítica calculada sobre todas las actividades activas.",
     }
+
+
+
+
+def build_schedule_variance(
+    baseline: dict[str, Any],
+    current_items: list[dict[str, Any]],
+    as_of: date,
+) -> dict[str, Any]:
+    baseline_items = {item["item_id"]: item for item in baseline["items"]}
+    current = {item["item_id"]: item for item in current_items}
+    rows: list[dict[str, Any]] = []
+    counts = {
+        "start_delayed": 0, "in_progress": 0, "finished": 0,
+        "not_started": 0, "discarded": 0, "new_after_baseline": 0,
+        "missing_current_item": 0,
+    }
+
+    for item_id, base in baseline_items.items():
+        item = current.get(item_id)
+        if item is None:
+            state = "missing_current_item"
+            counts[state] += 1
+            actual_start = actual_finish = None
+            start_variance = finish_variance = None
+        elif item["status"] == "discarded":
+            state = "discarded"
+            counts[state] += 1
+            actual_start = item.get("actual_start") or None
+            actual_finish = item.get("actual_finish") or None
+            start_variance = finish_variance = None
+        else:
+            actual_start = item.get("actual_start") or None
+            actual_finish = item.get("actual_finish") or None
+            start_variance = (
+                (date.fromisoformat(actual_start) - date.fromisoformat(base["planned_start"])).days
+                if actual_start else None
+            )
+            finish_variance = (
+                (date.fromisoformat(actual_finish) - date.fromisoformat(base["planned_finish"])).days
+                if actual_finish else None
+            )
+            if actual_finish:
+                state = "finished"
+            elif actual_start:
+                state = "in_progress"
+            elif as_of > date.fromisoformat(base["planned_start"]):
+                state = "start_delayed"
+            else:
+                state = "not_started"
+            counts[state] += 1
+
+        rows.append({
+            "item_id": item_id, "task": (item or base)["task"], "state": state,
+            "baseline_start": base["planned_start"], "baseline_finish": base["planned_finish"],
+            "actual_start": actual_start, "actual_finish": actual_finish,
+            "start_variance_days": start_variance, "finish_variance_days": finish_variance,
+            "milestone": base["milestone"],
+        })
+
+    for item_id, item in current.items():
+        if item_id in baseline_items:
+            continue
+        counts["new_after_baseline"] += 1
+        rows.append({
+            "item_id": item_id, "task": item["task"], "state": "new_after_baseline",
+            "baseline_start": None, "baseline_finish": None,
+            "actual_start": item.get("actual_start") or None,
+            "actual_finish": item.get("actual_finish") or None,
+            "start_variance_days": None, "finish_variance_days": None,
+            "milestone": bool(item.get("milestone")),
+        })
+
+    return {
+        "baseline_id": baseline["baseline_id"],
+        "baseline_name": baseline["name"],
+        "as_of": as_of.isoformat(),
+        "items": rows,
+        "counts": counts,
+        "message": "Las variaciones se calculan contra fechas aprobadas; no se estima avance ni fecha de término.",
+    }
+
+
+@router.get("/schedule/baselines")
+def list_schedule_baselines() -> dict[str, Any]:
+    db = connect()
+    try:
+        rows = db.execute(
+            "SELECT baseline_id,name,note,created_at FROM project_schedule_baselines ORDER BY created_at DESC"
+        ).fetchall()
+        return {"baselines": [dict(row) for row in rows]}
+    finally:
+        db.close()
+
+
+@router.post("/schedule/baselines")
+def create_schedule_baseline(request: ScheduleBaselineCreate) -> dict[str, Any]:
+    db = connect()
+    try:
+        items = [serialize(row) for row in db.execute(
+            "SELECT * FROM project_items WHERE status != 'discarded' ORDER BY item_id"
+        )]
+        missing_dates = [
+            item["item_id"] for item in items
+            if not item.get("planned_start") or not item.get("planned_finish")
+        ]
+        if missing_dates:
+            raise HTTPException(
+                status_code=422,
+                detail={"message": "No se puede congelar la línea base: faltan fechas planificadas.", "missing_dates": missing_dates},
+            )
+        schedule = calculate_project_schedule(items)
+        if not schedule["complete"]:
+            raise HTTPException(
+                status_code=422,
+                detail={"message": "No se puede congelar la línea base: el cronograma no es calculable.", "schedule": schedule},
+            )
+        schedule_items = {item["item_id"]: item for item in schedule["items"]}
+        snapshot = {
+            "version": 1,
+            "items": [{
+                "item_id": item["item_id"], "task": item["task"],
+                "planned_start": item["planned_start"], "planned_finish": item["planned_finish"],
+                "duration_days": schedule_items[item["item_id"]]["duration_days"],
+                "dependencies": item.get("dependencies") or [],
+                "milestone": bool(item.get("milestone")),
+                "owner_type": item.get("owner_type"), "owner_id": item.get("owner_id"),
+            } for item in items],
+            "project_duration_days": schedule["project_duration_days"],
+            "critical_path": schedule["critical_path"],
+            "critical_items": schedule["critical_items"],
+            "duration_unit": schedule["duration_unit"],
+        }
+        baseline_id = str(uuid.uuid4())
+        created_at = now()
+        db.execute(
+            "INSERT INTO project_schedule_baselines (baseline_id,name,note,snapshot_json,created_at) VALUES (?,?,?,?,?)",
+            (baseline_id, request.name.strip(), request.note.strip(), json.dumps(snapshot, ensure_ascii=False, sort_keys=True), created_at),
+        )
+        db.commit()
+        return {
+            "baseline_id": baseline_id, "name": request.name.strip(),
+            "note": request.note.strip(), "created_at": created_at,
+            "item_count": len(items), "project_duration_days": schedule["project_duration_days"],
+            "critical_path": schedule["critical_path"], "immutable": True,
+        }
+    finally:
+        db.close()
+
+
+@router.get("/schedule/baselines/{baseline_id}/variance")
+def get_schedule_variance(baseline_id: str) -> dict[str, Any]:
+    db = connect()
+    try:
+        row = db.execute(
+            "SELECT baseline_id,name,note,snapshot_json,created_at FROM project_schedule_baselines WHERE baseline_id=?",
+            (baseline_id,),
+        ).fetchone()
+        if row is None:
+            raise HTTPException(status_code=404, detail="Línea base no encontrada")
+        baseline = {
+            "baseline_id": row["baseline_id"], "name": row["name"],
+            "note": row["note"], "created_at": row["created_at"],
+            **json.loads(row["snapshot_json"]),
+        }
+        current_items = [serialize(item) for item in db.execute("SELECT * FROM project_items ORDER BY item_id")]
+        return build_schedule_variance(baseline, current_items, date.today())
+    finally:
+        db.close()
 
 
 @router.get("/schedule")

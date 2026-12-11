@@ -201,7 +201,7 @@ export const iaLabApi = {
   projectMemory: () => request<ProjectMemorySnapshot>("/api/project-memory"),
   projectSchedule: () => request<ProjectSchedule>("/api/project-memory/schedule"),
   projectScheduleBaselines: () => request<{ baselines: ProjectScheduleBaseline[] }>("/api/project-memory/schedule/baselines"),
-  createProjectScheduleBaseline: (body: { name: string; note?: string }) => request<{ baseline_id: string; name: string; note: string; created_at: string; item_count: number; project_duration_days: number; critical_path: string[]; immutable: boolean }>("/api/project-memory/schedule/baselines", { method: "POST", body: JSON.stringify(body) }),
+  createProjectScheduleBaseline: (body: { name: string; note?: string }) => request<{ baseline_id: string; name: string; note: string; created_at: string; item_count: number; excluded_item_count: number; project_duration_days: number; critical_path: string[]; immutable: boolean }>("/api/project-memory/schedule/baselines", { method: "POST", body: JSON.stringify(body) }),
   projectScheduleVariance: (baselineId: string) => request<ProjectScheduleVariance>("/api/project-memory/schedule/baselines/" + encodeURIComponent(baselineId) + "/variance"),
   updateProjectMemoryItem: (itemId: string, body: Partial<ProjectMemoryItem>) => request<ProjectMemoryItem>(`/api/project-memory/items/${encodeURIComponent(itemId)}`, {
     method: "PUT", body: JSON.stringify(body),

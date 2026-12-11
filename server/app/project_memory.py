@@ -610,6 +610,7 @@ def build_schedule_variance(
     as_of: date,
 ) -> dict[str, Any]:
     baseline_items = {item["item_id"]: item for item in baseline["items"]}
+    excluded_at_baseline = set(baseline.get("excluded_item_ids") or [])
     current = {item["item_id"]: item for item in current_items}
     rows: list[dict[str, Any]] = []
     counts = {
@@ -661,7 +662,7 @@ def build_schedule_variance(
         })
 
     for item_id, item in current.items():
-        if item_id in baseline_items:
+        if item_id in baseline_items or item_id in excluded_at_baseline:
             continue
         counts["new_after_baseline"] += 1
         rows.append({
@@ -701,17 +702,18 @@ def create_schedule_baseline(request: ScheduleBaselineCreate) -> dict[str, Any]:
     try:
         if not request.name.strip():
             raise HTTPException(status_code=422, detail="El nombre de la línea base no puede estar vacío")
-        items = [serialize(row) for row in db.execute(
+        all_active_items = [serialize(row) for row in db.execute(
             "SELECT * FROM project_items WHERE status != 'discarded' ORDER BY item_id"
         )]
-        missing_dates = [
-            item["item_id"] for item in items
-            if not item.get("planned_start") or not item.get("planned_finish")
+        items = [
+            item for item in all_active_items
+            if item.get("planned_start") and item.get("planned_finish")
         ]
-        if missing_dates:
+        excluded_item_ids = [item["item_id"] for item in all_active_items if item not in items]
+        if not items:
             raise HTTPException(
                 status_code=422,
-                detail={"message": "No se puede congelar la línea base: faltan fechas planificadas.", "missing_dates": missing_dates},
+                detail={"message": "No hay actividades con fechas completas para congelar una línea base."},
             )
         inconsistent_durations = []
         for item in items:
@@ -735,6 +737,7 @@ def create_schedule_baseline(request: ScheduleBaselineCreate) -> dict[str, Any]:
         schedule_items = {item["item_id"]: item for item in schedule["items"]}
         snapshot = {
             "version": 1,
+            "excluded_item_ids": excluded_item_ids,
             "items": [{
                 "item_id": item["item_id"], "task": item["task"],
                 "planned_start": item["planned_start"], "planned_finish": item["planned_finish"],
@@ -758,7 +761,8 @@ def create_schedule_baseline(request: ScheduleBaselineCreate) -> dict[str, Any]:
         return {
             "baseline_id": baseline_id, "name": request.name.strip(),
             "note": request.note.strip(), "created_at": created_at,
-            "item_count": len(items), "project_duration_days": schedule["project_duration_days"],
+            "item_count": len(items), "excluded_item_count": len(excluded_item_ids),
+            "project_duration_days": schedule["project_duration_days"],
             "critical_path": schedule["critical_path"], "immutable": True,
         }
     finally:

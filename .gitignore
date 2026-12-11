@@ -31,3 +31,9 @@ results/**/are-experiments.sqlite3*
 
 # Configuraciones locales
 .env.local
+# Local environment files (keep example templates)
+.env
+.env.*
+!.env.example
+server/.env
+client/.env

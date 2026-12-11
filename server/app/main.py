@@ -10,8 +10,30 @@ from fastapi.middleware.cors import CORSMiddleware
 from .config import RuntimeConfig, load_runtimes
 from .schemas import ChatRequest, ChatResponse, GpuSnapshot
 from .system import correlate_runtime_gpu, read_gpu_snapshot, runtime_listener_pids, runtime_process_tree
+from .project_memory import router as project_memory_router
+from .schedule_direction import router as schedule_direction_router
+from .observations import router as observations_router
+from .agent_connectors.registry import ConnectorRegistry
+from .agent_connectors.ledger_bridge import AgentEventLedgerBridge
+from .agent_connectors.sqlite_sink import SQLiteActivityEventSink
+from .observation_service import ObservationService
 
 app = FastAPI(title="IA-LAB API", version="0.1.0")
+app.include_router(project_memory_router)
+app.include_router(schedule_direction_router)
+app.include_router(observations_router)
+
+# Explicit in-process registration point. No connector is auto-discovered.
+connector_registry = ConnectorRegistry()
+app.state.connector_registry = connector_registry
+
+observation_bridge = AgentEventLedgerBridge(
+    sink=SQLiteActivityEventSink()
+)
+app.state.observation_service = ObservationService(
+    registry=connector_registry,
+    bridge=observation_bridge,
+)
 
 origins = [item.strip() for item in os.getenv(
     "IA_LAB_CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173"
@@ -20,7 +42,7 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=origins,
     allow_credentials=True,
-    allow_methods=["GET", "POST"],
+    allow_methods=["GET", "POST", "PUT"],
     allow_headers=["*"],
 )
 
@@ -130,6 +152,10 @@ async def chat(request: ChatRequest) -> ChatResponse:
         "model": request.model,
         "messages": [message.model_dump() for message in request.messages],
         "temperature": request.temperature,
+        "top_p": request.top_p,
+        "top_k": request.top_k,
+        "min_p": request.min_p,
+        "repeat_penalty": request.repeat_penalty,
         "max_tokens": request.max_tokens,
         "stream": False,
     }

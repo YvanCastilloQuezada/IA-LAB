@@ -17,7 +17,7 @@ router = APIRouter(prefix="/api/project-memory/schedule", tags=["project-directi
 
 class ProposalDecision(BaseModel):
     decision: str = Field(pattern="^(approved|rejected)$")
-    rationale: str = Field(default="", max_length=2000)
+    rationale: str = Field(min_length=3, max_length=2000)
 
 
 def _ensure_tables(db: sqlite3.Connection) -> None:

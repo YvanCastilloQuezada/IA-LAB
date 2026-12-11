@@ -150,6 +150,10 @@ async def chat(request: ChatRequest) -> ChatResponse:
         "model": request.model,
         "messages": [message.model_dump() for message in request.messages],
         "temperature": request.temperature,
+        "top_p": request.top_p,
+        "top_k": request.top_k,
+        "min_p": request.min_p,
+        "repeat_penalty": request.repeat_penalty,
         "max_tokens": request.max_tokens,
         "stream": False,
     }

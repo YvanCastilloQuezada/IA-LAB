@@ -105,6 +105,15 @@ export type ProjectActivityEvent = {
   confidence: number; payload: Record<string, unknown>; created_at: string;
 };
 export type ProjectActivityEventInput = Omit<ProjectActivityEvent, "id" | "created_at">;
+export type ProjectScheduleItem = {
+  item_id: string; duration_days: number; early_start_day: number; early_finish_day: number;
+  late_start_day: number; late_finish_day: number; total_float_days: number; critical: boolean;
+};
+export type ProjectSchedule = {
+  complete: boolean; duration_unit: "calendar_days_inclusive"; project_duration_days: number | null;
+  critical_path: string[]; items: ProjectScheduleItem[]; missing_duration_items: string[];
+  invalid_dependencies: Array<{ item_id: string; detail: string }>; message: string;
+};
 export type ProjectMemorySnapshot = {
   version: number; storage: string; database: string; modules: ProjectMemoryModule[];
   items: ProjectMemoryItem[]; events: ProjectMemoryEvent[]; activity_events: ProjectActivityEvent[];
@@ -174,6 +183,7 @@ export const iaLabApi = {
     body: JSON.stringify({ ...body, stream: false }),
   }),
   projectMemory: () => request<ProjectMemorySnapshot>("/api/project-memory"),
+  projectSchedule: () => request<ProjectSchedule>("/api/project-memory/schedule"),
   updateProjectMemoryItem: (itemId: string, body: Partial<ProjectMemoryItem>) => request<ProjectMemoryItem>(`/api/project-memory/items/${encodeURIComponent(itemId)}`, {
     method: "PUT", body: JSON.stringify(body),
   }),

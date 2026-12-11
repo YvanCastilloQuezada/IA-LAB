@@ -1,0 +1,5 @@
+ba1dc0663a4a81ab783fb673dedae9b8722afc39d21511ec027b5b7d18686bc7  /home/arki/ARE-AI-MODEL-LAB-C5.1-GIT/engine/are_research_harness.py
+6e146d0cb56e8fadc286ad68ff827fb7abcf9882724923fffff1bf85f9747398  /home/arki/ARE-AI-MODEL-LAB-C5.1-GIT/engine/are_eval02_runner.py
+21da7922183c8cff909820918e10444427bb112998d6f52bb8a169fcf3a613a3  /home/arki/ARE-AI-MODEL-LAB-C5.1-GIT/battery/ARE-EVALUACION-02-115-PREGUNTAS.json
+1cf51b65f6162d0c60eabe47b76f8a25bef08313644af151b6ce9f0b30612820  /home/arki/ARKI/canonical/sicl-web/client/src/pages/ArkiAiLabPage.tsx
+c87da39b2254ff6abec69c80b8b6881bff72ab1e0eb96bdb5eb97abfb85815a6  /home/arki/ARKI/canonical/sicl-web/client/src/pages/ArkiAiLabCalibrationPage.tsx

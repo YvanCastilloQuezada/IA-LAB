@@ -1,0 +1,250 @@
+ARKI COCKPIT — AUDITORIA DE UI
+Repositorio: /home/arki/ARKI/canonical/sicl-web
+Commit: 23150f666813d010b05daba076f7ba00b3ca2102
+Componentes detectados en ruta: ['ArkiCockpitPage']
+
+ARCHIVOS IDENTIFICADOS:
+client/src/components/AppHeader.tsx | SHA256=a54f0a44728d308b40b6f6566ba022db8f4ac3e71927d60fa217bb717eb273e7 | 153 líneas
+client/src/components/ArkiProfessionalBimShell.tsx | SHA256=e48e1467ee3a3a36f5bed9c11987e27cf272dd02afc347b59572fb84ae536aa4 | 39 líneas
+client/src/components/AssemblyStatusPanel.tsx | SHA256=0fc9b6ab71cb34b77a53db958149a1480304116f648a25063a34bd59bd699903 | 42 líneas
+client/src/components/CentralStudioPanel.tsx | SHA256=5f534f397787d79db489046d1db5ddd0d9312b95fa2ace2712ee1178c4f98b54 | 34 líneas
+client/src/components/CopilotPanel.tsx | SHA256=88f2ce82d7e38d4ce5cafc4a663741831ffd24323087dfbe64b8ce11370dcb34 | 171 líneas
+client/src/components/DashboardLayout.tsx | SHA256=00dbe14eb74b5e44e70eb6ac64e635564ead9159b49bdd4c678bd64501ca439c | 299 líneas
+client/src/components/DashboardLayoutSkeleton.tsx | SHA256=7b6eab8ac4d4118bdf2be88f23e7db5318d975ac03e6451f773d5eb15feb34cc | 46 líneas
+client/src/components/FeasibilityPanel.tsx | SHA256=ef9d42705ce9c800ed167e190098ce8e64dc0e87efd04ba472449852d0769326 | 33 líneas
+client/src/components/GuidedCatalogPanel.tsx | SHA256=38f823cb351cbe14212ea92e8c6ee3cb179da5ce2bfef8a1cf3311cceef3630d | 23 líneas
+client/src/components/GuidedShell.test.tsx | SHA256=8bd8aa8d3b678bb9583527a92bee77c997c530406425f474b90c589df36b7f4c | 58 líneas
+client/src/components/GuidedShell.tsx | SHA256=253bcf42339dbc9fe3c6755e544e740cf3bac3209b183f0051fd671be2fa9d45 | 26 líneas
+client/src/components/PhaseAPageLayout.tsx | SHA256=0842aee233d7ff7b809b2682ba1bd26f9099dc8721102d8e3e1584a8ad8314dd | 10 líneas
+client/src/components/ProjectWorkspace.tsx | SHA256=d87c13159b5cdad9d0409d12dd8d301e99c7b260e08eafbc2d01e7508d1df1f5 | 121 líneas
+client/src/components/TypologyExecutionPanel.tsx | SHA256=2b9524d39e6773b2aec2e5c5d6bf32b4ac690dedb8f9a745ac8528604f04fa9c | 42 líneas
+client/src/components/WorkspaceMenu.tsx | SHA256=b18a971f73b655b700270268acf48df4b2916696287d037064beba6af75fdf20 | 60 líneas
+client/src/components/WorkspacePanel.tsx | SHA256=938a4345f460b1001f66aace08d988d7f7c18a0f8ba9b5e6b6015461c99cad65 | 87 líneas
+client/src/components/ui/resizable.tsx | SHA256=52e1027a4b4a5f70f0479f69fe40046dfa112952b7e568292727e1618348ee80 | 54 líneas
+client/src/components/ui/sidebar.tsx | SHA256=7ec334aae441c0861e51e66bb013878f71bc093837ede5195f9e511caf0539e0 | 733 líneas
+client/src/index.css | SHA256=555aa41e1deeb77e0b788af1cc2ee9bc58398ff9d52bce74bf93775b876509fc | 94 líneas
+client/src/pages/ArkiCockpitPage.tsx | SHA256=04c98e601de73f12bbee9e8ed7ec9c41141e364a9b0bf0565c64a82410125517 | 1126 líneas
+
+ANALISIS DE ESTRUCTURA:
+
+--- columnas y distribución ---
+client/src/components/AppHeader.tsx:128: <div className="mx-auto grid max-w-[1500px] gap-2 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
+client/src/components/ArkiProfessionalBimShell.tsx:29: <div className={`grid h-[calc(100vh-159px)] ${hideSidebars ? "grid-cols-1" : "grid-cols-[230px_minmax(0,1fr)_300px]"} grid-rows-[minmax(0,1fr)_132px]`}>
+client/src/components/ArkiProfessionalBimShell.tsx:35: {!hideSidebars && <aside className="row-span-2 overflow-auto border-l border-[#28445b] bg-[#0d1d2c]"><div className="border-b border-[#28445b] p-3"><div className="flex items-center gap-2 text-[9px] font-bold tracking-[.16em] text-[#d4ff3a]
+client/src/components/ArkiProfessionalBimShell.tsx:36: {!hideSidebars && <section className="col-start-2 row-start-2 border-t border-[#28445b] bg-[#091827]"><div className="flex h-8 border-b border-[#28445b]">{dimensions.map(([k,v,Icon])=><button key={k} onClick={()=>setBottom(k)} className={`f
+client/src/components/AssemblyStatusPanel.tsx:34: <div className="grid gap-5 lg:grid-cols-[1.1fr_0.9fr]">
+client/src/components/AssemblyStatusPanel.tsx:38: {activeGroup && <div className="rounded-lg border border-[#42627e] bg-[#071426] p-4"><p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-[#f0b35b]"><CheckCircle2 className="h-4 w-4" />{activeGroup.la
+client/src/components/AssemblyStatusPanel.tsx:39: <div className="rounded-lg border border-[#f0b35b]/30 bg-[#f0b35b]/10 p-4"><p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-[#f0c77c]"><AlertTriangle className="h-4 w-4" />Gaps abiertos · 5</p><di
+client/src/components/CentralStudioPanel.tsx:9: <div className="flex-1 flex flex-col bg-[#061522] h-full overflow-hidden relative">
+client/src/components/CopilotPanel.tsx:41: <div className="flex flex-col h-full bg-[#0b1320]">
+client/src/components/CopilotPanel.tsx:118: <div className="flex flex-col items-center gap-0 py-0">
+client/src/components/DashboardLayout.tsx:88: <div className="flex flex-col items-center gap-8 p-8 max-w-md w-full">
+client/src/components/DashboardLayout.tsx:89: <div className="flex flex-col items-center gap-6">
+client/src/components/DashboardLayout.tsx:131: setSidebarWidth: (width: number) => void;
+client/src/components/DashboardLayout.tsx:286: <div className="flex flex-col gap-1">
+client/src/components/DashboardLayoutSkeleton.tsx:37: <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+client/src/components/FeasibilityPanel.tsx:32: return <Card className="border-[#385348] bg-[#fbfaf6] shadow-none" aria-label="RFC-020"><CardHeader><CardTitle className="flex items-center gap-2 font-serif text-xl"><ShieldCheck className="h-5 w-5 text-[#385348]" /> {t("core.feasibility_ti
+client/src/components/GuidedCatalogPanel.tsx:21: {open && <CardContent className="space-y-3"><div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)]"><select value={selected} onChange={(event) => setSelected(event.target.value as GuidedCatalogKey)} aria-label={t("guided.ca
+client/src/components/GuidedShell.tsx:25: return <section aria-label={t("guided.title")} className="mb-8 space-y-4 transition-all duration-300 ease-out"><div className="flex flex-wrap items-end justify-between gap-4"><div><div className="flex items-center gap-2 text-xs font-semibol
+client/src/components/ProjectWorkspace.tsx:94: return <div className="min-h-screen bg-background text-foreground"><AppHeader /><div className="mx-auto grid max-w-[1500px] grid-cols-1 md:grid-cols-[280px_1fr]">
+client/src/components/TypologyExecutionPanel.tsx:31: <div className="grid gap-3 md:grid-cols-[1fr_1fr_1fr]">
+client/src/components/TypologyExecutionPanel.tsx:36: <div className="grid gap-3 md:grid-cols-2"><Input type="number" min="1" value={capacity} onChange={(e) => setCapacity(e.target.value)} aria-label="Capacidad" placeholder="Capacidad" className="border-[#557da5] bg-[#081a30] text-[#edf4ff]" /
+client/src/components/WorkspacePanel.tsx:35: <div className="fixed inset-y-0 right-0 z-[9999] w-[400px] bg-[#0b1320] border-l border-[#1e293b] shadow-2xl flex flex-col animate-in slide-in-from-right duration-300">
+client/src/components/ui/resizable.tsx:15: "flex h-full w-full data-[panel-group-direction=vertical]:flex-col",
+client/src/components/ui/sidebar.tsx:174: "bg-sidebar text-sidebar-foreground flex h-full w-(--sidebar-width) flex-col",
+client/src/components/ui/sidebar.tsx:203: <div className="flex h-full w-full flex-col">{children}</div>
+client/src/components/ui/sidebar.tsx:254: className="bg-sidebar group-data-[variant=floating]:border-sidebar-border flex h-full w-full flex-col group-data-[variant=floating]:rounded-lg group-data-[variant=floating]:border group-data-[variant=floating]:shadow-sm"
+client/src/components/ui/sidebar.tsx:319: "bg-background relative flex w-full flex-1 flex-col",
+client/src/components/ui/sidebar.tsx:347: className={cn("flex flex-col gap-2 p-2", className)}
+client/src/components/ui/sidebar.tsx:358: className={cn("flex flex-col gap-2 p-2", className)}
+client/src/components/ui/sidebar.tsx:384: "flex min-h-0 flex-1 flex-col gap-2 overflow-auto group-data-[collapsible=icon]:overflow-hidden",
+client/src/components/ui/sidebar.tsx:397: className={cn("relative flex w-full min-w-0 flex-col p-2", className)}
+client/src/components/ui/sidebar.tsx:466: className={cn("flex w-full min-w-0 flex-col gap-1", className)}
+client/src/components/ui/sidebar.tsx:653: "border-sidebar-border mx-3.5 flex min-w-0 translate-x-px flex-col gap-1 border-l px-2.5 py-0.5",
+client/src/index.css:41: min-width: 320px;
+client/src/index.css:67: .arki-status-dot { display: inline-block; width: .45rem; height: .45rem; border-radius: 999px; background: var(--arki-ok); box-shadow: 0 0 9px var(--arki-ok); }
+client/src/pages/ArkiCockpitPage.tsx:559: <div className="flex flex-col h-screen w-full overflow-hidden bg-[#061522] text-[#d7e8f2]">
+client/src/pages/ArkiCockpitPage.tsx:610: <div className="p-2 flex flex-col space-y-1">
+client/src/pages/ArkiCockpitPage.tsx:627: <div className="p-2 flex flex-col space-y-1">
+client/src/pages/ArkiCockpitPage.tsx:642: <div className="p-2 flex flex-col space-y-1">
+client/src/pages/ArkiCockpitPage.tsx:671: <div className="p-2 flex flex-col space-y-1">
+client/src/pages/ArkiCockpitPage.tsx:702: <div className="p-2 flex flex-col space-y-1">
+client/src/pages/ArkiCockpitPage.tsx:717: <div className="p-2 flex flex-col space-y-1">
+client/src/pages/ArkiCockpitPage.tsx:731: <div className="p-2 flex flex-col space-y-1">
+client/src/pages/ArkiCockpitPage.tsx:745: <div className="p-2 flex flex-col space-y-1">
+client/src/pages/ArkiCockpitPage.tsx:759: <div className="p-2 flex flex-col space-y-1">
+client/src/pages/ArkiCockpitPage.tsx:774: <div className="p-2 flex flex-col space-y-1">
+client/src/pages/ArkiCockpitPage.tsx:791: <div className="p-2 flex flex-col space-y-1">
+client/src/pages/ArkiCockpitPage.tsx:811: <div className="p-2 flex flex-col space-y-1">
+client/src/pages/ArkiCockpitPage.tsx:834: <div className="p-2 flex flex-col space-y-1">
+client/src/pages/ArkiCockpitPage.tsx:858: <div className="p-2 flex flex-col space-y-1">
+client/src/pages/ArkiCockpitPage.tsx:890: <div className="p-2 flex flex-col space-y-1">
+client/src/pages/ArkiCockpitPage.tsx:919: <div className="w-[200px] flex-shrink-0 border-r border-[#1e293b] flex flex-col bg-[#0f172a]">
+client/src/pages/ArkiCockpitPage.tsx:951: <div className="flex-1 flex flex-col overflow-hidden">
+client/src/pages/ArkiCockpitPage.tsx:957: <div className="flex-1 flex flex-col overflow-hidden border-r border-[#1e293b] bg-[#0a0f16]">
+client/src/pages/ArkiCockpitPage.tsx:964: <div className="w-[200px] flex-shrink-0 border-r border-[#1e293b] bg-[#0f172a] flex flex-col h-[80%] mt-0">
+client/src/pages/ArkiCockpitPage.tsx:991: <div className="w-[200px] flex-shrink-0 bg-[#0f172a] flex flex-col h-[80%] mt-0">
+client/src/pages/ArkiCockpitPage.tsx:1079: <div className="fixed inset-0 z-[9999] flex flex-col bg-[#0a1825]">
+
+--- paneles redimensionables ---
+client/src/components/AppHeader.tsx:61: if (typeof ResizeObserver === "undefined") return;
+client/src/components/AppHeader.tsx:62: const observer = new ResizeObserver(updateHeaderHeight);
+client/src/components/CopilotPanel.tsx:115: className="flex-1 min-w-0 resize-none bg-transparent text-sm text-[#e2e8f0] outline-none px-1 py-1"
+client/src/components/DashboardLayout.tsx:174: document.body.style.cursor = "col-resize";
+client/src/components/DashboardLayout.tsx:271: className={`absolute top-0 right-0 w-1 h-full cursor-col-resize hover:bg-primary/20 transition-colors ${isCollapsed ? "hidden" : ""}`}
+client/src/components/ui/resizable.tsx:3: import * as ResizablePrimitive from "react-resizable-panels";
+client/src/components/ui/resizable.tsx:7: function ResizablePanelGroup({
+client/src/components/ui/resizable.tsx:10: }: React.ComponentProps<typeof ResizablePrimitive.PanelGroup>) {
+client/src/components/ui/resizable.tsx:12: <ResizablePrimitive.PanelGroup
+client/src/components/ui/resizable.tsx:13: data-slot="resizable-panel-group"
+client/src/components/ui/resizable.tsx:23: function ResizablePanel({
+client/src/components/ui/resizable.tsx:25: }: React.ComponentProps<typeof ResizablePrimitive.Panel>) {
+client/src/components/ui/resizable.tsx:26: return <ResizablePrimitive.Panel data-slot="resizable-panel" {...props} />;
+client/src/components/ui/resizable.tsx:29: function ResizableHandle({
+client/src/components/ui/resizable.tsx:33: }: React.ComponentProps<typeof ResizablePrimitive.PanelResizeHandle> & {
+client/src/components/ui/resizable.tsx:37: <ResizablePrimitive.PanelResizeHandle
+client/src/components/ui/resizable.tsx:38: data-slot="resizable-handle"
+client/src/components/ui/resizable.tsx:50: </ResizablePrimitive.PanelResizeHandle>
+client/src/components/ui/resizable.tsx:54: export { ResizablePanelGroup, ResizablePanel, ResizableHandle };
+client/src/components/ui/sidebar.tsx:302: "in-data-[side=left]:cursor-w-resize in-data-[side=right]:cursor-e-resize",
+client/src/components/ui/sidebar.tsx:303: "[[data-side=left][data-state=collapsed]_&]:cursor-e-resize [[data-side=right][data-state=collapsed]_&]:cursor-w-resize",
+
+--- copiloto ---
+client/src/components/CopilotPanel.tsx:5: interface CopilotPanelProps {
+client/src/components/CopilotPanel.tsx:15: export default function CopilotPanel({ messages, input, setInput, onSend, isGenerating, onOpenAction, onOpenWorkspace }: CopilotPanelProps) {
+client/src/pages/ArkiCockpitPage.tsx:23: import CopilotPanel from "@/components/CopilotPanel";
+client/src/pages/ArkiCockpitPage.tsx:108: const [copilotParams, setCopilotParams] = useState<any>(null);
+client/src/pages/ArkiCockpitPage.tsx:286: // Copilot Action Logic (Si el usuario escribe comandos específicos)
+client/src/pages/ArkiCockpitPage.tsx:303: // 1. Llamar al Copiloto real (Ollama + GPU) via sicl-core
+client/src/pages/ArkiCockpitPage.tsx:304: setMessages(prev => [...prev, { role: "assistant", text: "🧠 Consultando al copiloto (RTX 3060)..." }]);
+client/src/pages/ArkiCockpitPage.tsx:306: const copilotRes = await fetch('/api/copilot/translate', {
+client/src/pages/ArkiCockpitPage.tsx:313: const copilotJson = await copilotRes.json();
+client/src/pages/ArkiCockpitPage.tsx:314: const intent = copilotJson?.data?.intent || copilotJson?.intent;
+client/src/pages/ArkiCockpitPage.tsx:348: // ARKI: Si el copiloto extrajo parámetros, generar geometría con ELLOS
+client/src/pages/ArkiCockpitPage.tsx:350: setCopilotParams(params);
+client/src/pages/ArkiCockpitPage.tsx:411: const result = await (trpcClient.copilot as any).e2e.mutate({
+client/src/pages/ArkiCockpitPage.tsx:549: setMessages(prev => [...prev, { role: "assistant", text: "El Copiloto no pudo procesar tu petición." }]);
+client/src/pages/ArkiCockpitPage.tsx:931: <p className="text-sm font-bold text-[#38bdf8]">{copilotParams?.area_m2 || "—"} m²</p>
+client/src/pages/ArkiCockpitPage.tsx:935: <p className="text-sm font-bold text-[#f0a35b]">{copilotParams?.pisos || "—"}</p>
+client/src/pages/ArkiCockpitPage.tsx:939: <p className="text-[12px] font-bold text-[#64748b] uppercase tracking-wider">{copilotParams?.ciudad || "—"}</p>
+client/src/pages/ArkiCockpitPage.tsx:963: {/* NUEVA BARRA (220px): Correcciones / Paramétricas */}
+client/src/pages/ArkiCockpitPage.tsx:966: <span className="text-xs font-bold text-[#e2e8f0]">CORRECCIONES</span>
+client/src/pages/ArkiCockpitPage.tsx:970: <p className="text-[10px] text-[#64748b]">Panel de correcciones paramétricas.</p>
+client/src/pages/ArkiCockpitPage.tsx:973: <p className="text-sm font-bold text-[#38bdf8]">{copilotParams?.area_m2 || "—"} m²</p>
+client/src/pages/ArkiCockpitPage.tsx:977: <p className="text-sm font-bold text-[#f0a35b]">{copilotParams?.pisos || "—"}</p>
+client/src/pages/ArkiCockpitPage.tsx:981: <p className="text-xs font-bold text-[#e2e8f0]">{copilotParams?.ciudad || "—"}</p>
+client/src/pages/ArkiCockpitPage.tsx:985: <p className="text-xs font-bold text-[#e2e8f0]">{copilotParams?.estilo || "—"}</p>
+client/src/pages/ArkiCockpitPage.tsx:990: {/* DERECHA (220px): Copiloto (chat) */}
+client/src/pages/ArkiCockpitPage.tsx:993: <span className="text-xs font-bold text-[#e2e8f0]">COPILOTO</span>
+client/src/pages/ArkiCockpitPage.tsx:1006: {!asoleamientoOpen && <CopilotPanel
+
+--- áreas de trabajo ---
+client/src/components/CopilotPanel.tsx:12: onOpenWorkspace: () => void;
+client/src/components/CopilotPanel.tsx:15: export default function CopilotPanel({ messages, input, setInput, onSend, isGenerating, onOpenAction, onOpenWorkspace }: CopilotPanelProps) {
+client/src/components/CopilotPanel.tsx:71: { label: 'Editor de Planos (Canvas)', action: 'editor' },
+client/src/components/PhaseAPageLayout.tsx:2: import ProjectWorkspace, { fieldClass, type WorkspaceSection } from "@/components/ProjectWorkspace";
+client/src/components/PhaseAPageLayout.tsx:7: return <ProjectWorkspace active={active as WorkspaceSection} projectId={projectId}>{children}</ProjectWorkspace>;
+client/src/components/ProjectWorkspace.tsx:24: export type WorkspaceSection =
+client/src/components/ProjectWorkspace.tsx:35: type NavigationItem = { id: WorkspaceSection; label: string; icon: typeof LayoutDashboard; path: string };
+client/src/components/ProjectWorkspace.tsx:39: export const workspaceNavigation: NavigationItem[] = [
+client/src/components/ProjectWorkspace.tsx:60: export default function ProjectWorkspace({ active, children, projectId, onNavigate }: { active: WorkspaceSection; children: React.ReactNode; projectId?: string; onNavigate?: (section: WorkspaceSection) => void }) {
+client/src/components/ProjectWorkspace.tsx:71: if ("id" in item && workspaceNavigation.some((entry) => entry.id === item.id)) {
+client/src/components/ProjectWorkspace.tsx:72: if (onNavigate) return onNavigate(item.id as WorkspaceSection);
+client/src/components/ProjectWorkspace.tsx:80: { id: "modules", label: "Módulos del proyecto", items: workspaceNavigation },
+client/src/components/ProjectWorkspace.tsx:109: export { workspaceNavigation as navigation };
+client/src/components/ProjectWorkspace.tsx:111: export const projectWorkspaceNavigation = workspaceNavigation;
+client/src/components/ProjectWorkspace.tsx:112: export const workspaceSections = workspaceNavigation;
+client/src/components/ProjectWorkspace.tsx:113: export const projectModules = workspaceNavigation;
+client/src/components/ProjectWorkspace.tsx:114: export const canonicalWorkspaceNavigation = workspaceNavigation;
+client/src/components/ProjectWorkspace.tsx:115: export const workspaceMenu = workspaceNavigation;
+client/src/components/ProjectWorkspace.tsx:116: export const projectMenu = workspaceNavigation;
+client/src/components/ProjectWorkspace.tsx:117: export const projectRoutes = workspaceNavigation;
+client/src/components/ProjectWorkspace.tsx:118: export const workspaceRoutes = workspaceNavigation;
+client/src/components/ProjectWorkspace.tsx:119: export function getWorkspaceSectionFromHash(hash: string): WorkspaceSection { const value = hash.replace(/^#/, "") as WorkspaceSection; return workspaceNavigation.some((item) => item.id === value) ? value : "overview"; }
+client/src/components/ProjectWorkspace.tsx:120: export type { WorkspaceSection as ProjectWorkspaceSection };
+client/src/components/ProjectWorkspace.tsx:121: export type { WorkspaceSection as ProjectSection };
+client/src/components/WorkspaceMenu.tsx:4: interface WorkspaceMenuProps {
+client/src/components/WorkspaceMenu.tsx:8: export default function WorkspaceMenu({ onAction }: WorkspaceMenuProps) {
+client/src/components/WorkspacePanel.tsx:4: interface WorkspacePanelProps {
+client/src/components/WorkspacePanel.tsx:9: export default function WorkspacePanel({ onClose, onOpenTool }: WorkspacePanelProps) {
+client/src/components/WorkspacePanel.tsx:17: { id: 'editor', name: 'Editor de Planos (Canvas)', desc: 'Dibuja y diagrama a mano alzada', icon: <PenTool size={20} className="text-[#a78bfa]" /> },
+client/src/components/WorkspacePanel.tsx:40: <Layers size={20} className="text-[#f0a35b]" /> Workspace
+client/src/components/WorkspacePanel.tsx:83: <p className="text-[10px] text-[#64748b]">ARKI OS v2.0 • Workspace Module</p>
+client/src/components/ui/sidebar.tsx:156: collapsible = "offcanvas",
+client/src/components/ui/sidebar.tsx:164: collapsible?: "offcanvas" | "icon" | "none";
+client/src/components/ui/sidebar.tsx:226: "group-data-[collapsible=offcanvas]:w-0",
+client/src/components/ui/sidebar.tsx:241: ? "left-0 group-data-[collapsible=offcanvas]:left-[calc(var(--sidebar-width)*-1)]"
+client/src/components/ui/sidebar.tsx:242: : "right-0 group-data-[collapsible=offcanvas]:right-[calc(var(--sidebar-width)*-1)]",
+client/src/components/ui/sidebar.tsx:304: "hover:group-data-[collapsible=offcanvas]:bg-sidebar group-data-[collapsible=offcanvas]:translate-x-0 group-data-[collapsible=offcanvas]:after:left-full",
+client/src/components/ui/sidebar.tsx:305: "[[data-side=left][data-collapsible=offcanvas]_&]:-right-2",
+client/src/components/ui/sidebar.tsx:306: "[[data-side=right][data-collapsible=offcanvas]_&]:-left-2",
+client/src/index.css:37: ARKI studio dark canvas so switching pages never changes the design language. */
+client/src/pages/ArkiCockpitPage.tsx:22: import WorkspacePanel from "@/components/WorkspacePanel";
+client/src/pages/ArkiCockpitPage.tsx:61: const [showWorkspacePanel, setShowWorkspacePanel] = useState(false);
+client/src/pages/ArkiCockpitPage.tsx:873: {/* NUEVO MENU F0-F10 — independiente de Ejecución y Workspace */}
+client/src/pages/ArkiCockpitPage.tsx:1025: onOpenWorkspace={() => setShowWorkspacePanel(true)}
+client/src/pages/ArkiCockpitPage.tsx:1095: {showWorkspacePanel && (
+client/src/pages/ArkiCockpitPage.tsx:1096: <WorkspacePanel
+client/src/pages/ArkiCockpitPage.tsx:1097: onClose={() => setShowWorkspacePanel(false)}
+client/src/pages/ArkiCockpitPage.tsx:1099: // Mapeamos las herramientas del Workspace a los modales existentes
+
+--- menús superiores ---
+client/src/components/DashboardLayout.tsx:199: aria-label={t("gate.toggle_navigation")}
+client/src/components/DashboardLayout.tsx:206: {t("gate.navigation")}
+client/src/components/ProjectWorkspace.tsx:35: type NavigationItem = { id: WorkspaceSection; label: string; icon: typeof LayoutDashboard; path: string };
+client/src/components/ProjectWorkspace.tsx:37: type IndexGroup = { id: string; label: string; items: Array<NavigationItem | ResourceItem> };
+client/src/components/ProjectWorkspace.tsx:39: export const workspaceNavigation: NavigationItem[] = [
+client/src/components/ProjectWorkspace.tsx:55: const resourceNavigation: ResourceItem[] = [
+client/src/components/ProjectWorkspace.tsx:70: const navigate = (item: NavigationItem | ResourceItem) => {
+client/src/components/ProjectWorkspace.tsx:71: if ("id" in item && workspaceNavigation.some((entry) => entry.id === item.id)) {
+client/src/components/ProjectWorkspace.tsx:80: { id: "modules", label: "Módulos del proyecto", items: workspaceNavigation },
+client/src/components/ProjectWorkspace.tsx:81: { id: "resources", label: "Recursos ARKI", items: resourceNavigation },
+client/src/components/ProjectWorkspace.tsx:98: <nav className="mt-5 space-y-3" aria-label={t("nav.navigation", "Navegación principal")}>
+client/src/components/ProjectWorkspace.tsx:108: export type { NavigationItem };
+client/src/components/ProjectWorkspace.tsx:109: export { workspaceNavigation as navigation };
+client/src/components/ProjectWorkspace.tsx:111: export const projectWorkspaceNavigation = workspaceNavigation;
+client/src/components/ProjectWorkspace.tsx:112: export const workspaceSections = workspaceNavigation;
+client/src/components/ProjectWorkspace.tsx:113: export const projectModules = workspaceNavigation;
+client/src/components/ProjectWorkspace.tsx:114: export const canonicalWorkspaceNavigation = workspaceNavigation;
+client/src/components/ProjectWorkspace.tsx:115: export const workspaceMenu = workspaceNavigation;
+client/src/components/ProjectWorkspace.tsx:116: export const projectMenu = workspaceNavigation;
+client/src/components/ProjectWorkspace.tsx:117: export const projectRoutes = workspaceNavigation;
+client/src/components/ProjectWorkspace.tsx:118: export const workspaceRoutes = workspaceNavigation;
+client/src/components/ProjectWorkspace.tsx:119: export function getWorkspaceSectionFromHash(hash: string): WorkspaceSection { const value = hash.replace(/^#/, "") as WorkspaceSection; return workspaceNavigation.some((item) => item.id === value) ? value : "overview"; }
+client/src/pages/ArkiCockpitPage.tsx:36: const [preInversionOpen, setPreInversionOpen] = useState(false);
+client/src/pages/ArkiCockpitPage.tsx:110: setPreInversionOpen(false); setGenerativoOpen(false); setEstudiosOpen(false); setExpedienteOpen(false);
+client/src/pages/ArkiCockpitPage.tsx:117: if (menu === 'preinversion') setPreInversionOpen(true);
+client/src/pages/ArkiCockpitPage.tsx:577: <div className="flex items-center gap-1 border-b border-[#1e293b] bg-[#0f172a] h-[41px] px-2 whitespace-nowrap relative z-[100] overflow-visible" onMouseLeave={() => { setPreInversionOpen(false); setGenerativoOpen(false); setEstudiosOpen(fa
+client/src/pages/ArkiCockpitPage.tsx:579: {/* ARKI-NEW-BUTTONS-INSTALL-AVATAR */}
+client/src/pages/ArkiCockpitPage.tsx:588: className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg transition text-[11px] text-[#e2e8f0] hover:bg-[#f0a35b] hover:text-black hover:font-bold" onClick={() => window.dispatchEvent(new Event("arki:pwa-install"))}>
+client/src/pages/ArkiCockpitPage.tsx:590: Install
+client/src/pages/ArkiCockpitPage.tsx:603: {/* PreInversión (Ahora menú) */}
+client/src/pages/ArkiCockpitPage.tsx:605: <button onMouseEnter={() => handleHover('preinversion', 'Fase de Preinversión: Ficha Técnica, Perfil y Viabilidad (Invierte.pe).')} className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg transition text-[11px] ${preInversionOpen ? 'bg
+client/src/pages/ArkiCockpitPage.tsx:606: <Calculator size={12} className={preInversionOpen ? 'text-black' : 'text-[#4ade80]'}/> PreInversión
+client/src/pages/ArkiCockpitPage.tsx:608: {preInversionOpen && (
+client/src/pages/ArkiCockpitPage.tsx:612: <button className="w-full text-left px-2 py-1.5 text-[11px] text-[#e2e8f0] hover:bg-[#1e293b] rounded block">Estudios de Preinversión (Perfil)</button>
+
+--- adaptabilidad ---
+client/src/components/AppHeader.tsx:128: <div className="mx-auto grid max-w-[1500px] gap-2 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
+client/src/components/AppHeader.tsx:133: <div className="flex flex-wrap items-center gap-2 lg:justify-end">
+client/src/components/AppHeader.tsx:148: <div className="relative flex flex-wrap items-center justify-end gap-2 border border-border bg-card px-2 py-1.5 text-xs text-foreground lg:col-start-2 lg:justify-self-end" aria-label="Código y versión del proyecto"><span className="text-mut
+client/src/components/AppHeader.tsx:149: {t("header.identity_line3") && <p className="max-w-5xl text-xs leading-5 text-muted-foreground lg:col-span-2 md:text-sm">{t("header.identity_line3")}</p>}
+client/src/components/ArkiProfessionalBimShell.tsx:30: {!hideSidebars && <aside className="row-span-2 overflow-auto border-r border-[#28445b] bg-[#0d1d2c]">
+client/src/components/ArkiProfessionalBimShell.tsx:34: <main className="relative min-w-0 overflow-auto bg-[#071726]"><div className="sticky top-0 z-10 flex h-8 items-center border-b border-[#28445b] bg-[#091827]/95 px-3 text-[9px] font-bold tracking-[.16em] text-[#7dd3fc]"><Box className="mr-2 
+client/src/components/ArkiProfessionalBimShell.tsx:35: {!hideSidebars && <aside className="row-span-2 overflow-auto border-l border-[#28445b] bg-[#0d1d2c]"><div className="border-b border-[#28445b] p-3"><div className="flex items-center gap-2 text-[9px] font-bold tracking-[.16em] text-[#d4ff3a]
+client/src/components/AssemblyStatusPanel.tsx:34: <div className="grid gap-5 lg:grid-cols-[1.1fr_0.9fr]">
+client/src/components/CentralStudioPanel.tsx:9: <div className="flex-1 flex flex-col bg-[#061522] h-full overflow-hidden relative">
+client/src/components/CopilotPanel.tsx:49: className="fixed bottom-[190px] mb-2 w-72 bg-[#1e293b] border border-[#334155] rounded-xl shadow-2xl overflow-hidden z-[100] right-0"
+client/src/components/DashboardLayoutSkeleton.tsx:37: <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+client/src/components/GuidedShell.tsx:25: return <section aria-label={t("guided.title")} className="mb-8 space-y-4 transition-all duration-300 ease-out"><div className="flex flex-wrap items-end justify-between gap-4"><div><div className="flex items-center gap-2 text-xs font-semibol
+client/src/components/WorkspaceMenu.tsx:31: <div className="absolute bottom-12 left-0 w-64 bg-[#0f172a] border border-[#1e293b] rounded-xl shadow-2xl z-[999] overflow-hidden">
+client/src/components/ui/sidebar.tsx:384: "flex min-h-0 flex-1 flex-col gap-2 overflow-auto group-data-[collapsible=icon]:overflow-hidden",
+client/src/components/ui/sidebar.tsx:484: "peer/menu-button flex w-full items-center gap-2 overflow-hidden rounded-md p-2 text-left text-sm outline-hidden ring-sidebar-ring transition-[width,height,padding] hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:
+client/src/components/ui/sidebar.tsx:495: lg: "h-12 text-sm group-data-[collapsible=icon]:p-0!",
+client/src/components/ui/sidebar.tsx:696: "text-sidebar-foreground ring-sidebar-ring hover:bg-sidebar-accent hover:text-sidebar-accent-foreground active:bg-sidebar-accent active:text-sidebar-accent-foreground [&>svg]:text-sidebar-accent-foreground flex h-7 min-w-0 -translate-x-px i
+client/src/pages/ArkiCockpitPage.tsx:559: <div className="flex flex-col h-screen w-full overflow-hidden bg-[#061522] text-[#d7e8f2]">
+client/src/pages/ArkiCockpitPage.tsx:915: <div className="flex-1 flex overflow-hidden w-full relative">
+client/src/pages/ArkiCockpitPage.tsx:951: <div className="flex-1 flex flex-col overflow-hidden">
+client/src/pages/ArkiCockpitPage.tsx:957: <div className="flex-1 flex flex-col overflow-hidden border-r border-[#1e293b] bg-[#0a0f16]">
+client/src/pages/ArkiCockpitPage.tsx:959: <div className="flex-1 overflow-auto relative bg-[#111820]" aria-label="Área central ARKI recuperada">
+client/src/pages/ArkiCockpitPage.tsx:997: <div className="flex-1 overflow-hidden" />

@@ -1,0 +1,25 @@
+{
+  "schema": "IA-LAB-UNIFICATION-AUDIT-1.0",
+  "created_utc": "2026-12-11T06:09:30.849036+00:00",
+  "findings": {
+    "F-01": "fragmentacion AI-LAB vs IA-LAB-WORK vs sicl-web vs C5.1",
+    "F-02": "cockpit sin bridge hacia 11800/11801 (endpoints vivos)",
+    "F-03": "UI absorbida desde sicl-web, pendiente migracion",
+    "F-04": "sin preflight VRAM en bridge",
+    "F-05": "baterias .MD sin verificacion SHA-256"
+  },
+  "expected_harness_sha256": "ba1dc0663a4a81ab783fb673dedae9b8722afc39d21511ec027b5b7d18686bc7",
+  "expected_battery_sha256": "21da7922183c8cff909820918e10444427bb112998d6f52bb8a169fcf3a613a3",
+  "files": {
+    "ASSETS-SHA256.txt": 696,
+    "health-11800.json": 15,
+    "HEAD-AI-LAB.txt": 61,
+    "HEAD-ARE-AI-MODEL-LAB-C5.1-GIT.txt": 7,
+    "health-11801.json": 15,
+    "models-11801.json": 930,
+    "HEAD-sicl-web.txt": 74,
+    "models-11800.json": 1003,
+    "HEAD-IA-LAB-WORK.txt": 74
+  },
+  "status": "READ_ONLY_EVIDENCE"
+}

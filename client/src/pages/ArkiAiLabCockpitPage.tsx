@@ -520,11 +520,18 @@ export default function ArkiAiLabCockpitPage() {
         timings?: { predicted_per_second?: number; predicted_n?: number; prompt_n?: number };
       };
       const answer = payload.choices?.[0]?.message?.content;
-      if (typeof answer !== "string" || !answer.trim()) {
-        throw new Error("El runtime respondió, pero no devolvió choices[0].message.content en formato textual.");
-      }
       const finishReason = typeof payload.choices?.[0]?.finish_reason === "string"
         ? payload.choices[0].finish_reason : "n/d";
+      if (typeof answer !== "string" || !answer.trim()) {
+        const reasoning = payload.choices?.[0]?.message &&
+          typeof (payload.choices[0].message as { reasoning_content?: unknown }).reasoning_content === "string"
+          ? " reasoning_content presente" : " sin reasoning_content";
+        const usageSummary = payload.usage?.total_tokens !== undefined
+          ? " · tokens totales: " + payload.usage.total_tokens : "";
+        throw new Error(
+          "El runtime respondió sin contenido final (finish_reason=" + finishReason + ";" + reasoning + usageSummary + "). Aumenta el máximo de salida si el presupuesto se agotó durante el razonamiento."
+        );
+      }
       const usage = payload.usage;
       const timings = payload.timings;
       const telemetryParts = [

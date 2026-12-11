@@ -111,7 +111,7 @@ export type ProjectScheduleItem = {
 };
 export type ProjectSchedule = {
   complete: boolean; duration_unit: "calendar_days_inclusive"; project_duration_days: number | null;
-  critical_path: string[]; items: ProjectScheduleItem[]; missing_duration_items: string[];
+  critical_path: string[]; critical_items: string[]; items: ProjectScheduleItem[]; missing_duration_items: string[];
   invalid_dependencies: Array<{ item_id: string; detail: string }>; message: string;
 };
 export type ProjectMemorySnapshot = {

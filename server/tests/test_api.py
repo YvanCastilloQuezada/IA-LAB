@@ -1795,3 +1795,29 @@ def test_schedule_variance_does_not_misclassify_previously_excluded_work_as_new(
 
     assert result["counts"]["new_after_baseline"] == 1
     assert [row["item_id"] for row in result["items"] if row["state"] == "new_after_baseline"] == ["task-c"]
+
+
+def test_schedule_variance_distinguishes_start_delay_from_finish_overrun():
+    baseline = {
+        "baseline_id": "base-4", "name": "Approved",
+        "items": [
+            {"item_id": "not-started", "task": "Not started",
+             "planned_start": "2026-12-01", "planned_finish": "2026-12-05", "milestone": False},
+            {"item_id": "started", "task": "Started",
+             "planned_start": "2026-12-01", "planned_finish": "2026-12-05", "milestone": False},
+        ],
+    }
+    current = [
+        {"item_id": "not-started", "task": "Not started", "status": "planned",
+         "actual_start": "", "actual_finish": "", "milestone": False},
+        {"item_id": "started", "task": "Started", "status": "in_progress",
+         "actual_start": "2026-12-02", "actual_finish": "", "milestone": False},
+    ]
+
+    result = build_schedule_variance(baseline, current, date.fromisoformat("2026-12-10"))
+    states = {row["item_id"]: row["state"] for row in result["items"]}
+
+    assert states["not-started"] == "finish_overdue"
+    assert states["started"] == "in_progress_overdue"
+    assert result["counts"]["finish_overdue"] == 1
+    assert result["counts"]["in_progress_overdue"] == 1

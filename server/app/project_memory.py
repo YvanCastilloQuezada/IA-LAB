@@ -437,6 +437,144 @@ def serialize(row: sqlite3.Row) -> dict[str, Any]:
     data["milestone"] = bool(data.get("milestone", 0))
     return data
 
+def calculate_project_schedule(items: list[dict[str, Any]]) -> dict[str, Any]:
+    """Calculate calendar-day CPM only when every active item has a usable duration.
+
+    Durations are inclusive calendar days. Explicit duration_days wins; otherwise
+    a complete planned date range derives its duration. No work-week assumptions.
+    """
+    active = [item for item in items if item.get("status") != "discarded"]
+    known = {item["item_id"] for item in active}
+    missing_duration: list[str] = []
+    invalid_dependencies: list[dict[str, str]] = []
+    durations: dict[str, int] = {}
+    graph: dict[str, list[str]] = {}
+
+    for item in active:
+        item_id = item["item_id"]
+        dependencies = item.get("dependencies") or []
+        unknown = sorted(set(dependencies) - known)
+        if unknown:
+            invalid_dependencies.append({
+                "item_id": item_id,
+                "detail": "Dependencias fuera del conjunto activo: " + ", ".join(unknown),
+            })
+        graph[item_id] = [dep for dep in dependencies if dep in known]
+
+        duration = item.get("duration_days")
+        if duration is None and item.get("planned_start") and item.get("planned_finish"):
+            try:
+                start = date.fromisoformat(item["planned_start"])
+                finish = date.fromisoformat(item["planned_finish"])
+                duration = (finish - start).days + 1
+            except (TypeError, ValueError):
+                duration = None
+        if duration is None or isinstance(duration, bool) or duration < 0:
+            missing_duration.append(item_id)
+        else:
+            durations[item_id] = int(duration)
+
+    if missing_duration or invalid_dependencies:
+        return {
+            "complete": False,
+            "duration_unit": "calendar_days_inclusive",
+            "project_duration_days": None,
+            "critical_path": [],
+            "items": [],
+            "missing_duration_items": missing_duration,
+            "invalid_dependencies": invalid_dependencies,
+            "message": "Ruta crítica no calculable: faltan duraciones o hay dependencias inválidas.",
+        }
+
+    # Kahn topological sort. A cycle is reported defensively even though writes
+    # are validated at the API boundary.
+    successors: dict[str, list[str]] = {item_id: [] for item_id in known}
+    indegree = {item_id: 0 for item_id in known}
+    for item_id, dependencies in graph.items():
+        indegree[item_id] = len(dependencies)
+        for dependency in dependencies:
+            successors[dependency].append(item_id)
+
+    queue = sorted(item_id for item_id, degree in indegree.items() if degree == 0)
+    order: list[str] = []
+    while queue:
+        node = queue.pop(0)
+        order.append(node)
+        for successor in successors[node]:
+            indegree[successor] -= 1
+            if indegree[successor] == 0:
+                queue.append(successor)
+                queue.sort()
+
+    if len(order) != len(known):
+        return {
+            "complete": False,
+            "duration_unit": "calendar_days_inclusive",
+            "project_duration_days": None,
+            "critical_path": [],
+            "items": [],
+            "missing_duration_items": [],
+            "invalid_dependencies": [],
+            "message": "Ruta crítica no calculable: el grafo contiene un ciclo.",
+        }
+
+    early_start: dict[str, int] = {}
+    early_finish: dict[str, int] = {}
+    for node in order:
+        early_start[node] = max((early_finish[dep] for dep in graph[node]), default=0)
+        early_finish[node] = early_start[node] + durations[node]
+
+    project_duration = max(early_finish.values(), default=0)
+    late_finish: dict[str, int] = {}
+    late_start: dict[str, int] = {}
+    for node in reversed(order):
+        late_finish[node] = min(
+            (late_start[successor] for successor in successors[node]),
+            default=project_duration,
+        )
+        late_start[node] = late_finish[node] - durations[node]
+
+    metrics = []
+    critical_path = []
+    for node in order:
+        total_float = late_start[node] - early_start[node]
+        metrics.append({
+            "item_id": node,
+            "duration_days": durations[node],
+            "early_start_day": early_start[node],
+            "early_finish_day": early_finish[node],
+            "late_start_day": late_start[node],
+            "late_finish_day": late_finish[node],
+            "total_float_days": total_float,
+            "critical": total_float == 0,
+        })
+        if total_float == 0:
+            critical_path.append(node)
+
+    return {
+        "complete": True,
+        "duration_unit": "calendar_days_inclusive",
+        "project_duration_days": project_duration,
+        "critical_path": critical_path,
+        "items": metrics,
+        "missing_duration_items": [],
+        "invalid_dependencies": [],
+        "message": "Ruta crítica calculada sobre todas las actividades activas.",
+    }
+
+
+@router.get("/schedule")
+def get_project_schedule() -> dict[str, Any]:
+    db = connect()
+    try:
+        items = [serialize(row) for row in db.execute(
+            "SELECT * FROM project_items ORDER BY module_id, section_id, item_id"
+        )]
+        return calculate_project_schedule(items)
+    finally:
+        db.close()
+
+
 @router.get("")
 def get_project_memory() -> dict[str, Any]:
     db = connect()

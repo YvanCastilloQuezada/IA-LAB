@@ -12,8 +12,12 @@ def _seed_delayed_chain(monkeypatch, tmp_path):
     items = client.get("/api/project-memory").json()["items"]
     ids = [item["item_id"] for item in items[:3]]
     for index, item_id in enumerate(ids):
-        start = (date.today() - timedelta(days=8) + timedelta(days=index * 3)).isoformat()
-        finish = (date.today() - timedelta(days=6) + timedelta(days=index * 3)).isoformat()
+        if index == 0:
+            start_date = date.today() - timedelta(days=8)
+        else:
+            start_date = date.today() + timedelta(days=1 + (index - 1) * 3)
+        start = start_date.isoformat()
+        finish = (start_date + timedelta(days=2)).isoformat()
         body = {
             "planned_start": start,
             "planned_finish": finish,

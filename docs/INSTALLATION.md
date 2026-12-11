@@ -69,21 +69,23 @@ export IA_LAB_CORS_ORIGINS="http://localhost:5173,http://127.0.0.1:5173"
 
 Las variables adicionales están documentadas en `CONFIGURATION.md`.
 
-## 6. Iniciar el backend
+## 6. Iniciar el backend de forma local y segura
 
 Desde `server/`, con el entorno virtual activado:
 
 ```bash
-uvicorn app.main:app --host 0.0.0.0 --port 8101
+uvicorn app.main:app --host 127.0.0.1 --port 8101
 ```
 
-La API queda disponible en `http://localhost:8101`.
+La API queda disponible en `http://127.0.0.1:8101`.
 
 Comprobar salud desde otra terminal:
 
 ```bash
 curl -fsS http://127.0.0.1:8101/api/health
 ```
+
+**Límite de seguridad actual:** la API no implementa autenticación. No enlazarla a `0.0.0.0`, no publicarla en Internet ni exponerla a una red compartida mediante un proxy sin incorporar primero autenticación y controles de acceso. CORS solo restringe solicitudes de navegadores; no autentica usuarios ni bloquea clientes HTTP arbitrarios.
 
 ## 7. Instalar e iniciar el frontend
 
@@ -95,7 +97,7 @@ npm install
 npm run dev
 ```
 
-Vite escucha en `0.0.0.0:5173`. Acceso local: `http://localhost:5173`.
+Vite escucha en `0.0.0.0:5173` para permitir acceso desde la red local. Acceso local: `http://localhost:5173`.
 
 La URL de API del frontend se configura mediante `VITE_IA_LAB_API_URL`. Ver `CONFIGURATION.md`.
 

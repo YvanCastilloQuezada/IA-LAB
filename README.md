@@ -1,29 +1,51 @@
 # IA-LAB
 
-Laboratorio independiente para inventario de modelos, gestión de GPU y runtimes, inferencia, entrenamiento, evaluación y evidencia reproducible.
+Laboratorio independiente para inventario y gestión de modelos, telemetría GPU, conexión con runtimes, inferencia, evaluación, memoria de proyecto y registro de observaciones.
 
-## Aplicación
+## Componentes
 
-- `client/`: React + TypeScript + Vite. Cockpit de cinco paneles.
-- `server/`: API FastAPI independiente para telemetría, descubrimiento de runtimes y enrutamiento de inferencia.
+- `client/`: frontend React 18, TypeScript y Vite.
+- `server/`: API FastAPI, telemetría GPU, catálogo de runtimes, inferencia y memoria SQLite.
 - `evaluation/`: harnesses y evaluación experimental.
 - `inventory/`: inventario versionado de modelos.
 - `runtime/`: scripts y configuración de motores.
 - `experiments/`, `results/`: experimentos y resultados.
+- `datasets/`, `benchmarks/`, `calibration/`: datos, benchmarks y calibración.
+- `docs/`: documentación de instalación, entorno, configuración y operación.
 
-## Arranque de desarrollo
+IA-LAB es independiente de ARKI y SICL. No requiere que esos proyectos estén instalados para ejecutar su API y frontend.
 
-Terminal 1 — API:
+## Requisitos conocidos
+
+- Ubuntu/Linux.
+- Python: entorno de desarrollo verificado con Python 3.14.4. El proyecto todavía no declara una versión mínima oficial.
+- Node.js: el frontend declara Node 20.19+ o 22.12+.
+- npm: el frontend declara npm 10+.
+- NVIDIA: `nvidia-smi` debe estar disponible para consultar telemetría NVIDIA. La API debe poder arrancar sin asumir que existe una GPU.
+- Runtimes de inferencia: opcionales; deben estar iniciados por separado.
+
+Consulta:
+- [Instalación](docs/INSTALLATION.md)
+- [Entorno y dependencias](docs/ENVIRONMENT.md)
+- [Configuración](docs/CONFIGURATION.md)
+- [Operación y pruebas](docs/OPERATIONS.md)
+
+## Inicio rápido
+
+### API
 
 ```bash
 cd server
-python -m venv .venv
+python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
+export IA_LAB_CORS_ORIGINS="http://localhost:5173,http://127.0.0.1:5173"
 uvicorn app.main:app --host 0.0.0.0 --port 8101
 ```
 
-Terminal 2 — frontend:
+### Frontend
+
+En otra terminal:
 
 ```bash
 cd client
@@ -31,13 +53,41 @@ npm install
 npm run dev
 ```
 
-La API usa `IA_LAB_RUNTIMES_JSON` para registrar runtimes existentes. La configuración no inicia ni detiene servicios. La telemetría se obtiene mediante `nvidia-smi` y se identifica por UUID de GPU.
+Frontend: `http://localhost:5173`
+API: `http://localhost:8101`
+Salud API: `http://localhost:8101/api/health`
+
+## Límites operativos
+
+- La API consulta runtimes existentes; no inicia, detiene ni reconfigura sus procesos.
+- Los runtimes se declaran mediante `IA_LAB_RUNTIMES_JSON`.
+- La asociación GPU se declara mediante UUID; no se deben sumar VRAM de GPU diferentes.
+- La telemetría GPU es una instantánea, no un histórico.
+- La observación local requiere configurar `IA_LAB_OBSERVER_ROOT` y se ejecuta mediante petición explícita.
+- No hay recolección automática, escaneo automático ni descubrimiento automático de conectores.
+- La persistencia SQLite debe ubicarse en almacenamiento duradero en despliegues donde los datos deban sobrevivir reinicios o reemplazos del entorno.
+- El frontend no debe considerarse funcionalmente conectado a todas las capacidades del backend solo por compilar correctamente.
 
 ## Validación
 
+Frontend:
+
 ```bash
-cd client && npm run build && npm test
-cd ../server && pip install -r requirements.txt pytest && PYTHONPATH=. pytest -q
+cd client
+npm run build
+npm test
 ```
 
-No considerar una función operativa hasta contar con resultado de pruebas en el host de destino. No sumar VRAM de dispositivos diferentes. No hay dependencia funcional de ARKI o SICL.
+Backend, desde `server/`:
+
+```bash
+PYTHONPATH=. pytest -q tests
+PYTHONPATH=. pytest -q app/agent_connectors/tests
+python -m compileall -q app
+```
+
+La documentación de pruebas y límites está en [OPERATIONS.md](docs/OPERATIONS.md).
+
+## Estado de evidencia
+
+Una función solo debe considerarse operativa cuando haya evidencia de ejecución y pruebas en el entorno objetivo. La compilación o la existencia de una interfaz no demuestra por sí sola que una integración externa funcione.

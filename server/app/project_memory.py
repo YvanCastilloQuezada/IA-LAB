@@ -412,8 +412,7 @@ def update_project_item(item_id: str, update: ItemUpdate) -> dict[str, Any]:
         db.close()
 
 
-@router.post("/activity-events")
-def append_activity_event(event: ActivityEventInput) -> dict[str, Any]:
+def persist_activity_event(event: ActivityEventInput) -> dict[str, Any]:
     is_v2 = event.schema_version == 2
 
     canonical = activity_event_canonical_json(event)
@@ -539,3 +538,8 @@ def append_activity_event(event: ActivityEventInput) -> dict[str, Any]:
         raise
     finally:
         db.close()
+
+@router.post("/activity-events")
+def append_activity_event(event: ActivityEventInput) -> dict[str, Any]:
+    """HTTP adapter for the reusable activity-event persistence service."""
+    return persist_activity_event(event)

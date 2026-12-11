@@ -11,9 +11,27 @@ from .config import RuntimeConfig, load_runtimes
 from .schemas import ChatRequest, ChatResponse, GpuSnapshot
 from .system import correlate_runtime_gpu, read_gpu_snapshot, runtime_listener_pids, runtime_process_tree
 from .project_memory import router as project_memory_router
+from .observations import router as observations_router
+from .agent_connectors.registry import ConnectorRegistry
+from .agent_connectors.ledger_bridge import AgentEventLedgerBridge
+from .agent_connectors.sqlite_sink import SQLiteActivityEventSink
+from .observation_service import ObservationService
 
 app = FastAPI(title="IA-LAB API", version="0.1.0")
 app.include_router(project_memory_router)
+app.include_router(observations_router)
+
+# Explicit in-process registration point. No connector is auto-discovered.
+connector_registry = ConnectorRegistry()
+app.state.connector_registry = connector_registry
+
+observation_bridge = AgentEventLedgerBridge(
+    sink=SQLiteActivityEventSink()
+)
+app.state.observation_service = ObservationService(
+    registry=connector_registry,
+    bridge=observation_bridge,
+)
 
 origins = [item.strip() for item in os.getenv(
     "IA_LAB_CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173"

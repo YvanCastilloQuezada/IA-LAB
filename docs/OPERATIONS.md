@@ -6,10 +6,12 @@ IA-LAB tiene dos procesos de desarrollo independientes:
 
 | Proceso | Comando | Puerto |
 |---|---|---:|
-| Backend FastAPI | `uvicorn app.main:app --host 0.0.0.0 --port 8101` | 8101 |
+| Backend FastAPI | `uvicorn app.main:app --host 127.0.0.1 --port 8101` | 8101 |
 | Frontend Vite | `npm run dev` | 5173 |
 
 Los runtimes de inferencia son procesos externos y deben iniciarse por separado.
+
+**Seguridad:** la API no implementa autenticación. Mantener el backend enlazado a loopback (`127.0.0.1`). No exponer el puerto 8101 a una red compartida o Internet. CORS no es un mecanismo de autenticación. Antes de cualquier exposición remota se requiere autenticación, autorización y una configuración de red/firewall explícita.
 
 ## 2. Comprobación de salud
 
@@ -46,7 +48,7 @@ Respuesta esperada:
 - `POST /api/observations/local-observer/persist`: escaneo y persistencia de eventos.
 - El router de memoria de proyecto se registra desde `project_memory.py`; consultar sus rutas en el código o en `/docs` de FastAPI.
 
-Documentación interactiva de la API: `http://localhost:8101/docs`.
+Documentación interactiva de la API: `http://127.0.0.1:8101/docs`.
 
 ## 4. Límites del servicio de observación
 

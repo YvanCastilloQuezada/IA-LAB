@@ -11,9 +11,9 @@ def _seed_delayed_chain(monkeypatch, tmp_path):
     monkeypatch.setenv("IA_LAB_MEMORY_DB", str(tmp_path / "direction.sqlite3"))
     items = client.get("/api/project-memory").json()["items"]
     ids = [item["item_id"] for item in items[:3]]
-    start = (date.today() - timedelta(days=8)).isoformat()
-    finish = (date.today() - timedelta(days=6)).isoformat()
     for index, item_id in enumerate(ids):
+        start = (date.today() - timedelta(days=8) + timedelta(days=index * 3)).isoformat()
+        finish = (date.today() - timedelta(days=6) + timedelta(days=index * 3)).isoformat()
         body = {
             "planned_start": start,
             "planned_finish": finish,
@@ -35,7 +35,7 @@ def test_direction_proposal_detects_downstream_and_critical_impact(monkeypatch, 
     response = client.post(f"/api/project-memory/schedule/baselines/{baseline_id}/proposals")
     assert response.status_code == 200, response.text
     body = response.json()
-    assert body["analysis"]["delayed_trigger_count"] == 3
+    assert body["analysis"]["delayed_trigger_count"] == 1
     assert body["analysis"]["impacted_item_count"] == 3
     assert body["analysis"]["critical_path_affected"] is True
     assert {item["item_id"] for item in body["impacted_items"]} == set(ids)

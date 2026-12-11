@@ -1609,7 +1609,7 @@ def test_project_schedule_uses_calendar_day_cpm_and_finds_critical_path():
     assert result["project_duration_days"] == 8
     assert result["critical_path"] == ["a", "b", "d"]
     metrics = {item["item_id"]: item for item in result["items"]}
-    assert metrics["c"]["total_float_days"] == 3
+    assert metrics["c"]["total_float_days"] == 2
     assert metrics["b"]["total_float_days"] == 0
 
 

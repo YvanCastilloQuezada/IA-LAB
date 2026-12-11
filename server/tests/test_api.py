@@ -1770,3 +1770,28 @@ def test_schedule_baseline_is_immutable_snapshot_and_variance_uses_approved_date
     assert row["actual_finish"] == "2026-12-05"
     assert row["start_variance_days"] == 1
     assert row["finish_variance_days"] == 2
+
+
+def test_schedule_variance_does_not_misclassify_previously_excluded_work_as_new():
+    baseline = {
+        "baseline_id": "base-3", "name": "Scoped baseline",
+        "excluded_item_ids": ["task-b"],
+        "items": [{
+            "item_id": "task-a", "task": "Task A",
+            "planned_start": "2026-12-01", "planned_finish": "2026-12-02",
+            "milestone": False,
+        }],
+    }
+    current = [
+        {"item_id": "task-a", "task": "Task A", "status": "planned",
+         "actual_start": "", "actual_finish": "", "milestone": False},
+        {"item_id": "task-b", "task": "Task B", "status": "planned",
+         "actual_start": "", "actual_finish": "", "milestone": False},
+        {"item_id": "task-c", "task": "Task C", "status": "planned",
+         "actual_start": "", "actual_finish": "", "milestone": False},
+    ]
+
+    result = build_schedule_variance(baseline, current, date.fromisoformat("2026-11-30"))
+
+    assert result["counts"]["new_after_baseline"] == 1
+    assert [row["item_id"] for row in result["items"] if row["state"] == "new_after_baseline"] == ["task-c"]

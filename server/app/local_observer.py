@@ -30,6 +30,11 @@ SENSITIVE_EXACT_NAMES = {
     "secrets.json",
     "id_rsa",
     "id_ed25519",
+    "token",
+    "api_token",
+    "access_token",
+    "refresh_token",
+    "auth_token",
 }
 
 SENSITIVE_SUFFIXES = (
@@ -44,7 +49,6 @@ SENSITIVE_NAME_PARTS = (
     "secret",
     "credential",
     "password",
-    "token",
     "private_key",
 )
 

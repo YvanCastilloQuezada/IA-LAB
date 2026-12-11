@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import sqlite3
@@ -361,8 +362,12 @@ def connect() -> sqlite3.Connection:
         name TEXT NOT NULL,
         note TEXT NOT NULL DEFAULT '',
         snapshot_json TEXT NOT NULL,
+        snapshot_sha256 TEXT NOT NULL DEFAULT '',
         created_at TEXT NOT NULL
     )""")
+    baseline_columns = {row["name"] for row in db.execute("PRAGMA table_info(project_schedule_baselines)")}
+    if "snapshot_sha256" not in baseline_columns:
+        db.execute("ALTER TABLE project_schedule_baselines ADD COLUMN snapshot_sha256 TEXT")
     db.execute("""CREATE TABLE IF NOT EXISTS project_events (
         id INTEGER PRIMARY KEY AUTOINCREMENT, item_id TEXT NOT NULL,
         event_json TEXT NOT NULL, created_at TEXT NOT NULL)""")
@@ -604,6 +609,10 @@ def calculate_project_schedule(items: list[dict[str, Any]]) -> dict[str, Any]:
 
 
 
+def baseline_snapshot_digest(snapshot_json: str) -> str:
+    return hashlib.sha256(snapshot_json.encode("utf-8")).hexdigest()
+
+
 def build_schedule_variance(
     baseline: dict[str, Any],
     current_items: list[dict[str, Any]],
@@ -693,7 +702,7 @@ def list_schedule_baselines() -> dict[str, Any]:
     db = connect()
     try:
         rows = db.execute(
-            "SELECT baseline_id,name,note,created_at FROM project_schedule_baselines ORDER BY created_at DESC"
+            "SELECT baseline_id,name,note,snapshot_sha256,created_at FROM project_schedule_baselines ORDER BY created_at DESC"
         ).fetchall()
         return {"baselines": [dict(row) for row in rows]}
     finally:
@@ -757,9 +766,11 @@ def create_schedule_baseline(request: ScheduleBaselineCreate) -> dict[str, Any]:
         }
         baseline_id = str(uuid.uuid4())
         created_at = now()
+        snapshot_json = json.dumps(snapshot, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+        snapshot_sha256 = baseline_snapshot_digest(snapshot_json)
         db.execute(
-            "INSERT INTO project_schedule_baselines (baseline_id,name,note,snapshot_json,created_at) VALUES (?,?,?,?,?)",
-            (baseline_id, request.name.strip(), request.note.strip(), json.dumps(snapshot, ensure_ascii=False, sort_keys=True), created_at),
+            "INSERT INTO project_schedule_baselines (baseline_id,name,note,snapshot_json,snapshot_sha256,created_at) VALUES (?,?,?,?,?,?)",
+            (baseline_id, request.name.strip(), request.note.strip(), snapshot_json, snapshot_sha256, created_at),
         )
         db.commit()
         return {
@@ -767,7 +778,8 @@ def create_schedule_baseline(request: ScheduleBaselineCreate) -> dict[str, Any]:
             "note": request.note.strip(), "created_at": created_at,
             "item_count": len(items), "excluded_item_count": len(excluded_item_ids),
             "project_duration_days": schedule["project_duration_days"],
-            "critical_path": schedule["critical_path"], "immutable": True,
+            "critical_path": schedule["critical_path"], "snapshot_sha256": snapshot_sha256,
+            "immutable": True,
         }
     finally:
         db.close()
@@ -778,11 +790,14 @@ def get_schedule_variance(baseline_id: str) -> dict[str, Any]:
     db = connect()
     try:
         row = db.execute(
-            "SELECT baseline_id,name,note,snapshot_json,created_at FROM project_schedule_baselines WHERE baseline_id=?",
+            "SELECT baseline_id,name,note,snapshot_json,snapshot_sha256,created_at FROM project_schedule_baselines WHERE baseline_id=?",
             (baseline_id,),
         ).fetchone()
         if row is None:
             raise HTTPException(status_code=404, detail="Línea base no encontrada")
+        observed_digest = baseline_snapshot_digest(row["snapshot_json"])
+        if not row["snapshot_sha256"] or observed_digest != row["snapshot_sha256"]:
+            raise HTTPException(status_code=409, detail="La integridad de la línea base no coincide con su SHA-256 almacenado")
         baseline = {
             "baseline_id": row["baseline_id"], "name": row["name"],
             "note": row["note"], "created_at": row["created_at"],

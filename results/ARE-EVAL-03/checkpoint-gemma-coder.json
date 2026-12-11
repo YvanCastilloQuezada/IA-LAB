@@ -1,0 +1,11 @@
+{
+  "questions": {},
+  "syntheses": {},
+  "status": "INITIALIZED",
+  "updated_at": "2026-12-08T00:00:00Z",
+  "batch_id": "00000000",
+  "campaign_id": "ARE-EVAL-03",
+  "modality": "STANDARD",
+  "model": "gemma",
+  "model_id": "gemma-4-coder-3060"
+}

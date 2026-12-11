@@ -1,0 +1,50 @@
+{
+  "schema": "IA-LAB-MODEL-INVENTORY-1.0",
+  "generated_at": "2026-12-09T00:00:00Z",
+  "models_dir": "/home/arki/ARE-AI-MODEL-LAB-C5.1-GIT/models",
+  "models": [
+    {
+      "name": "FluentlyQwen3-Coder-4B.Q4_K_M.gguf",
+      "path": "/home/arki/ARE-AI-MODEL-LAB-C5.1-GIT/models/FluentlyQwen3-Coder-4B.Q4_K_M.gguf",
+      "size_bytes": 2497281568,
+      "size_mb": 2381.6,
+      "sha256": "ef6abe62594cf94e5801f72de81fa62043c6a24ff6ce4f3816b5116a56844694"
+    },
+    {
+      "name": "gemma-4-12B-coder-fable5-composer2.5-IQ4_XS.gguf",
+      "path": "/home/arki/ARE-AI-MODEL-LAB-C5.1-GIT/models/gemma-4-12B-coder-fable5-composer2.5-IQ4_XS.gguf",
+      "size_bytes": 6635254592,
+      "size_mb": 6327.9,
+      "sha256": "ce3c07a97dcbc57563bec7be77318caa033bc3bfbd4c50b699f24e46f91e49f5"
+    },
+    {
+      "name": "gemma-4-12B-it-qat-UD-Q4_K_XL.gguf",
+      "path": "/home/arki/ARE-AI-MODEL-LAB-C5.1-GIT/models/gemma-4-12B-it-qat-UD-Q4_K_XL.gguf",
+      "size_bytes": 6716356800,
+      "size_mb": 6405.2,
+      "sha256": "90fd44e29e0d7cffeb0fd00dc73cfdab9ed0b0e95306ecf7821ea634c940c370"
+    },
+    {
+      "name": "gemma-4-E2B-it-S-TS-Q4_K_S.gguf",
+      "path": "/home/arki/ARE-AI-MODEL-LAB-C5.1-GIT/models/gemma-4-E2B-it-S-TS-Q4_K_S.gguf",
+      "size_bytes": 2403556512,
+      "size_mb": 2292.2,
+      "sha256": "b80bda26fb708593497a60e06f4c1fcc7dcca5c0d4bdd6d03625dee644b1e522"
+    },
+    {
+      "name": "mtp-gemma-4-12B-it.gguf",
+      "path": "/home/arki/ARE-AI-MODEL-LAB-C5.1-GIT/models/mtp-gemma-4-12B-it.gguf",
+      "size_bytes": 253708800,
+      "size_mb": 242.0,
+      "sha256": "fcb35dea42c71333db904cee11baac525c9ef872818ee3753f6cb156f3c6f4f6"
+    },
+    {
+      "name": "mtp-gemma-4-E2B-it.gguf",
+      "path": "/home/arki/ARE-AI-MODEL-LAB-C5.1-GIT/models/mtp-gemma-4-E2B-it.gguf",
+      "size_bytes": 97817664,
+      "size_mb": 93.3,
+      "sha256": "9eba819938efccfd6044f8af84e3bbfddc639a2bcf32ebc36420e6a649191919"
+    }
+  ],
+  "total_models": 6
+}

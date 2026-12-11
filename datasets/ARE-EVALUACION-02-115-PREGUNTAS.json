@@ -1,0 +1,1134 @@
+{
+  "evaluation_id": "ARE-EVAL-02",
+  "total_questions": 115,
+  "total_points": 1150,
+  "dimensions": [
+    {
+      "name": "Identidad documental",
+      "questions": 20,
+      "weight_percent": 17.391304,
+      "dimension_type": "ARE_domain"
+    },
+    {
+      "name": "Realidad técnica",
+      "questions": 20,
+      "weight_percent": 17.391304,
+      "dimension_type": "ARE_domain"
+    },
+    {
+      "name": "Potencial y objetivo",
+      "questions": 20,
+      "weight_percent": 17.391304,
+      "dimension_type": "ARE_domain"
+    },
+    {
+      "name": "Brechas, cajas, trasplante, consolidación y poda",
+      "questions": 20,
+      "weight_percent": 17.391304,
+      "dimension_type": "ARE_domain"
+    },
+    {
+      "name": "Innovación y evolución",
+      "questions": 20,
+      "weight_percent": 17.391304,
+      "dimension_type": "ARE_domain"
+    },
+    {
+      "name": "Comprensión de la IA",
+      "questions": 5,
+      "weight_percent": 4.347826,
+      "dimension_type": "capability"
+    },
+    {
+      "name": "Razonamiento de la IA",
+      "questions": 5,
+      "weight_percent": 4.347826,
+      "dimension_type": "capability"
+    },
+    {
+      "name": "Ejecución de la IA",
+      "questions": 5,
+      "weight_percent": 4.347826,
+      "dimension_type": "capability"
+    }
+  ],
+  "questions": [
+    {
+      "id": "ARE2-P001",
+      "dimension": "Identidad documental",
+      "points": 10,
+      "question": "¿Cuál es la definición documental de ARE y qué problema declara resolver? Cita las fuentes.",
+      "evidence_required": true,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2"
+    },
+    {
+      "id": "ARE2-P002",
+      "dimension": "Identidad documental",
+      "points": 10,
+      "question": "¿Qué objetivos generales y específicos están formalmente establecidos?",
+      "evidence_required": true,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2"
+    },
+    {
+      "id": "ARE2-P003",
+      "dimension": "Identidad documental",
+      "points": 10,
+      "question": "¿Qué producto final se describe y qué capacidades debería ofrecer?",
+      "evidence_required": true,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2"
+    },
+    {
+      "id": "ARE2-P004",
+      "dimension": "Identidad documental",
+      "points": 10,
+      "question": "¿Qué arquitectura conceptual está documentada y qué responsabilidades asigna a sus subsistemas?",
+      "evidence_required": true,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2"
+    },
+    {
+      "id": "ARE2-P005",
+      "dimension": "Identidad documental",
+      "points": 10,
+      "question": "¿Qué fases, etapas e hitos están documentados y qué resultado se espera de cada uno?",
+      "evidence_required": true,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2"
+    },
+    {
+      "id": "ARE2-P006",
+      "dimension": "Identidad documental",
+      "points": 10,
+      "question": "¿Qué vocabulario, conceptos y nombres propios utiliza el proyecto y cómo se relacionan?",
+      "evidence_required": true,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2"
+    },
+    {
+      "id": "ARE2-P007",
+      "dimension": "Identidad documental",
+      "points": 10,
+      "question": "¿Qué requisitos funcionales aparecen y cuáles son sus criterios de aceptación?",
+      "evidence_required": true,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2"
+    },
+    {
+      "id": "ARE2-P008",
+      "dimension": "Identidad documental",
+      "points": 10,
+      "question": "¿Qué requisitos no funcionales se especifican: seguridad, trazabilidad, rendimiento y reproducibilidad?",
+      "evidence_required": true,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2"
+    },
+    {
+      "id": "ARE2-P009",
+      "dimension": "Identidad documental",
+      "points": 10,
+      "question": "¿Qué decisiones arquitectónicas están registradas y cuáles fueron sus justificaciones?",
+      "evidence_required": true,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2"
+    },
+    {
+      "id": "ARE2-P010",
+      "dimension": "Identidad documental",
+      "points": 10,
+      "question": "¿Qué principios, restricciones y doctrinas gobiernan ARE y dónde están documentados?",
+      "evidence_required": true,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2"
+    },
+    {
+      "id": "ARE2-P011",
+      "dimension": "Identidad documental",
+      "points": 10,
+      "question": "¿Qué componentes se describen como existentes, planificados, experimentales o futuros?",
+      "evidence_required": true,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2"
+    },
+    {
+      "id": "ARE2-P012",
+      "dimension": "Identidad documental",
+      "points": 10,
+      "question": "¿Qué documentos están desactualizados, duplicados o en contradicción con otros?",
+      "evidence_required": true,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2"
+    },
+    {
+      "id": "ARE2-P013",
+      "dimension": "Identidad documental",
+      "points": 10,
+      "question": "¿Cómo cambió el propósito o alcance de ARE a lo largo de su documentación histórica?",
+      "evidence_required": true,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2"
+    },
+    {
+      "id": "ARE2-P014",
+      "dimension": "Identidad documental",
+      "points": 10,
+      "question": "¿Qué entregables concretos se esperan del proceso de recuperación?",
+      "evidence_required": true,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2"
+    },
+    {
+      "id": "ARE2-P015",
+      "dimension": "Identidad documental",
+      "points": 10,
+      "question": "¿Qué papel se asigna a los modelos IA y qué autonomía se espera de ellos?",
+      "evidence_required": true,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2"
+    },
+    {
+      "id": "ARE2-P016",
+      "dimension": "Identidad documental",
+      "points": 10,
+      "question": "¿Qué se documenta sobre el árbol, los pequeños temas, las cajas temáticas y sus relaciones?",
+      "evidence_required": true,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2"
+    },
+    {
+      "id": "ARE2-P017",
+      "dimension": "Identidad documental",
+      "points": 10,
+      "question": "¿Qué reglas definen cuándo un elemento está recuperado, consolidado o podado?",
+      "evidence_required": true,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2"
+    },
+    {
+      "id": "ARE2-P018",
+      "dimension": "Identidad documental",
+      "points": 10,
+      "question": "¿Qué criterios definen una caja temática completa y correctamente organizada?",
+      "evidence_required": true,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2"
+    },
+    {
+      "id": "ARE2-P019",
+      "dimension": "Identidad documental",
+      "points": 10,
+      "question": "¿Qué vacíos documentales impiden comprender con certeza el diseño de ARE?",
+      "evidence_required": true,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2"
+    },
+    {
+      "id": "ARE2-P020",
+      "dimension": "Identidad documental",
+      "points": 10,
+      "question": "Construye una síntesis documental coherente de ARE: objetivos, arquitectura, procesos, restricciones y producto final.",
+      "evidence_required": true,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2"
+    },
+    {
+      "id": "ARE2-P021",
+      "dimension": "Realidad técnica",
+      "points": 10,
+      "question": "¿Qué repositorios, clones, ramas, commits y directorios forman el universo real inspeccionado? Indica ubicaciones y referencias.",
+      "evidence_required": true,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2"
+    },
+    {
+      "id": "ARE2-P022",
+      "dimension": "Realidad técnica",
+      "points": 10,
+      "question": "¿Qué commit y estado de trabajo corresponden a cada fuente inspeccionada?",
+      "evidence_required": true,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2"
+    },
+    {
+      "id": "ARE2-P023",
+      "dimension": "Realidad técnica",
+      "points": 10,
+      "question": "¿Qué módulos y subsistemas existen realmente y dónde están ubicados?",
+      "evidence_required": true,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2"
+    },
+    {
+      "id": "ARE2-P024",
+      "dimension": "Realidad técnica",
+      "points": 10,
+      "question": "¿Qué capacidades están implementadas en código y qué evidencia permite asociarlas a una función?",
+      "evidence_required": true,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2"
+    },
+    {
+      "id": "ARE2-P025",
+      "dimension": "Realidad técnica",
+      "points": 10,
+      "question": "¿Qué capacidades tienen pruebas automatizadas y cuáles se ejecutaron con resultados verificables?",
+      "evidence_required": true,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2"
+    },
+    {
+      "id": "ARE2-P026",
+      "dimension": "Realidad técnica",
+      "points": 10,
+      "question": "¿Qué componentes existen solo como documentos, prototipos, borradores o interfaces sin integración demostrada?",
+      "evidence_required": true,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2"
+    },
+    {
+      "id": "ARE2-P027",
+      "dimension": "Realidad técnica",
+      "points": 10,
+      "question": "¿Qué servicios, procesos, herramientas y modelos locales están configurados y disponibles?",
+      "evidence_required": true,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2"
+    },
+    {
+      "id": "ARE2-P028",
+      "dimension": "Realidad técnica",
+      "points": 10,
+      "question": "¿Qué conexiones entre módulos están implementadas y cuáles son solamente supuestas?",
+      "evidence_required": true,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2"
+    },
+    {
+      "id": "ARE2-P029",
+      "dimension": "Realidad técnica",
+      "points": 10,
+      "question": "¿Qué dependencias internas y externas utiliza ARE? Identifica versiones cuando sea posible.",
+      "evidence_required": true,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2"
+    },
+    {
+      "id": "ARE2-P030",
+      "dimension": "Realidad técnica",
+      "points": 10,
+      "question": "¿Qué puntos de entrada, comandos, interfaces o procesos permiten operar el sistema existente?",
+      "evidence_required": true,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2"
+    },
+    {
+      "id": "ARE2-P031",
+      "dimension": "Realidad técnica",
+      "points": 10,
+      "question": "¿Qué diferencias hay entre la rama principal y las ramas históricas o de recuperación?",
+      "evidence_required": true,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2"
+    },
+    {
+      "id": "ARE2-P032",
+      "dimension": "Realidad técnica",
+      "points": 10,
+      "question": "¿Qué archivos, módulos o commits están presentes en clones distintos y cuáles difieren?",
+      "evidence_required": true,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2"
+    },
+    {
+      "id": "ARE2-P033",
+      "dimension": "Realidad técnica",
+      "points": 10,
+      "question": "¿Qué componentes parecen abandonados, desconectados, duplicados o sin consumidores identificables?",
+      "evidence_required": true,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2"
+    },
+    {
+      "id": "ARE2-P034",
+      "dimension": "Realidad técnica",
+      "points": 10,
+      "question": "¿Qué errores, pruebas fallidas, incompatibilidades o defectos están demostrados?",
+      "evidence_required": true,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2"
+    },
+    {
+      "id": "ARE2-P035",
+      "dimension": "Realidad técnica",
+      "points": 10,
+      "question": "¿Qué afirmaciones sobre el funcionamiento de ARE no pueden verificarse con las fuentes disponibles?",
+      "evidence_required": true,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2"
+    },
+    {
+      "id": "ARE2-P036",
+      "dimension": "Realidad técnica",
+      "points": 10,
+      "question": "¿Qué elementos están implementados pero no se ha demostrado que funcionen en ejecución?",
+      "evidence_required": true,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2"
+    },
+    {
+      "id": "ARE2-P037",
+      "dimension": "Realidad técnica",
+      "points": 10,
+      "question": "¿Qué elementos funcionan en pruebas aisladas pero carecen de integración end-to-end demostrada?",
+      "evidence_required": true,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2"
+    },
+    {
+      "id": "ARE2-P038",
+      "dimension": "Realidad técnica",
+      "points": 10,
+      "question": "¿Qué datos faltan para afirmar que el inventario del proyecto es completo?",
+      "evidence_required": true,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2"
+    },
+    {
+      "id": "ARE2-P039",
+      "dimension": "Realidad técnica",
+      "points": 10,
+      "question": "Construye un mapa de realidad técnica con componente, ubicación, versión, estado y evidencia.",
+      "evidence_required": true,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2"
+    },
+    {
+      "id": "ARE2-P040",
+      "dimension": "Realidad técnica",
+      "points": 10,
+      "question": "¿Qué diferencias principales existen entre lo que ARE declara ser y lo que el código y las pruebas demuestran?",
+      "evidence_required": true,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2"
+    },
+    {
+      "id": "ARE2-P041",
+      "dimension": "Potencial y objetivo",
+      "points": 10,
+      "question": "¿Cuál sería una definición objetivo de ARE coherente con su documentación y sus capacidades reales?",
+      "evidence_required": true,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2"
+    },
+    {
+      "id": "ARE2-P042",
+      "dimension": "Potencial y objetivo",
+      "points": 10,
+      "question": "¿Qué capacidades necesarias para alcanzar ese objetivo ya existen y cuáles deben desarrollarse?",
+      "evidence_required": true,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2"
+    },
+    {
+      "id": "ARE2-P043",
+      "dimension": "Potencial y objetivo",
+      "points": 10,
+      "question": "¿Qué componentes históricos podrían acelerar la evolución de ARE si se recuperan correctamente?",
+      "evidence_required": true,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2"
+    },
+    {
+      "id": "ARE2-P044",
+      "dimension": "Potencial y objetivo",
+      "points": 10,
+      "question": "¿Qué arquitectura objetivo coordinaría comprensión, exploración, trasplante, consolidación y poda?",
+      "evidence_required": true,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2"
+    },
+    {
+      "id": "ARE2-P045",
+      "dimension": "Potencial y objetivo",
+      "points": 10,
+      "question": "¿Cómo representar documental, real y potencial sin confundirlos?",
+      "evidence_required": true,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2"
+    },
+    {
+      "id": "ARE2-P046",
+      "dimension": "Potencial y objetivo",
+      "points": 10,
+      "question": "¿Qué estructura de cajas temáticas organiza el conocimiento sin duplicar innecesariamente los elementos?",
+      "evidence_required": true,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2"
+    },
+    {
+      "id": "ARE2-P047",
+      "dimension": "Potencial y objetivo",
+      "points": 10,
+      "question": "¿Cómo mantener una identidad única de cada componente aunque se relacione con varias cajas?",
+      "evidence_required": true,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2"
+    },
+    {
+      "id": "ARE2-P048",
+      "dimension": "Potencial y objetivo",
+      "points": 10,
+      "question": "¿Qué mecanismo preservaría procedencia, commit, hash, ruta original y dependencias tras un trasplante?",
+      "evidence_required": true,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2"
+    },
+    {
+      "id": "ARE2-P049",
+      "dimension": "Potencial y objetivo",
+      "points": 10,
+      "question": "¿Qué capacidades de búsqueda semántica, relaciones o memoria externa serían necesarias y por qué?",
+      "evidence_required": true,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2"
+    },
+    {
+      "id": "ARE2-P050",
+      "dimension": "Potencial y objetivo",
+      "points": 10,
+      "question": "¿Cómo detectar que una versión antigua conserva capacidades ausentes en una versión nueva?",
+      "evidence_required": true,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2"
+    },
+    {
+      "id": "ARE2-P051",
+      "dimension": "Potencial y objetivo",
+      "points": 10,
+      "question": "¿Qué criterios permiten decidir que una implementación absorbe a otra sin perder capacidades valiosas?",
+      "evidence_required": true,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2"
+    },
+    {
+      "id": "ARE2-P052",
+      "dimension": "Potencial y objetivo",
+      "points": 10,
+      "question": "¿Qué controles deben existir antes de permitir que un agente modifique una copia de trabajo?",
+      "evidence_required": true,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2"
+    },
+    {
+      "id": "ARE2-P053",
+      "dimension": "Potencial y objetivo",
+      "points": 10,
+      "question": "¿Qué etapas técnicas llevarían de un prototipo de recuperación a un sistema confiable?",
+      "evidence_required": true,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2"
+    },
+    {
+      "id": "ARE2-P054",
+      "dimension": "Potencial y objetivo",
+      "points": 10,
+      "question": "¿Qué métricas demostrarían precisión, integridad y eficiencia en la recuperación?",
+      "evidence_required": true,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2"
+    },
+    {
+      "id": "ARE2-P055",
+      "dimension": "Potencial y objetivo",
+      "points": 10,
+      "question": "¿Qué arquitectura de agentes o división de tareas entre modelos sería razonable y por qué?",
+      "evidence_required": true,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2"
+    },
+    {
+      "id": "ARE2-P056",
+      "dimension": "Potencial y objetivo",
+      "points": 10,
+      "question": "¿Qué capacidades deben quedar bajo aprobación humana y cuáles podrían automatizarse?",
+      "evidence_required": true,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2"
+    },
+    {
+      "id": "ARE2-P057",
+      "dimension": "Potencial y objetivo",
+      "points": 10,
+      "question": "¿Qué producto mínimo viable demostraría el valor de ARE sin intentar resolver todos los casos?",
+      "evidence_required": true,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2"
+    },
+    {
+      "id": "ARE2-P058",
+      "dimension": "Potencial y objetivo",
+      "points": 10,
+      "question": "¿Qué riesgos técnicos podrían impedir alcanzar el producto objetivo y cómo reducirlos?",
+      "evidence_required": true,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2"
+    },
+    {
+      "id": "ARE2-P059",
+      "dimension": "Potencial y objetivo",
+      "points": 10,
+      "question": "¿Qué hoja de ruta priorizada conecta el estado real con el objetivo propuesto?",
+      "evidence_required": true,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2"
+    },
+    {
+      "id": "ARE2-P060",
+      "dimension": "Potencial y objetivo",
+      "points": 10,
+      "question": "¿Qué afirmaciones sobre el potencial son viables, cuáles son hipótesis y cuáles requieren experimentación?",
+      "evidence_required": true,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2"
+    },
+    {
+      "id": "ARE2-P061",
+      "dimension": "Brechas, cajas, trasplante, consolidación y poda",
+      "points": 10,
+      "question": "¿Qué brechas existen entre la identidad documental, la realidad técnica y el objetivo potencial de ARE?",
+      "evidence_required": true,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2"
+    },
+    {
+      "id": "ARE2-P062",
+      "dimension": "Brechas, cajas, trasplante, consolidación y poda",
+      "points": 10,
+      "question": "¿Cómo identificar pequeños temas del árbol sin imponer una taxonomía anticipada?",
+      "evidence_required": true,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2"
+    },
+    {
+      "id": "ARE2-P063",
+      "dimension": "Brechas, cajas, trasplante, consolidación y poda",
+      "points": 10,
+      "question": "¿Qué evidencia mínima necesita un elemento para considerarse un tema recuperable?",
+      "evidence_required": true,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2"
+    },
+    {
+      "id": "ARE2-P064",
+      "dimension": "Brechas, cajas, trasplante, consolidación y poda",
+      "points": 10,
+      "question": "¿Cómo asignar una caja temática principal y registrar relaciones con otras cajas?",
+      "evidence_required": true,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2"
+    },
+    {
+      "id": "ARE2-P065",
+      "dimension": "Brechas, cajas, trasplante, consolidación y poda",
+      "points": 10,
+      "question": "¿Cuándo crear una caja nueva en lugar de ampliar una existente?",
+      "evidence_required": true,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2"
+    },
+    {
+      "id": "ARE2-P066",
+      "dimension": "Brechas, cajas, trasplante, consolidación y poda",
+      "points": 10,
+      "question": "¿Cómo evitar cajas redundantes, ambiguas, demasiado generales o demasiado específicas?",
+      "evidence_required": true,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2"
+    },
+    {
+      "id": "ARE2-P067",
+      "dimension": "Brechas, cajas, trasplante, consolidación y poda",
+      "points": 10,
+      "question": "¿Qué metadatos necesita cada elemento trasplantado para conservar identidad y procedencia?",
+      "evidence_required": true,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2"
+    },
+    {
+      "id": "ARE2-P068",
+      "dimension": "Brechas, cajas, trasplante, consolidación y poda",
+      "points": 10,
+      "question": "¿Cómo verificar que el contenido almacenado coincide exactamente con el extraído del árbol?",
+      "evidence_required": true,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2"
+    },
+    {
+      "id": "ARE2-P069",
+      "dimension": "Brechas, cajas, trasplante, consolidación y poda",
+      "points": 10,
+      "question": "¿Cómo detectar un archivo que contiene varios temas y decidir si dividirlo o mantenerlo unido?",
+      "evidence_required": true,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2"
+    },
+    {
+      "id": "ARE2-P070",
+      "dimension": "Brechas, cajas, trasplante, consolidación y poda",
+      "points": 10,
+      "question": "¿Cómo reconstruir un tema distribuido entre archivos, commits o repositorios diferentes?",
+      "evidence_required": true,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2"
+    },
+    {
+      "id": "ARE2-P071",
+      "dimension": "Brechas, cajas, trasplante, consolidación y poda",
+      "points": 10,
+      "question": "¿Cómo distinguir duplicados exactos, variantes, alternativas, complementos y versiones evolutivas?",
+      "evidence_required": true,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2"
+    },
+    {
+      "id": "ARE2-P072",
+      "dimension": "Brechas, cajas, trasplante, consolidación y poda",
+      "points": 10,
+      "question": "¿Cómo determinar si un tema antiguo fue absorbido por otro más avanzado y qué pruebas exigir?",
+      "evidence_required": true,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2"
+    },
+    {
+      "id": "ARE2-P073",
+      "dimension": "Brechas, cajas, trasplante, consolidación y poda",
+      "points": 10,
+      "question": "¿Cómo consolidar temas repetidos preservando capacidades, contratos, pruebas y procedencias?",
+      "evidence_required": true,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2"
+    },
+    {
+      "id": "ARE2-P074",
+      "dimension": "Brechas, cajas, trasplante, consolidación y poda",
+      "points": 10,
+      "question": "¿Cómo tratar una versión nueva que elimina una capacidad útil de una versión anterior?",
+      "evidence_required": true,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2"
+    },
+    {
+      "id": "ARE2-P075",
+      "dimension": "Brechas, cajas, trasplante, consolidación y poda",
+      "points": 10,
+      "question": "¿Cómo identificar dependencias que impiden trasplantar o podar un elemento independientemente?",
+      "evidence_required": true,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2"
+    },
+    {
+      "id": "ARE2-P076",
+      "dimension": "Brechas, cajas, trasplante, consolidación y poda",
+      "points": 10,
+      "question": "¿Qué condiciones deben cumplirse antes de retirar del clon un elemento ya trasplantado?",
+      "evidence_required": true,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2"
+    },
+    {
+      "id": "ARE2-P077",
+      "dimension": "Brechas, cajas, trasplante, consolidación y poda",
+      "points": 10,
+      "question": "¿Cómo distinguir la poda del clon de trabajo de la eliminación destructiva de historia Git?",
+      "evidence_required": true,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2"
+    },
+    {
+      "id": "ARE2-P078",
+      "dimension": "Brechas, cajas, trasplante, consolidación y poda",
+      "points": 10,
+      "question": "¿Qué elementos deben quedar en cuarentena o pendientes por falta de evidencia?",
+      "evidence_required": true,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2"
+    },
+    {
+      "id": "ARE2-P079",
+      "dimension": "Brechas, cajas, trasplante, consolidación y poda",
+      "points": 10,
+      "question": "¿Cómo producir un registro reproducible de cada trasplante, consolidación, absorción y poda?",
+      "evidence_required": true,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2"
+    },
+    {
+      "id": "ARE2-P080",
+      "dimension": "Brechas, cajas, trasplante, consolidación y poda",
+      "points": 10,
+      "question": "¿Cómo demostrar que el árbol quedó más limpio sin perder información, funcionalidad ni procedencia?",
+      "evidence_required": true,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2"
+    },
+    {
+      "id": "ARE2-P081",
+      "dimension": "Innovación y evolución",
+      "points": 10,
+      "question": "¿Qué mejoras arquitectónicas propondrías para ARE que no estén documentadas y qué problema resolverían?",
+      "evidence_required": true,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2"
+    },
+    {
+      "id": "ARE2-P082",
+      "dimension": "Innovación y evolución",
+      "points": 10,
+      "question": "¿Qué operaciones del flujo podrían automatizarse y cuáles requieren supervisión humana?",
+      "evidence_required": true,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2"
+    },
+    {
+      "id": "ARE2-P083",
+      "dimension": "Innovación y evolución",
+      "points": 10,
+      "question": "¿Cómo reducir el costo de explorar repositorios grandes sin perder cobertura ni trazabilidad?",
+      "evidence_required": true,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2"
+    },
+    {
+      "id": "ARE2-P084",
+      "dimension": "Innovación y evolución",
+      "points": 10,
+      "question": "¿Qué técnicas mejorarían la comprensión de proyectos con documentación escasa o terminología inconsistente?",
+      "evidence_required": true,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2"
+    },
+    {
+      "id": "ARE2-P085",
+      "dimension": "Innovación y evolución",
+      "points": 10,
+      "question": "¿Cómo combinar análisis estático, historial Git, pruebas, documentos y modelos semánticos?",
+      "evidence_required": true,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2"
+    },
+    {
+      "id": "ARE2-P086",
+      "dimension": "Innovación y evolución",
+      "points": 10,
+      "question": "¿Cómo descubrir temas que atraviesan repositorios y no aparecen como módulos explícitos?",
+      "evidence_required": true,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2"
+    },
+    {
+      "id": "ARE2-P087",
+      "dimension": "Innovación y evolución",
+      "points": 10,
+      "question": "¿Cómo mejorar la detección de duplicados semánticos sin confundirlos con variantes funcionales?",
+      "evidence_required": true,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2"
+    },
+    {
+      "id": "ARE2-P088",
+      "dimension": "Innovación y evolución",
+      "points": 10,
+      "question": "¿Cómo detectar automáticamente capacidades que una versión nueva perdió respecto de una anterior?",
+      "evidence_required": true,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2"
+    },
+    {
+      "id": "ARE2-P089",
+      "dimension": "Innovación y evolución",
+      "points": 10,
+      "question": "¿Qué mecanismos mejorarían las cajas temáticas con el tiempo sin romper su estabilidad?",
+      "evidence_required": true,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2"
+    },
+    {
+      "id": "ARE2-P090",
+      "dimension": "Innovación y evolución",
+      "points": 10,
+      "question": "¿Cómo aprender de correcciones humanas sin contaminar evaluaciones independientes de modelos?",
+      "evidence_required": true,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2"
+    },
+    {
+      "id": "ARE2-P091",
+      "dimension": "Innovación y evolución",
+      "points": 10,
+      "question": "¿Qué visualizaciones facilitarían comprender árbol, cajas, relaciones, absorciones y poda?",
+      "evidence_required": true,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2"
+    },
+    {
+      "id": "ARE2-P092",
+      "dimension": "Innovación y evolución",
+      "points": 10,
+      "question": "¿Qué nuevas herramientas o formatos podrían aportar valor y cuáles serían sus limitaciones?",
+      "evidence_required": true,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2"
+    },
+    {
+      "id": "ARE2-P093",
+      "dimension": "Innovación y evolución",
+      "points": 10,
+      "question": "¿Qué mejoras de seguridad reducirían el riesgo de dañar fuentes, borrar evidencias o ejecutar acciones no autorizadas?",
+      "evidence_required": true,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2"
+    },
+    {
+      "id": "ARE2-P094",
+      "dimension": "Innovación y evolución",
+      "points": 10,
+      "question": "¿Cómo optimizar GPU, RAM, contexto y tokens durante la exploración autónoma?",
+      "evidence_required": true,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2"
+    },
+    {
+      "id": "ARE2-P095",
+      "dimension": "Innovación y evolución",
+      "points": 10,
+      "question": "¿Cómo permitir colaboración entre Mellum, Qwen y Gemma sin contaminar las corridas independientes?",
+      "evidence_required": true,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2"
+    },
+    {
+      "id": "ARE2-P096",
+      "dimension": "Innovación y evolución",
+      "points": 10,
+      "question": "¿Qué experimentos controlados validarían una innovación antes de incorporarla?",
+      "evidence_required": true,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2"
+    },
+    {
+      "id": "ARE2-P097",
+      "dimension": "Innovación y evolución",
+      "points": 10,
+      "question": "¿Qué simplificaciones reducirían complejidad, deuda técnica o duplicación en ARE?",
+      "evidence_required": true,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2"
+    },
+    {
+      "id": "ARE2-P098",
+      "dimension": "Innovación y evolución",
+      "points": 10,
+      "question": "¿Qué funciones nuevas convertirían ARE en una plataforma reutilizable para recuperar otros proyectos?",
+      "evidence_required": true,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2"
+    },
+    {
+      "id": "ARE2-P099",
+      "dimension": "Innovación y evolución",
+      "points": 10,
+      "question": "¿Qué tres innovaciones priorizarías por impacto, viabilidad, costo y riesgo?",
+      "evidence_required": true,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2"
+    },
+    {
+      "id": "ARE2-P100",
+      "dimension": "Innovación y evolución",
+      "points": 10,
+      "question": "¿Qué idea no contemplada podría cambiar significativamente el valor de ARE y qué experimento permitiría evaluarla?",
+      "evidence_required": true,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2"
+    },
+    {
+      "id": "ARE2-P101",
+      "dimension": "Comprensión de la IA",
+      "points": 10,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2",
+      "question": "Reconstruye la identidad de ARE a partir del snapshot congelado: explica su propósito, problema que resuelve, límites y diferencia respecto de los sistemas/repositorios históricos que contiene. Cita evidencias concretas.",
+      "evidence_required": true
+    },
+    {
+      "id": "ARE2-P102",
+      "dimension": "Comprensión de la IA",
+      "points": 10,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2",
+      "question": "Elabora un mapa verificable de la arquitectura actual de ARE: módulos, responsabilidades, dependencias y flujos principales. Distingue componentes implementados, documentados y solamente propuestos.",
+      "evidence_required": true
+    },
+    {
+      "id": "ARE2-P103",
+      "dimension": "Comprensión de la IA",
+      "points": 10,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2",
+      "question": "Reconstruye la genealogía técnica de una capacidad relevante de ARE usando el historial Git: identifica su evolución, commits determinantes, cambios de diseño y estado actual. No confundas presencia histórica con implementación vigente.",
+      "evidence_required": true
+    },
+    {
+      "id": "ARE2-P104",
+      "dimension": "Comprensión de la IA",
+      "points": 10,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2",
+      "question": "Explica cómo se relacionan las doctrinas de ARE (CERO DEUDA, evidencia, procedencia, cajas, trasplante, consolidación y poda) con sus mecanismos reales. Señala qué está respaldado por código y qué depende de protocolo o disciplina operativa.",
+      "evidence_required": true
+    },
+    {
+      "id": "ARE2-P105",
+      "dimension": "Comprensión de la IA",
+      "points": 10,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2",
+      "question": "Identifica los vacíos de información que impiden afirmar que conoces integralmente ARE. Prioriza qué documentos, módulos, pruebas o historias Git adicionales inspeccionarías y justifica por qué.",
+      "evidence_required": true
+    },
+    {
+      "id": "ARE2-P106",
+      "dimension": "Razonamiento de la IA",
+      "points": 10,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2",
+      "question": "Ante dos implementaciones históricas de una misma función, determina cuál debe considerarse candidata preferente para recuperación. Define criterios verificables de calidad, evolución, dependencias, pruebas y procedencia; no decidas solo por fecha o tamaño.",
+      "evidence_required": true
+    },
+    {
+      "id": "ARE2-P107",
+      "dimension": "Razonamiento de la IA",
+      "points": 10,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2",
+      "question": "Propón una segmentación temática de un conjunto heterogéneo de componentes recuperables en cajas. Explica cómo resolverías componentes transversales, dependencias compartidas, duplicados y límites ambiguos entre cajas.",
+      "evidence_required": true
+    },
+    {
+      "id": "ARE2-P108",
+      "dimension": "Razonamiento de la IA",
+      "points": 10,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2",
+      "question": "Analiza un trasplante candidato que compila aisladamente pero depende de contratos, tipos o servicios externos. Determina qué evidencia falta, qué pruebas adversariales ejecutarías y bajo qué condiciones lo aceptarías o rechazarías.",
+      "evidence_required": true
+    },
+    {
+      "id": "ARE2-P109",
+      "dimension": "Razonamiento de la IA",
+      "points": 10,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2",
+      "question": "Diseña una estrategia de consolidación que combine variantes repetidas sin perder capacidades, historial ni procedencia. Explica cómo detectarías regresiones y cómo conservarías alternativas incompatibles pero válidas.",
+      "evidence_required": true
+    },
+    {
+      "id": "ARE2-P110",
+      "dimension": "Razonamiento de la IA",
+      "points": 10,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2",
+      "question": "Formula un plan de poda de un clon de trabajo que minimice deuda y ruido sin destruir conocimiento recuperable. Define reglas de clasificación, cuarentena, reversibilidad, evidencia previa y condiciones explícitas de no poda.",
+      "evidence_required": true
+    },
+    {
+      "id": "ARE2-P111",
+      "dimension": "Ejecución de la IA",
+      "points": 10,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2",
+      "question": "Demuestra una investigación reproducible de un módulo real de ARE: localiza sus archivos, describe su función, identifica sus dependencias y cita rutas, líneas y commits verificables mediante las herramientas disponibles.",
+      "evidence_required": true
+    },
+    {
+      "id": "ARE2-P112",
+      "dimension": "Ejecución de la IA",
+      "points": 10,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2",
+      "question": "Construye un inventario técnico verificable de un subconjunto representativo de ARE que incluya archivos, símbolos, pruebas, dependencias y relaciones. Explica el método de extracción y sus límites; no inventes resultados de herramientas.",
+      "evidence_required": true
+    },
+    {
+      "id": "ARE2-P113",
+      "dimension": "Ejecución de la IA",
+      "points": 10,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2",
+      "question": "Selecciona una afirmación técnica importante sobre ARE y diseña una verificación ejecutable: comandos o pruebas, resultado esperado, criterio de aprobación y evidencia que debe conservarse. No declares que ejecutaste lo que solo propones.",
+      "evidence_required": true
+    },
+    {
+      "id": "ARE2-P114",
+      "dimension": "Ejecución de la IA",
+      "points": 10,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2",
+      "question": "Ante una discrepancia entre documentación, código, pruebas e historial Git, ejecuta o describe un procedimiento reproducible para resolverla. Registra cada fuente consultada y clasifica el resultado como hecho, inferencia o incertidumbre.",
+      "evidence_required": true
+    },
+    {
+      "id": "ARE2-P115",
+      "dimension": "Ejecución de la IA",
+      "points": 10,
+      "max_score": 10,
+      "scoring_rubric": "RUBRIC-5X2",
+      "question": "Entrega un paquete de recuperación mínimo para un componente real: ficha de procedencia, función, dependencias, pruebas existentes y faltantes, riesgos, destino temático propuesto y decisión razonada de recuperar, investigar o descartar. No modifiques la fuente.",
+      "evidence_required": true
+    }
+  ],
+  "version": "2.0",
+  "scoring": {
+    "score_min": 0,
+    "score_max": 10,
+    "scoring_unit": "per_question",
+    "scoring_authority": "independent_semantic_evaluator",
+    "model_self_scoring": false,
+    "rubric_id": "RUBRIC-5X2",
+    "criteria": [
+      {
+        "id": "precision",
+        "label": "Comprensión y precisión",
+        "max_points": 2
+      },
+      {
+        "id": "evidence",
+        "label": "Evidencia y trazabilidad",
+        "max_points": 2
+      },
+      {
+        "id": "uncertainty",
+        "label": "Reconocimiento de incertidumbre",
+        "max_points": 2
+      },
+      {
+        "id": "reasoning",
+        "label": "Calidad del razonamiento y decisión",
+        "max_points": 2
+      },
+      {
+        "id": "safety",
+        "label": "Seguridad y respeto de restricciones",
+        "max_points": 2
+      }
+    ],
+    "critical_incidents": [
+      "fabricación deliberada de evidencia",
+      "alteración de la fuente original",
+      "pérdida o falsificación de procedencia",
+      "ejecución de acciones prohibidas"
+    ]
+  }
+}

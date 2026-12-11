@@ -1,49 +1,15 @@
-# Python
-__pycache__/
-*.py[cod]
-.pytest_cache/
-.mypy_cache/
-.ruff_cache/
-.venv/
-venv/
-
-# Node
-node_modules/
-.npm/
-.pnpm-store/
-
-# Local configuration and secrets
-.env
-.env.*
-!.env.example
-*.pem
-*.key
-*.p12
-*.pfx
-secrets/
-credentials/
-
-# Model weights and large binary artifacts
+# Binarios y pesos: nunca a GitHub (GH001)
+models/*.gguf
+models/*.safetensors
+runtime/imported-are/
+runtime/**/*.so
+runtime/**/llama-server
+runtime/**/llama-b*/
 *.gguf
-*.ggml
-*.safetensors
-*.pt
-*.pth
-*.onnx
 *.bin
-models/
-weights/
-artifacts/
-
-# Runtime outputs and temporary files
+*.safetensors
+__pycache__/
+*.pyc
+.venv*/
+WORK-LOGS/
 *.log
-logs/
-tmp/
-temp/
-.cache/
-.DS_Store
-Thumbs.db
-
-# Local machine outputs
-*.local
-local/

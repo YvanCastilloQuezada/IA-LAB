@@ -535,7 +535,7 @@ def calculate_project_schedule(items: list[dict[str, Any]]) -> dict[str, Any]:
         late_start[node] = late_finish[node] - durations[node]
 
     metrics = []
-    critical_path = []
+    critical_items = []
     for node in order:
         total_float = late_start[node] - early_start[node]
         metrics.append({
@@ -549,13 +549,38 @@ def calculate_project_schedule(items: list[dict[str, Any]]) -> dict[str, Any]:
             "critical": total_float == 0,
         })
         if total_float == 0:
-            critical_path.append(node)
+            critical_items.append(node)
+
+    # Return one real, connected critical sequence (deterministically chosen).
+    # Keep the complete zero-float set separately because parallel critical
+    # paths may exist and must not be flattened into a fictitious sequence.
+    terminals = sorted(
+        node for node in known
+        if early_finish[node] == project_duration
+        and late_start[node] == early_start[node]
+    )
+    critical_path: list[str] = []
+    if terminals:
+        node = terminals[0]
+        reverse_path = [node]
+        while True:
+            predecessors = sorted(
+                dependency for dependency in graph[node]
+                if early_finish[dependency] == early_start[node]
+                and late_start[dependency] == early_start[dependency]
+            )
+            if not predecessors:
+                break
+            node = predecessors[0]
+            reverse_path.append(node)
+        critical_path = list(reversed(reverse_path))
 
     return {
         "complete": True,
         "duration_unit": "calendar_days_inclusive",
         "project_duration_days": project_duration,
         "critical_path": critical_path,
+        "critical_items": critical_items,
         "items": metrics,
         "missing_duration_items": [],
         "invalid_dependencies": [],

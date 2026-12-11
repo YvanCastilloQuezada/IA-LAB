@@ -4,7 +4,7 @@ import json
 import os
 import sqlite3
 import uuid
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -227,6 +227,90 @@ def validate_activity_file_path(value: str | None) -> None:
         )
 
 
+def validate_schedule_update(
+    db: sqlite3.Connection,
+    item_id: str,
+    merged: dict[str, Any],
+    changed_fields: set[str],
+) -> None:
+    date_fields = ("planned_start", "planned_finish", "actual_start", "actual_finish")
+    parsed: dict[str, date | None] = {}
+    for field in date_fields:
+        value = merged.get(field) or ""
+        if field not in changed_fields and not value:
+            parsed[field] = None
+            continue
+        if not value:
+            parsed[field] = None
+            continue
+        try:
+            parsed[field] = date.fromisoformat(value)
+        except (TypeError, ValueError) as exc:
+            raise HTTPException(
+                status_code=422,
+                detail=f"{field} debe tener formato ISO YYYY-MM-DD",
+            ) from exc
+
+    for start_field, finish_field, label in (
+        ("planned_start", "planned_finish", "planificado"),
+        ("actual_start", "actual_finish", "real"),
+    ):
+        start, finish = parsed[start_field], parsed[finish_field]
+        if start and finish and finish < start:
+            raise HTTPException(
+                status_code=422,
+                detail=f"La fecha de fin {label} no puede ser anterior a la fecha de inicio",
+            )
+
+    if "dependencies" not in changed_fields:
+        return
+
+    dependencies = merged.get("dependencies") or []
+    if len(dependencies) != len(set(dependencies)):
+        raise HTTPException(status_code=422, detail="Las dependencias no pueden repetirse")
+    if item_id in dependencies:
+        raise HTTPException(status_code=422, detail="Una actividad no puede depender de sí misma")
+
+    rows = db.execute(
+        "SELECT item_id, dependencies_json FROM project_items"
+    ).fetchall()
+    known_ids = {row["item_id"] for row in rows}
+    missing = sorted(set(dependencies) - known_ids)
+    if missing:
+        raise HTTPException(
+            status_code=422,
+            detail=f"Dependencias inexistentes: {', '.join(missing)}",
+        )
+
+    graph: dict[str, list[str]] = {}
+    for row in rows:
+        try:
+            graph[row["item_id"]] = json.loads(row["dependencies_json"] or "[]")
+        except (TypeError, json.JSONDecodeError):
+            graph[row["item_id"]] = []
+    graph[item_id] = dependencies
+
+    visiting: set[str] = set()
+    visited: set[str] = set()
+
+    def visit(node: str) -> None:
+        if node in visiting:
+            raise HTTPException(
+                status_code=422,
+                detail="Las dependencias generan un ciclo en el cronograma",
+            )
+        if node in visited:
+            return
+        visiting.add(node)
+        for dependency in graph.get(node, []):
+            visit(dependency)
+        visiting.remove(node)
+        visited.add(node)
+
+    for node in graph:
+        visit(node)
+
+
 VALID_STATUSES = {"not_started", "planned", "in_progress", "blocked", "implemented", "verified", "accepted", "discarded"}
 VALID_MATURITY = {"initial", "basic", "intermediate", "advanced", "strengthened", "integrated", "consolidated"}
 VALID_OWNER_TYPES = {"unassigned", "human", "agent", "team"}
@@ -386,6 +470,7 @@ def update_project_item(item_id: str, update: ItemUpdate) -> dict[str, Any]:
             raise HTTPException(status_code=422, detail="La duración no puede ser negativa")
         current = serialize(row)
         merged = {**current, **changes}
+        validate_schedule_update(db, item_id, merged, set(changes))
         if merged["status"] in {"verified", "accepted"} and not merged["evidence"]:
             raise HTTPException(status_code=422, detail="Las tareas verificadas o aceptadas requieren al menos una referencia de evidencia")
         if merged["status"] == "accepted" and current["status"] not in {"verified", "accepted"}:

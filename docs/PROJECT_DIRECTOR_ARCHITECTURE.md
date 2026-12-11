@@ -229,3 +229,19 @@ The API provides immutable schedule snapshots through `POST /api/project-memory/
 - No percentage completion, forecast finish date, or earned-value metric is invented. Missing actual dates remain missing.
 - Baseline creation is an explicit owner action. There is no automatic baseline creation, overwrite, or deletion in the current UI.
 
+## Intelligent direction and controlled replanning
+
+The schedule direction increment adds a recommendation-only analysis over a verified immutable baseline.
+
+- `POST /api/project-memory/schedule/baselines/{baseline_id}/proposals` creates an immutable analysis snapshot.
+- `GET /api/project-memory/schedule/proposals` lists proposals; `GET /api/project-memory/schedule/proposals/{proposal_id}` verifies and returns one snapshot.
+- `POST /api/project-memory/schedule/proposals/{proposal_id}/decision` records one explicit `approved` or `rejected` decision. A decision is append-only and one-shot; reconsideration requires a new proposal.
+- Proposal snapshots and baseline snapshots are independently sealed with SHA-256. Read operations reject digest mismatches.
+- Delay triggers are limited to schedule facts: planned start/finish dates elapsed without corresponding actual dates, or work started but not finished after its baseline finish.
+- The analysis follows baseline dependencies to identify downstream impact and marks activities that were critical in the frozen baseline.
+- A downstream activity is not described as delayed merely because it is downstream; its state is explicitly `downstream_dependency_impact`.
+- Missing operational causes remain unknown. The system does not infer staffing, productivity, technical difficulty, or other unobserved causes.
+- Candidate dates remain unavailable until validated remaining durations, resource availability, working calendar, and recovery constraints are supplied. No forecast date is fabricated.
+- Approval means acceptance of the analysis only. It does not apply dates, alter dependencies, change the current schedule, or replace the baseline. Schedule application is a separate future workflow requiring explicit authorization.
+
+This increment does not yet perform resource leveling, working-day calculations, probabilistic forecasting, or automatic schedule mutation.

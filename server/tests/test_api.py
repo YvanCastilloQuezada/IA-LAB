@@ -1532,3 +1532,63 @@ def test_chat_generation_parameters_default_to_llama_cpp_baseline(monkeypatch):
     assert captured["top_k"] == 40
     assert captured["min_p"] == 0.05
     assert captured["repeat_penalty"] == 1.0
+
+
+
+def test_project_director_rejects_invalid_schedule_date(monkeypatch, tmp_path):
+    monkeypatch.setenv("IA_LAB_MEMORY_DB", str(tmp_path / "schedule.sqlite3"))
+    response = client.get("/api/project-memory")
+    item_id = response.json()["items"][0]["item_id"]
+    update = client.put(
+        f"/api/project-memory/items/{item_id}",
+        json={"planned_start": "11-12-2026"},
+    )
+    assert update.status_code == 422
+    assert "YYYY-MM-DD" in update.json()["detail"]
+
+
+def test_project_director_rejects_finish_before_start(monkeypatch, tmp_path):
+    monkeypatch.setenv("IA_LAB_MEMORY_DB", str(tmp_path / "schedule.sqlite3"))
+    response = client.get("/api/project-memory")
+    item_id = response.json()["items"][0]["item_id"]
+    update = client.put(
+        f"/api/project-memory/items/{item_id}",
+        json={
+            "planned_start": "2026-12-15",
+            "planned_finish": "2026-12-11",
+        },
+    )
+    assert update.status_code == 422
+    assert "fin" in update.json()["detail"]
+
+
+def test_project_director_rejects_unknown_dependency(monkeypatch, tmp_path):
+    monkeypatch.setenv("IA_LAB_MEMORY_DB", str(tmp_path / "schedule.sqlite3"))
+    response = client.get("/api/project-memory")
+    item_id = response.json()["items"][0]["item_id"]
+    update = client.put(
+        f"/api/project-memory/items/{item_id}",
+        json={"dependencies": ["missing/module/task"]},
+    )
+    assert update.status_code == 422
+    assert "inexistentes" in update.json()["detail"]
+
+
+def test_project_director_rejects_dependency_cycle(monkeypatch, tmp_path):
+    monkeypatch.setenv("IA_LAB_MEMORY_DB", str(tmp_path / "schedule.sqlite3"))
+    response = client.get("/api/project-memory")
+    items = response.json()["items"]
+    first_id, second_id = items[0]["item_id"], items[1]["item_id"]
+
+    first = client.put(
+        f"/api/project-memory/items/{first_id}",
+        json={"dependencies": [second_id]},
+    )
+    assert first.status_code == 200
+
+    second = client.put(
+        f"/api/project-memory/items/{second_id}",
+        json={"dependencies": [first_id]},
+    )
+    assert second.status_code == 422
+    assert "ciclo" in second.json()["detail"]

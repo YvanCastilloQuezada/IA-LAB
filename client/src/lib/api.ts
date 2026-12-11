@@ -119,7 +119,7 @@ export type ProjectScheduleBaseline = {
 };
 export type ProjectScheduleVarianceItem = {
   item_id: string; task: string;
-  state: "missing_current_item" | "discarded" | "finished" | "in_progress" | "start_delayed" | "not_started" | "new_after_baseline";
+  state: "missing_current_item" | "discarded" | "finished" | "in_progress" | "start_delayed" | "finish_overdue" | "in_progress_overdue" | "not_started" | "new_after_baseline";
   baseline_start: string | null; baseline_finish: string | null;
   actual_start: string | null; actual_finish: string | null;
   start_variance_days: number | null; finish_variance_days: number | null;

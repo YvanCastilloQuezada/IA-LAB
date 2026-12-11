@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { ApiError, iaLabApi, type ProjectMemorySnapshot, type ProjectMemoryItem, type ProjectSchedule } from "../lib/api";
+import { ApiError, iaLabApi, type ProjectMemorySnapshot, type ProjectMemoryItem, type ProjectSchedule, type ProjectScheduleBaseline, type ProjectScheduleVariance } from "../lib/api";
 import "./ProjectMemoryWorkspace.css";
 
 const sections = [
@@ -23,6 +23,11 @@ const statuses = [
 export default function ProjectMemoryWorkspace() {
   const [snapshot,setSnapshot]=useState<ProjectMemorySnapshot|null>(null);
   const [schedule,setSchedule]=useState<ProjectSchedule|null>(null);
+  const [baselines,setBaselines]=useState<ProjectScheduleBaseline[]>([]);
+  const [variance,setVariance]=useState<ProjectScheduleVariance|null>(null);
+  const [selectedBaseline,setSelectedBaseline]=useState("");
+  const [baselineName,setBaselineName]=useState("");
+  const [baselineNote,setBaselineNote]=useState("");
   const [active,setActive]=useState<string>("overview");
   const [selected,setSelected]=useState<string>("");
   const [busy,setBusy]=useState(false);
@@ -31,7 +36,7 @@ export default function ProjectMemoryWorkspace() {
   const [filter,setFilter]=useState("all");
 
   const load=async()=>{
-    try { const [result,calculatedSchedule]=await Promise.all([iaLabApi.projectMemory(),iaLabApi.projectSchedule()]); setSnapshot(result); setSchedule(calculatedSchedule); setError(""); }
+    try { const [result,calculatedSchedule,baselineResult]=await Promise.all([iaLabApi.projectMemory(),iaLabApi.projectSchedule(),iaLabApi.projectScheduleBaselines()]); setSnapshot(result); setSchedule(calculatedSchedule); setBaselines(baselineResult.baselines); setError(""); }
     catch(e){setError(e instanceof ApiError?e.message:"No se pudo cargar la memoria persistente.");}
   };
   useEffect(()=>{void load();const timer=window.setInterval(()=>{void load();},5000);return ()=>window.clearInterval(timer);},[]);
@@ -90,6 +95,8 @@ export default function ProjectMemoryWorkspace() {
     catch(e){setError(e instanceof Error?e.message:"No se pudo guardar la tarea.");}
     finally{setBusy(false);}
   };
+  const createBaseline=async()=>{ if(!baselineName.trim())return; setBusy(true); try{ const created=await iaLabApi.createProjectScheduleBaseline({name:baselineName.trim(),note:baselineNote.trim()}); setBaselineName("");setBaselineNote("");setSelectedBaseline(created.baseline_id); await load(); setVariance(await iaLabApi.projectScheduleVariance(created.baseline_id)); }catch(e){setError(e instanceof ApiError?e.message:"No se pudo congelar la línea base.");} finally{setBusy(false);} };
+  const loadVariance=async(baselineId:string)=>{ setSelectedBaseline(baselineId);setVariance(null);if(!baselineId)return;try{setVariance(await iaLabApi.projectScheduleVariance(baselineId));}catch(e){setError(e instanceof ApiError?e.message:"No se pudo comparar la línea base.");} };
   const activeDescription=sections.find(item=>item.id===active)?.description??"";
   const visibleItems=items.filter(item=>filter==="all"||item.status===filter);
   const activityEvents=snapshot?.activity_events??[];

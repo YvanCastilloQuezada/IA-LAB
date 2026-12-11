@@ -1,6 +1,7 @@
 from fastapi.testclient import TestClient
 
 from app.main import app
+from app.project_memory import calculate_project_schedule
 from app.system import read_gpu_snapshot
 
 
@@ -1592,3 +1593,62 @@ def test_project_director_rejects_dependency_cycle(monkeypatch, tmp_path):
     )
     assert second.status_code == 422
     assert "ciclo" in second.json()["detail"]
+
+
+
+def test_project_schedule_uses_calendar_day_cpm_and_finds_critical_path():
+    result = calculate_project_schedule([
+        {"item_id": "a", "status": "planned", "duration_days": 3, "dependencies": []},
+        {"item_id": "b", "status": "planned", "duration_days": 4, "dependencies": ["a"]},
+        {"item_id": "c", "status": "planned", "duration_days": 2, "dependencies": ["a"]},
+        {"item_id": "d", "status": "planned", "duration_days": 1, "dependencies": ["b", "c"]},
+    ])
+
+    assert result["complete"] is True
+    assert result["duration_unit"] == "calendar_days_inclusive"
+    assert result["project_duration_days"] == 8
+    assert result["critical_path"] == ["a", "b", "d"]
+    metrics = {item["item_id"]: item for item in result["items"]}
+    assert metrics["c"]["total_float_days"] == 3
+    assert metrics["b"]["total_float_days"] == 0
+
+
+def test_project_schedule_derives_inclusive_duration_from_planned_dates():
+    result = calculate_project_schedule([
+        {
+            "item_id": "dated",
+            "status": "planned",
+            "duration_days": None,
+            "planned_start": "2026-12-01",
+            "planned_finish": "2026-12-03",
+            "dependencies": [],
+        },
+    ])
+
+    assert result["complete"] is True
+    assert result["project_duration_days"] == 3
+    assert result["items"][0]["duration_days"] == 3
+
+
+def test_project_schedule_refuses_to_invent_missing_durations():
+    result = calculate_project_schedule([
+        {"item_id": "known", "status": "planned", "duration_days": 2, "dependencies": []},
+        {"item_id": "unknown", "status": "planned", "duration_days": None, "dependencies": ["known"]},
+    ])
+
+    assert result["complete"] is False
+    assert result["project_duration_days"] is None
+    assert result["critical_path"] == []
+    assert result["missing_duration_items"] == ["unknown"]
+    assert result["items"] == []
+
+
+def test_project_schedule_excludes_discarded_items_from_active_network():
+    result = calculate_project_schedule([
+        {"item_id": "active", "status": "planned", "duration_days": 2, "dependencies": []},
+        {"item_id": "discarded", "status": "discarded", "duration_days": None, "dependencies": []},
+    ])
+
+    assert result["complete"] is True
+    assert result["project_duration_days"] == 2
+    assert [item["item_id"] for item in result["items"]] == ["active"]

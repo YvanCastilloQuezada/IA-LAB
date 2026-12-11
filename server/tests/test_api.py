@@ -1728,7 +1728,7 @@ def test_schedule_baseline_requires_all_active_planned_dates(monkeypatch, tmp_pa
     client.get("/api/project-memory")
     response = client.post("/api/project-memory/schedule/baselines", json={"name": "Approved v1"})
     assert response.status_code == 422
-    assert "No hay actividades con fechas completas" in response.json()["detail"]
+    assert "No hay actividades con fechas completas" in response.json()["detail"]["message"]
 
 
 def test_schedule_baseline_is_immutable_snapshot_and_variance_uses_approved_dates(monkeypatch, tmp_path):

@@ -513,6 +513,7 @@ def calculate_project_schedule(items: list[dict[str, Any]]) -> dict[str, Any]:
             "duration_unit": "calendar_days_inclusive",
             "project_duration_days": None,
             "critical_path": [],
+            "critical_items": [],
             "items": [],
             "missing_duration_items": [],
             "invalid_dependencies": [],

@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { ApiError, iaLabApi, type AvailableModel, type GpuSnapshot, type RuntimeStatus, type ProjectMemoryItem } from "../lib/api";
+import { redactActivityText } from "../lib/activityRedaction";
 import "./ArkiAiLabCockpitPage.css";
 import ProjectMemoryWorkspace from "./ProjectMemoryWorkspace";
 
@@ -19,13 +20,6 @@ type WorkspaceConfig = {
 };
 
 type ChatMessage = { id: number; role: "user" | "assistant"; text: string; timestamp: string };
-
-function redactActivityText(value: string): string {
-  return value
-    .replace(/(Bearer\\s+)[A-Za-z0-9._~+\\/-]+=*/gi, "$1[REDACTED]")
-    .replace(/((?:api[_-]?key|access[_-]?token|refresh[_-]?token|password|secret)\\s*[:=]\\s*)[^\\s,;]+/gi, "$1[REDACTED]")
-    .replace(/\\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9_-]{20,})\\b/g, "[REDACTED_TOKEN]");
-}
 
 const modules: Array<{ id: ModuleId; label: string; short: string; description: string }> = [
   { id: "dashboard", label: "Dashboard", short: "Inicio", description: "Vista general del laboratorio, accesos y estado de los espacios de trabajo." },
@@ -517,11 +511,12 @@ export default function ArkiAiLabCockpitPage() {
         ? `${error.message} (HTTP ${error.status || "sin conexión"})`
         : error instanceof Error ? error.message : "Error desconocido durante la inferencia";
       setError(message);
+      const safeMessage = redactActivityText(message);
       await recordActivity({
-        event_type: "chat_error", source: "hpu_chat", summary: `HPU ${side} · error de inferencia: ${message.slice(0, 400)}`,
+        event_type: "chat_error", source: "hpu_chat", summary: `HPU ${side} · error de inferencia: ${safeMessage.slice(0, 400)}`,
         actor_type: "runtime", actor_id: config.runtime, session_id: sessionId,
         runtime_id: config.runtime, model_id: config.model, gpu_uuid: observedGpuUuid,
-        payload: { error: message.slice(0, 2000) },
+        payload: { error: safeMessage.slice(0, 2000) },
       });
     } finally {
       setSending(false);

@@ -1821,3 +1821,40 @@ def test_schedule_variance_distinguishes_start_delay_from_finish_overrun():
     assert states["started"] == "in_progress_overdue"
     assert result["counts"]["finish_overdue"] == 1
     assert result["counts"]["in_progress_overdue"] == 1
+
+
+def test_schedule_baseline_sha256_detects_snapshot_tampering(monkeypatch, tmp_path):
+    database = tmp_path / "tampered-baseline.sqlite3"
+    monkeypatch.setenv("IA_LAB_MEMORY_DB", str(database))
+    client.get("/api/project-memory")
+    with sqlite3.connect(database) as db:
+        db.execute(
+            "UPDATE project_items SET planned_start=?, planned_finish=?, duration_days=NULL, dependencies_json='[]'",
+            ("2026-12-01", "2026-12-02"),
+        )
+        db.commit()
+
+    created = client.post(
+        "/api/project-memory/schedule/baselines",
+        json={"name": "Integrity test"},
+    )
+    assert created.status_code == 200, created.text
+    assert len(created.json()["snapshot_sha256"]) == 64
+
+    with sqlite3.connect(database) as db:
+        row = db.execute(
+            "SELECT snapshot_json FROM project_schedule_baselines WHERE baseline_id=?",
+            (created.json()["baseline_id"],),
+        ).fetchone()
+        altered = row[0].replace("2026-12-01", "2026-12-09", 1)
+        db.execute(
+            "UPDATE project_schedule_baselines SET snapshot_json=? WHERE baseline_id=?",
+            (altered, created.json()["baseline_id"]),
+        )
+        db.commit()
+
+    response = client.get(
+        f"/api/project-memory/schedule/baselines/{created.json()['baseline_id']}/variance"
+    )
+    assert response.status_code == 409
+    assert "SHA-256" in response.json()["detail"]

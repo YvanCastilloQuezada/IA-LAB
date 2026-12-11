@@ -98,7 +98,7 @@ function WorkspaceVariables({ side, config, update, gpus, runtimes, models, apiE
       </Field>
       <Field label="Top-K" hint="0 desactiva el límite Top-K en llama.cpp.">
         <input type="number" min="0" max="1000" step="1" value={config.topK}
-          onChange={e => update({ topK: Math.min(1000, Math.max(0, Math.trunc(Number(e.target.value) || 0)) })} />
+          onChange={e => update({ topK: Math.min(1000, Math.max(0, Math.trunc(Number(e.target.value) || 0))) })} />
       </Field>
       <Field label={`Min-P · ${config.minP.toFixed(2)}`}>
         <input type="range" min="0" max="1" step="0.01" value={config.minP}

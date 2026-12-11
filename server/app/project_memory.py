@@ -614,7 +614,7 @@ def build_schedule_variance(
     current = {item["item_id"]: item for item in current_items}
     rows: list[dict[str, Any]] = []
     counts = {
-        "start_delayed": 0, "in_progress": 0, "finished": 0,
+        "start_delayed": 0, "finish_overdue": 0, "in_progress": 0, "in_progress_overdue": 0, "finished": 0,
         "not_started": 0, "discarded": 0, "new_after_baseline": 0,
         "missing_current_item": 0,
     }
@@ -645,8 +645,12 @@ def build_schedule_variance(
             )
             if actual_finish:
                 state = "finished"
+            elif actual_start and as_of > date.fromisoformat(base["planned_finish"]):
+                state = "in_progress_overdue"
             elif actual_start:
                 state = "in_progress"
+            elif as_of > date.fromisoformat(base["planned_finish"]):
+                state = "finish_overdue"
             elif as_of > date.fromisoformat(base["planned_start"]):
                 state = "start_delayed"
             else:

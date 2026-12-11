@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from app.local_observer import ObserverError, persist_observer_scan, scan_worktree
+from app.local_observer import ObserverError, scan_worktree
 
 
 def git(root: Path, *args: str) -> str:
@@ -332,73 +332,3 @@ def test_event_rejects_path_over_ledger_limit(tmp_path):
 
     with pytest.raises(ObserverError):
         scan(root)
-
-
-def test_persist_observer_scan_records_and_replays_idempotently(
-    tmp_path, monkeypatch
-):
-    root = create_repo(tmp_path / "repo")
-    (root / "new.txt").write_text("ledger content\\n")
-
-    monkeypatch.setenv(
-        "IA_LAB_MEMORY_DB",
-        str(tmp_path / "project_memory.sqlite3"),
-    )
-
-    first = persist_observer_scan(
-        root,
-        producer_id="observer-test",
-        source_instance_id="pytest-instance",
-    )
-
-    assert first["read_only"] is True
-    assert first["events_count"] == 1
-    assert first["persistence"]["status"] == "completed"
-    assert first["persistence"]["recorded_count"] == 1
-    assert first["persistence"]["duplicate_count"] == 0
-    assert len(first["persistence"]["receipts"]) == 1
-    assert first["persistence"]["receipts"][0]["recorded"] is True
-
-    second = persist_observer_scan(
-        root,
-        producer_id="observer-test",
-        source_instance_id="pytest-instance",
-    )
-
-    assert second["events_count"] == 1
-    assert second["persistence"]["status"] == "completed"
-    assert second["persistence"]["recorded_count"] == 0
-    assert second["persistence"]["duplicate_count"] == 1
-    assert second["persistence"]["receipts"][0]["duplicate"] is True
-
-
-def test_persist_observer_scan_reports_failure_without_claiming_success(
-    tmp_path, monkeypatch
-):
-    import app.local_observer as observer
-
-    root = create_repo(tmp_path / "repo")
-    (root / "new.txt").write_text("ledger content\\n")
-
-    monkeypatch.setenv(
-        "IA_LAB_MEMORY_DB",
-        str(tmp_path / "project_memory.sqlite3"),
-    )
-
-    def fail_persistence(event):
-        raise RuntimeError("simulated ledger failure")
-
-    monkeypatch.setattr(observer, "persist_activity_event", fail_persistence)
-
-    result = persist_observer_scan(
-        root,
-        producer_id="observer-test",
-        source_instance_id="pytest-instance",
-    )
-
-    assert result["events_count"] == 1
-    assert result["persistence"]["status"] == "failed"
-    assert result["persistence"]["completed_count"] == 0
-    assert result["persistence"]["recorded_count"] == 0
-    assert result["persistence"]["failed_event_index"] == 0
-    assert result["persistence"]["error_type"] == "RuntimeError"

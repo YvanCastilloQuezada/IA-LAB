@@ -13,8 +13,8 @@ from app.project_memory import (
     ActivityEventInput,
     MAX_ACTIVITY_EVENT_BYTES,
     activity_event_canonical_json,
-    persist_activity_event,
 )
+from app.local_observer_outbox import SQLiteEventOutbox
 
 
 class ObserverError(RuntimeError):
@@ -565,10 +565,13 @@ def persist_observer_scan(
     repository_path: str | Path,
     producer_id: str,
     source_instance_id: str,
+    *,
+    outbox: SQLiteEventOutbox,
 ) -> dict[str, Any]:
-    """Scan a repository and explicitly persist its events in the Activity Ledger.
+    """Scan a repository and durably enqueue its events in the local Outbox.
 
-    Persistence is per event, not atomic across the complete scan.
+    Enqueue is per event, not atomic across the complete scan. This function
+    never writes directly to the central Activity Ledger.
     A failure returns an explicit failed/partial_failure status and preserves
     receipts for events already persisted.
     """
@@ -579,19 +582,22 @@ def persist_observer_scan(
     )
 
     receipts: list[dict[str, Any]] = []
-    recorded_count = 0
+    queued_count = 0
     duplicate_count = 0
 
     for index, raw_event in enumerate(result["events"]):
         try:
             event = ActivityEventInput.model_validate(raw_event)
-            receipt = persist_activity_event(event)
+            receipt = outbox.enqueue(event)
+            if receipt.get("status") not in {"queued", "duplicate", "conflict"}:
+                raise RuntimeError("Outbox returned an unrecognized receipt")
         except Exception as exc:
             result["persistence"] = {
                 "status": "partial_failure" if receipts else "failed",
                 "attempted_count": index + 1,
                 "completed_count": len(receipts),
-                "recorded_count": recorded_count,
+                "queued_count": queued_count,
+                "recorded_count": 0,
                 "duplicate_count": duplicate_count,
                 "receipts": receipts,
                 "failed_event_index": index,
@@ -600,24 +606,44 @@ def persist_observer_scan(
             }
             return result
 
-        is_duplicate = bool(receipt.get("duplicate"))
+        status = receipt["status"]
+        is_duplicate = status == "duplicate"
+        is_conflict = status == "conflict"
         duplicate_count += int(is_duplicate)
-        recorded_count += int(not is_duplicate)
-
+        queued_count += int(status == "queued")
         receipts.append({
+            "status": status,
             "event_id": receipt.get("event_id"),
-            "recorded": bool(receipt.get("recorded")),
+            "recorded": False,
+            "queued": status == "queued",
             "duplicate": is_duplicate,
-            "id": receipt.get("id"),
-            "created_at": receipt.get("created_at"),
+            "conflict": is_conflict,
+            "outbox_id": receipt.get("outbox_id"),
         })
+        if is_conflict:
+            result["persistence"] = {
+                "status": "partial_failure" if len(receipts) > 1 else "failed",
+                "attempted_count": index + 1,
+                "completed_count": index + 1,
+                "queued_count": queued_count,
+                "recorded_count": 0,
+                "duplicate_count": duplicate_count,
+                "conflict_count": 1,
+                "receipts": receipts,
+                "failed_event_index": index,
+                "error_type": "OutboxConflict",
+                "error": "Idempotency identity reused with different content",
+            }
+            return result
 
     result["persistence"] = {
         "status": "completed",
         "attempted_count": len(result["events"]),
         "completed_count": len(receipts),
-        "recorded_count": recorded_count,
+        "queued_count": queued_count,
+        "recorded_count": 0,
         "duplicate_count": duplicate_count,
+        "conflict_count": 0,
         "receipts": receipts,
     }
     return result

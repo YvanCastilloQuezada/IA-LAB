@@ -9,6 +9,7 @@ from app.agent_connectors.contracts import AgentIdentity
 from app.agent_connectors.ledger_bridge import AgentEventLedgerBridge
 from app.agent_connectors.registry import ConnectorRegistry
 from app.agent_connectors.sqlite_sink import SQLiteActivityEventSink
+from app.local_observer_outbox import SQLiteEventOutbox
 from app.observation_service import ObservationService
 
 
@@ -48,14 +49,16 @@ def make_service(tmp_path, monkeypatch, bridge=None):
     connector = make_connector()
     registry.register(connector)
 
+    outbox = SQLiteEventOutbox(tmp_path / "observation-outbox.sqlite3")
     if bridge is None:
         bridge = AgentEventLedgerBridge(
-            sink=SQLiteActivityEventSink()
+            sink=SQLiteActivityEventSink(outbox=outbox)
         )
 
     service = ObservationService(
         registry=registry,
         bridge=bridge,
+        outbox=outbox,
         producer_id="ia-lab-integration-test",
     )
     return service, connector, db_path
@@ -94,26 +97,26 @@ def test_service_records_and_replays_idempotently(tmp_path, monkeypatch):
 
     assert first["status"] == "completed"
     assert first["attempted_count"] == 1
-    assert first["recorded_count"] == 1
+    assert first["queued_count"] == 1
     assert first["duplicate_count"] == 0
     assert first["acknowledged_count"] == 1
-    assert first["results"][0]["status"] == "recorded"
+    assert first["results"][0]["status"] == "queued"
     assert first["results"][0]["acknowledged"] is True
     assert connector.collect_pending() == ()
-    assert ledger_count(db_path) == 1
+    assert len(service.outbox.list_pending()) == 1
 
     # Re-ingest the same logical observation after its first acknowledgement.
     connector.ingest(record)
     second = service.collect_connector("test-agent")
 
     assert second["status"] == "completed"
-    assert second["recorded_count"] == 0
+    assert second["queued_count"] == 0
     assert second["duplicate_count"] == 1
     assert second["acknowledged_count"] == 1
     assert second["results"][0]["status"] == "duplicate"
     assert second["results"][0]["acknowledged"] is True
     assert connector.collect_pending() == ()
-    assert ledger_count(db_path) == 1
+    assert len(service.outbox.list_pending()) == 1
 
     assert (
         first["results"][0]["event_id"]
@@ -139,7 +142,7 @@ def test_normalization_failure_preserves_pending_observation(
     assert result["results"][0]["status"] == "failed"
     assert result["results"][0]["acknowledged"] is False
     assert len(connector.collect_pending()) == 1
-    assert ledger_count(db_path) == 0
+    assert len(service.outbox.list_pending()) == 0
 
 
 def test_retry_after_acknowledgement_failure_becomes_duplicate(
@@ -162,7 +165,7 @@ def test_retry_after_acknowledgement_failure_becomes_duplicate(
     assert first["failed_count"] == 1
     assert first["acknowledged_count"] == 0
     assert len(connector.collect_pending()) == 1
-    assert ledger_count(db_path) == 1
+    assert len(service.outbox.list_pending()) == 1
 
     monkeypatch.setattr(
         connector,
@@ -173,11 +176,11 @@ def test_retry_after_acknowledgement_failure_becomes_duplicate(
     second = service.collect_connector("test-agent")
 
     assert second["status"] == "completed"
-    assert second["recorded_count"] == 0
+    assert second["queued_count"] == 0
     assert second["duplicate_count"] == 1
     assert second["acknowledged_count"] == 1
     assert connector.collect_pending() == ()
-    assert ledger_count(db_path) == 1
+    assert len(service.outbox.list_pending()) == 1
 
 
 def test_conflict_does_not_acknowledge_observation(tmp_path, monkeypatch):
@@ -204,4 +207,4 @@ def test_conflict_does_not_acknowledge_observation(tmp_path, monkeypatch):
     assert result["results"][0]["status"] == "conflict"
     assert result["results"][0]["acknowledged"] is False
     assert len(connector.collect_pending()) == 1
-    assert ledger_count(db_path) == 0
+    assert len(service.outbox.list_pending()) == 0

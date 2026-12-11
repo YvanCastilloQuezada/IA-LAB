@@ -85,9 +85,11 @@ class AgentEventLedgerBridge:
             idempotency_key=idempotency_key,
             event=record,
         )
-        status = "queued"
-        if isinstance(receipt, Mapping):
-            status = str(receipt.get("status", status))
+        if not isinstance(receipt, Mapping):
+            raise LedgerBridgeError("sink receipt must be a mapping")
+        status = receipt.get("status")
+        if status not in {"queued", "duplicate", "conflict"}:
+            raise LedgerBridgeError("sink returned an unknown receipt status")
         return EnqueueReceipt(
             event_id=event.event_id,
             idempotency_key=idempotency_key,

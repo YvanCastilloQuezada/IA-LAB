@@ -1,48 +1,38 @@
-"""Synchronous SQLite sink for LO-03 normalized agent events."""
+"""Synchronous adapter from LO-03 normalized events to the local Outbox."""
 from __future__ import annotations
 
 from collections.abc import Mapping
 from typing import Any
 
-from fastapi import HTTPException
-
-from app.project_memory import ActivityEventInput, persist_activity_event
+from app.project_memory import ActivityEventInput
+from app.local_observer_outbox import SQLiteEventOutbox
 
 
 class SQLiteActivityEventSink:
-    """Persist normalized agent events through the canonical Event Ledger service."""
+    """Adapt normalized agent events into the durable local Activity Event Outbox."""
+
+    def __init__(self, outbox: SQLiteEventOutbox | None = None) -> None:
+        self.outbox = outbox or SQLiteEventOutbox()
 
     def enqueue(
-        self,
-        *,
-        producer_id: str,
-        idempotency_key: str,
+        self, *, producer_id: str, idempotency_key: str,
         event: Mapping[str, Any],
     ) -> dict[str, Any]:
         if not producer_id or producer_id != producer_id.strip():
             raise ValueError("producer_id is required and must not have outer whitespace")
-
         if not idempotency_key or idempotency_key != idempotency_key.strip():
             raise ValueError("idempotency_key is required and must not have outer whitespace")
-
         payload = event.get("payload")
         if not isinstance(payload, Mapping):
             raise ValueError("normalized event payload must be a mapping")
 
-        # Preserve LO-03 fields that do not have dedicated V2 columns.
         ledger_payload = dict(payload)
         for name in (
-            "event_id",
-            "occurred_at",
-            "instruction_id",
-            "operation",
-            "result_status",
-            "evidence_ref",
-            "evidence_status",
+            "event_id", "occurred_at", "instruction_id", "operation",
+            "result_status", "evidence_ref", "evidence_status",
         ):
             if name in event:
                 ledger_payload[f"lo03_{name}"] = event[name]
-
         ledger_payload["lo03_schema_version"] = event.get("schema_version")
 
         ledger_event = ActivityEventInput.model_validate({
@@ -60,29 +50,23 @@ class SQLiteActivityEventSink:
             "payload": ledger_payload,
             "redaction_status": "not_assessed",
         })
-
-        try:
-            result = persist_activity_event(ledger_event)
-        except HTTPException as exc:
-            if exc.status_code == 409:
-                return {
-                    "status": "conflict",
-                    "detail": exc.detail,
-                }
-            raise
-
-        if result.get("duplicate") is True:
-            status = "duplicate"
-        elif result.get("recorded") is True:
-            status = "recorded"
-        else:
-            raise RuntimeError(
-                "Event Ledger returned an unrecognized persistence result"
-            )
-
-        return {
+        receipt = self.outbox.enqueue(
+            ledger_event, producer_id=producer_id,
+            idempotency_key=idempotency_key,
+        )
+        status = receipt.get("status")
+        if status not in {"queued", "duplicate", "conflict"}:
+            raise RuntimeError("Outbox returned an unrecognized receipt status")
+        result = {
             "status": status,
-            "event_id": result.get("event_id"),
+            "event_id": receipt.get("event_id"),
+            "outbox_id": receipt.get("outbox_id"),
             "duplicate": status == "duplicate",
-            "recorded": status == "recorded",
+            "recorded": False,
         }
+        if status == "conflict":
+            result["detail"] = receipt.get(
+                "detail",
+                "Idempotency identity conflict",
+            )
+        return result

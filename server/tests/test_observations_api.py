@@ -3,6 +3,7 @@ import subprocess
 from fastapi.testclient import TestClient
 
 from app.main import app
+from app.local_observer_outbox import SQLiteEventOutbox
 
 
 def make_git_repository(path):
@@ -92,15 +93,14 @@ def test_local_observer_scan_endpoint_returns_read_only_evidence(
     assert body["git_head"]
 
 
-def test_local_observer_persist_endpoint_records_events(
+def test_local_observer_persist_endpoint_enqueues_events_idempotently(
     tmp_path, monkeypatch
 ):
     repository = make_git_repository(tmp_path / "repo")
     monkeypatch.setenv("IA_LAB_OBSERVER_ROOT", str(repository))
-    monkeypatch.setenv(
-        "IA_LAB_MEMORY_DB",
-        str(tmp_path / "observation-ledger.sqlite3"),
-    )
+
+    outbox = SQLiteEventOutbox(tmp_path / "observation-outbox.sqlite3")
+    monkeypatch.setattr(app.state.observation_service, "outbox", outbox)
 
     with TestClient(app) as client:
         first = client.post("/api/observations/local-observer/persist")
@@ -112,11 +112,34 @@ def test_local_observer_persist_endpoint_records_events(
     first_body = first.json()
     second_body = second.json()
 
+    first_persistence = first_body["persistence"]
+    second_persistence = second_body["persistence"]
+
     assert first_body["read_only"] is True
-    assert first_body["persistence"]["status"] == "completed"
-    assert first_body["persistence"]["recorded_count"] >= 1
-    assert second_body["persistence"]["status"] == "completed"
-    assert second_body["persistence"]["duplicate_count"] >= 1
+    assert first_persistence["status"] == "completed"
+    assert first_persistence["attempted_count"] >= 1
+    assert first_persistence["queued_count"] >= 1
+    assert first_persistence["recorded_count"] == 0
+    assert first_persistence["duplicate_count"] == 0
+
+    assert second_persistence["status"] == "completed"
+    assert second_persistence["queued_count"] == 0
+    assert second_persistence["duplicate_count"] >= 1
+    assert second_persistence["recorded_count"] == 0
+
+    first_receipt = first_persistence["receipts"][0]
+    second_receipt = second_persistence["receipts"][0]
+
+    assert first_receipt["status"] == "queued"
+    assert second_receipt["status"] == "duplicate"
+    assert first_receipt["outbox_id"] == second_receipt["outbox_id"]
+    assert first_receipt["event_id"] is None
+    assert second_receipt["event_id"] is None
+
+    stats = outbox.get_stats()
+    assert stats["pending"] == 1
+    assert stats["total"] == 1
+    assert stats["delivered"] == 0
 
 
 def test_observation_service_unavailable_returns_503(monkeypatch):

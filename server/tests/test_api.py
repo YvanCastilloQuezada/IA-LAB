@@ -1652,3 +1652,17 @@ def test_project_schedule_excludes_discarded_items_from_active_network():
     assert result["complete"] is True
     assert result["project_duration_days"] == 2
     assert [item["item_id"] for item in result["items"]] == ["active"]
+
+
+
+def test_project_schedule_reports_connected_path_and_parallel_critical_items():
+    result = calculate_project_schedule([
+        {"item_id": "a", "status": "planned", "duration_days": 2, "dependencies": []},
+        {"item_id": "b", "status": "planned", "duration_days": 2, "dependencies": []},
+        {"item_id": "c", "status": "planned", "duration_days": 1, "dependencies": ["a"]},
+        {"item_id": "d", "status": "planned", "duration_days": 1, "dependencies": ["b"]},
+    ])
+
+    assert result["complete"] is True
+    assert result["critical_path"] == ["a", "c"]
+    assert result["critical_items"] == ["a", "b", "c", "d"]

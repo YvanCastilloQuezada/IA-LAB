@@ -73,6 +73,10 @@ export type ChatRequest = {
   model: string;
   messages: ChatMessageInput[];
   temperature?: number;
+  top_p?: number;
+  top_k?: number;
+  min_p?: number;
+  repeat_penalty?: number;
   max_tokens?: number;
 };
 export type ChatResult = {

@@ -21,7 +21,7 @@ describe("redactActivityText", () => {
     const result = redactActivityText(value);
     expect(result).not.toContain("ghp_");
     expect(result).not.toContain("sk-");
-    expect(result.match(/\\[REDACTED_TOKEN\\]/g)).toHaveLength(2);
+    expect(result.match(/\[REDACTED_TOKEN\]/g)).toHaveLength(2);
   });
 
   it("preserves ordinary text", () => {

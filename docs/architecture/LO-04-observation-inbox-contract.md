@@ -243,3 +243,28 @@ The result reports candidate, verified, and invalid counts; filename; UTC modifi
 
 The inventory is diagnostic only. It does not establish backup freshness against a live source, prove off-host replication, compare backup contents to the active Inbox, enforce retention, or delete/modify files. Operators must not infer recoverability solely from a valid SQLite integrity check; application-level isolated restore remains a separate verification step.
 
+## 18. Retention and recovery policy gate
+
+Retention is not implemented by the backup helper or inventory operation. No default age, backup-count target, storage quota, or deletion schedule is implied by this contract. Those values depend on an operator-approved recovery objective and available storage; selecting them in code without that decision would create an ungrounded data-loss policy.
+
+Before any retention executor is implemented, an operator must explicitly approve and record:
+
+- the recovery point objective (maximum acceptable observation-data loss);
+- the recovery time objective (maximum acceptable restoration time);
+- the minimum number of verified local restore points;
+- the maximum backup age and any required daily/weekly/monthly coverage;
+- the required off-host or separately protected copy and its verification cadence;
+- the storage budget, warning threshold, and hard-stop behavior;
+- the treatment of pending, acknowledged, and conflict records, including any legal or audit hold;
+- who may authorize deletion and how that authorization is recorded.
+
+Until those decisions exist, the permitted behavior is inventory, verification, backup creation, and isolated restore only. No component may automatically delete, overwrite, rotate, prune, compact, or move a backup or Inbox record to recover space. A capacity warning must not silently become a destructive cleanup action.
+
+A future retention planner should first produce a read-only proposal identifying each candidate by stable filename and verified status, its age, size, and the restore points that would remain. It must preserve the operator-defined minimum verified restore points and must never treat an invalid backup as a valid recovery point. The planner must not mutate the filesystem.
+
+A future deletion executor, if separately approved, must require an explicit allowlist of exact backup files, re-check the inventory immediately before deletion, reject symlinks and path escapes, refuse deletion if the minimum verified restore-point count would be violated, and emit an auditable result. It must not run as part of API startup, Inbox ingestion, backup creation, inventory, or restore. Any deletion failure must be reported; it must not trigger broader cleanup.
+
+Off-host durability is a separate acceptance gate. A copy is not considered off-host verified merely because it exists at another directory or volume on the same machine. The recovery exercise must retrieve the copy from the independently protected destination, verify it, restore it to a new isolated path, open it through `SQLiteObservationInbox`, and compare application-level pending/acknowledged/conflict statistics. No active-database cutover is included in that exercise.
+
+Acceptance evidence for a future operational policy must include the approved policy values, read-only retention-plan tests, deletion guard tests (if deletion is authorized), an independently sourced restore drill, and a documented operator recovery procedure. Until then, retention and off-host disaster recovery remain unimplemented and must be reported as such.
+

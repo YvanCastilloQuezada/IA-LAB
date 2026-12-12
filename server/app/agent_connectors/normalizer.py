@@ -24,6 +24,8 @@ def normalize_observation(
         raise ValueError("producer_id is required and must not have outer whitespace")
     if not source_instance_id or source_instance_id != source_instance_id.strip():
         raise ValueError("source_instance_id is required and must not have outer whitespace")
+    if source_instance_id != observation.session.source_instance_id:
+        raise ValueError("source_instance_id must match the originating agent session")
 
     # Security boundary: sanitize before constructing the normalized event or its hash.
     safe = sanitize_evidence(

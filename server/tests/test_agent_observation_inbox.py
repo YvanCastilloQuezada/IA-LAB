@@ -126,7 +126,21 @@ def test_environment_configuration_applies_global_and_connector_limits(tmp_path:
 
     assert inbox.max_pending_global == 8
     assert inbox.max_pending_per_connector == 3
-    assert inbox._busy_timeout_ms == 2500
+    assert inbox.busy_timeout_ms == 2500
+
+
+def test_environment_configuration_rejects_invalid_per_connector_limit_and_timeout(
+    tmp_path: Path, monkeypatch
+):
+    monkeypatch.setenv("IA_LAB_OBSERVATION_INBOX_DB", str(tmp_path / "invalid-options.sqlite3"))
+    monkeypatch.setenv("IA_LAB_OBSERVATION_INBOX_MAX_PENDING_PER_CONNECTOR", "0")
+    with pytest.raises(ValueError, match="IA_LAB_OBSERVATION_INBOX_MAX_PENDING_PER_CONNECTOR"):
+        SQLiteObservationInbox.from_environment()
+
+    monkeypatch.delenv("IA_LAB_OBSERVATION_INBOX_MAX_PENDING_PER_CONNECTOR")
+    monkeypatch.setenv("IA_LAB_OBSERVATION_INBOX_BUSY_TIMEOUT_MS", "30001")
+    with pytest.raises(ValueError, match="busy_timeout_ms"):
+        SQLiteObservationInbox.from_environment()
 
 
 def test_environment_configuration_fails_closed_on_invalid_limits(tmp_path: Path, monkeypatch):

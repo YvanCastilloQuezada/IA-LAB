@@ -214,3 +214,85 @@ def restore_inbox_backup(
             temporary.unlink()
         except FileNotFoundError:
             pass
+
+
+
+def plan_inbox_backup_retention(
+    inventory: dict[str, Any],
+    *,
+    max_age_days: int,
+    min_verified_restore_points: int,
+    now: Any = None,
+) -> dict[str, Any]:
+    """Build a read-only review proposal; never delete or mutate backup files.
+
+    Policy values are mandatory caller inputs. This function does not establish
+    or recommend those values and does not authorize deletion.
+    """
+    from datetime import datetime, timedelta, timezone
+
+    if isinstance(max_age_days, bool) or not isinstance(max_age_days, int) or max_age_days < 0:
+        raise ValueError("max_age_days must be a non-negative integer")
+    if (
+        isinstance(min_verified_restore_points, bool)
+        or not isinstance(min_verified_restore_points, int)
+        or min_verified_restore_points < 1
+    ):
+        raise ValueError("min_verified_restore_points must be a positive integer")
+
+    current_time = now if now is not None else datetime.now(timezone.utc)
+    if not isinstance(current_time, datetime):
+        raise ValueError("now must be a datetime")
+    if current_time.tzinfo is None or current_time.utcoffset() is None:
+        raise ValueError("now must be timezone-aware")
+    current_time = current_time.astimezone(timezone.utc)
+
+    backups = inventory.get("backups")
+    if not isinstance(backups, list):
+        raise ValueError("inventory must contain a backups list")
+
+    verified: list[tuple[datetime, dict[str, Any]]] = []
+    invalid_names: list[str] = []
+    for item in backups:
+        if not isinstance(item, dict) or not isinstance(item.get("name"), str):
+            raise ValueError("inventory contains an invalid backup entry")
+        if item.get("verified") is not True:
+            invalid_names.append(item["name"])
+            continue
+        try:
+            modified_at = datetime.fromisoformat(item["modified_at"])
+        except (KeyError, TypeError, ValueError) as exc:
+            raise ValueError("verified backup has an invalid modified_at timestamp") from exc
+        if modified_at.tzinfo is None or modified_at.utcoffset() is None:
+            raise ValueError("verified backup timestamp must be timezone-aware")
+        verified.append((modified_at.astimezone(timezone.utc), item))
+
+    verified.sort(key=lambda pair: (pair[0], pair[1]["name"]), reverse=True)
+    protected_names = {
+        item["name"] for _, item in verified[:min_verified_restore_points]
+    }
+    cutoff = current_time - timedelta(days=max_age_days)
+    review_candidates = []
+    for modified_at, item in verified:
+        if item["name"] in protected_names or modified_at > cutoff:
+            continue
+        review_candidates.append({
+            "name": item["name"],
+            "modified_at": item["modified_at"],
+            "backup_bytes": item.get("backup_bytes"),
+            "review_reason": "older_than_configured_max_age",
+            "deletion_authorized": False,
+        })
+
+    return {
+        "generated_at": current_time.isoformat(),
+        "max_age_days": max_age_days,
+        "min_verified_restore_points": min_verified_restore_points,
+        "verified_count": len(verified),
+        "invalid_count": len(invalid_names),
+        "protected_restore_points": sorted(protected_names),
+        "review_candidates": review_candidates,
+        "invalid_backups_excluded": sorted(invalid_names),
+        "deletion_performed": False,
+        "deletion_authorized": False,
+    }

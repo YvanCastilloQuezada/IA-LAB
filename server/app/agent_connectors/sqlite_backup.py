@@ -271,6 +271,9 @@ def plan_inbox_backup_retention(
     protected_names = {
         item["name"] for _, item in verified[:min_verified_restore_points]
     }
+    restore_point_shortfall = max(
+        0, min_verified_restore_points - len(protected_names)
+    )
     cutoff = current_time - timedelta(days=max_age_days)
     review_candidates = []
     for modified_at, item in verified:
@@ -291,6 +294,8 @@ def plan_inbox_backup_retention(
         "verified_count": len(verified),
         "invalid_count": len(invalid_names),
         "protected_restore_points": sorted(protected_names),
+        "minimum_restore_points_satisfied": restore_point_shortfall == 0,
+        "restore_point_shortfall": restore_point_shortfall,
         "review_candidates": review_candidates,
         "invalid_backups_excluded": sorted(invalid_names),
         "deletion_performed": False,

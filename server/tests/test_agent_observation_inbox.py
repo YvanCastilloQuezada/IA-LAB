@@ -120,3 +120,138 @@ def test_sqlite_inbox_connector_durably_accepts_and_exposes_pending(tmp_path: Pa
     assert connector.collect_pending() == (make_observation(),)
     assert connector.acknowledge(("obs-1",)) == 1
     assert connector.collect_pending() == ()
+
+
+
+def test_inbox_redacts_sensitive_paths_outside_data_before_storage(tmp_path: Path):
+    import sqlite3
+
+    path = tmp_path / "inbox.sqlite3"
+    inbox = SQLiteObservationInbox(path)
+    observation = make_observation()
+    from dataclasses import replace
+    unsafe = replace(
+        observation,
+        evidence_ref="/home/test/.ssh/id_ed25519",
+        file_path="/home/test/project/.env.production",
+    )
+    inbox.put(connector_id="connector-a", observation=unsafe)
+
+    with sqlite3.connect(path) as db:
+        stored = db.execute(
+            "SELECT observation_json FROM observation_inbox"
+        ).fetchone()[0]
+    assert "id_ed25519" not in stored
+    assert ".env.production" not in stored
+    restored = inbox.collect_pending(connector_id="connector-a")[0]
+    assert restored.evidence_ref == "[REDACTED]"
+    assert restored.file_path == "[REDACTED]"
+
+
+def test_lifecycle_persists_to_outbox_before_acknowledging_inbox(tmp_path: Path):
+    from app.agent_connectors.ledger_bridge import AgentEventLedgerBridge
+    from app.agent_connectors.lifecycle import ConnectorLifecycle
+    from app.agent_connectors.registry import ConnectorRegistry
+    from app.agent_connectors.sqlite_inbox import SQLiteInboxConnector
+    from app.agent_connectors.sqlite_sink import SQLiteActivityEventSink
+    from app.local_observer_outbox import SQLiteEventOutbox
+
+    inbox = SQLiteObservationInbox(tmp_path / "inbox.sqlite3")
+    outbox = SQLiteEventOutbox(tmp_path / "outbox.sqlite3")
+    connector = SQLiteInboxConnector(
+        connector_id="durable-agent", display_name="Durable Agent", inbox=inbox,
+    )
+    connector.ingest(make_observation())
+    registry = ConnectorRegistry()
+    registry.register(connector)
+    lifecycle = ConnectorLifecycle(
+        registry,
+        AgentEventLedgerBridge(SQLiteActivityEventSink(outbox)),
+        producer_id="ia-lab-test",
+    )
+
+    result = lifecycle.poll_once()
+    assert result["status"] == "completed"
+    assert result["totals"]["persisted"] == 1
+    assert result["totals"]["acknowledged"] == 1
+    assert inbox.get_stats(connector_id="durable-agent")["pending"] == 0
+    assert inbox.get_stats(connector_id="durable-agent")["acknowledged"] == 1
+    pending = outbox.list_pending()
+    assert len(pending) == 1
+    assert pending[0]["status"] == "pending"
+
+
+def test_lifecycle_keeps_inbox_pending_when_outbox_persistence_fails_then_retries(tmp_path: Path):
+    from app.agent_connectors.ledger_bridge import AgentEventLedgerBridge
+    from app.agent_connectors.lifecycle import ConnectorLifecycle
+    from app.agent_connectors.registry import ConnectorRegistry
+    from app.agent_connectors.sqlite_inbox import SQLiteInboxConnector
+
+    class FailOnceSink:
+        def __init__(self):
+            self.calls = 0
+
+        def enqueue(self, *, producer_id, idempotency_key, event):
+            self.calls += 1
+            if self.calls == 1:
+                raise OSError("simulated temporary persistence failure")
+            return {"status": "queued", "outbox_id": 1}
+
+    inbox = SQLiteObservationInbox(tmp_path / "inbox.sqlite3")
+    connector = SQLiteInboxConnector(
+        connector_id="durable-agent", display_name="Durable Agent", inbox=inbox,
+    )
+    connector.ingest(make_observation())
+    registry = ConnectorRegistry()
+    registry.register(connector)
+    sink = FailOnceSink()
+    lifecycle = ConnectorLifecycle(
+        registry, AgentEventLedgerBridge(sink), producer_id="ia-lab-test",
+    )
+
+    first = lifecycle.poll_once()
+    assert first["status"] == "completed_with_errors"
+    assert first["totals"]["acknowledged"] == 0
+    assert inbox.get_stats(connector_id="durable-agent")["pending"] == 1
+
+    second = lifecycle.poll_once()
+    assert second["status"] == "completed"
+    assert second["totals"]["persisted"] == 1
+    assert second["totals"]["acknowledged"] == 1
+    assert inbox.get_stats(connector_id="durable-agent")["pending"] == 0
+
+
+def test_pending_inbox_observation_survives_connector_and_lifecycle_restart(tmp_path: Path):
+    from app.agent_connectors.ledger_bridge import AgentEventLedgerBridge
+    from app.agent_connectors.lifecycle import ConnectorLifecycle
+    from app.agent_connectors.registry import ConnectorRegistry
+    from app.agent_connectors.sqlite_inbox import SQLiteInboxConnector
+    from app.agent_connectors.sqlite_sink import SQLiteActivityEventSink
+    from app.local_observer_outbox import SQLiteEventOutbox
+
+    inbox_path = tmp_path / "inbox.sqlite3"
+    outbox = SQLiteEventOutbox(tmp_path / "outbox.sqlite3")
+    first_inbox = SQLiteObservationInbox(inbox_path)
+    first_connector = SQLiteInboxConnector(
+        connector_id="durable-agent", display_name="Durable Agent", inbox=first_inbox,
+    )
+    first_connector.ingest(make_observation())
+
+    # Simulate process reconstruction: new Inbox, connector, registry and lifecycle.
+    restarted_inbox = SQLiteObservationInbox(inbox_path)
+    restarted_connector = SQLiteInboxConnector(
+        connector_id="durable-agent", display_name="Durable Agent", inbox=restarted_inbox,
+    )
+    registry = ConnectorRegistry()
+    registry.register(restarted_connector)
+    lifecycle = ConnectorLifecycle(
+        registry,
+        AgentEventLedgerBridge(SQLiteActivityEventSink(outbox)),
+        producer_id="ia-lab-test",
+    )
+
+    result = lifecycle.poll_once()
+    assert result["status"] == "completed"
+    assert result["totals"]["acknowledged"] == 1
+    assert restarted_inbox.get_stats(connector_id="durable-agent")["pending"] == 0
+    assert len(outbox.list_pending()) == 1

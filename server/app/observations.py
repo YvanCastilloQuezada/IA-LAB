@@ -37,7 +37,7 @@ def observation_inbox_status(request: Request):
         limits = {
             "max_pending_global": inbox.max_pending_global,
             "max_pending_per_connector": inbox.max_pending_per_connector,
-            "busy_timeout_ms": inbox._busy_timeout_ms,
+            "busy_timeout_ms": inbox.busy_timeout_ms,
         }
         return {
             "available": True,

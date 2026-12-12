@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import sqlite3
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
@@ -10,7 +11,7 @@ from app.agent_connectors.contracts import (
 )
 from app.agent_connectors.sqlite_backup import (
     InboxBackupError, create_inbox_backup, inventory_inbox_backups,
-    restore_inbox_backup, verify_inbox_backup,
+    restore_inbox_backup, verify_inbox_backup, plan_inbox_backup_retention,
 )
 from app.agent_connectors.sqlite_inbox import SQLiteObservationInbox
 
@@ -281,3 +282,87 @@ def test_restore_rejects_corrupt_or_non_inbox_backup_without_output(tmp_path: Pa
 
     assert not destination.exists()
     assert list(tmp_path.glob(".restored.sqlite3.*.restore.tmp")) == []
+
+
+
+def test_retention_plan_protects_minimum_verified_restore_points_without_mutation(tmp_path: Path):
+    inventory_dir = tmp_path / "backups"
+    inventory_dir.mkdir()
+    source = tmp_path / "source.sqlite3"
+    SQLiteObservationInbox(source)
+    names = ("oldest.sqlite3", "middle.sqlite3", "newest.sqlite3")
+    for name in names:
+        create_inbox_backup(source, inventory_dir / name)
+
+    now = datetime(2026, 12, 11, 12, tzinfo=timezone.utc)
+    ages = {"oldest.sqlite3": 40, "middle.sqlite3": 20, "newest.sqlite3": 1}
+    for name, age in ages.items():
+        timestamp = (now - timedelta(days=age)).timestamp()
+        (inventory_dir / name).touch()
+        import os
+        os.utime(inventory_dir / name, (timestamp, timestamp))
+
+    before = {p.name: p.read_bytes() for p in inventory_dir.iterdir()}
+    inventory = inventory_inbox_backups(inventory_dir)
+    plan = plan_inbox_backup_retention(
+        inventory, max_age_days=10, min_verified_restore_points=2, now=now,
+    )
+
+    assert plan["protected_restore_points"] == ["middle.sqlite3", "newest.sqlite3"]
+    assert [item["name"] for item in plan["review_candidates"]] == ["oldest.sqlite3"]
+    assert plan["review_candidates"][0]["deletion_authorized"] is False
+    assert plan["deletion_performed"] is False
+    assert plan["deletion_authorized"] is False
+    assert {p.name: p.read_bytes() for p in inventory_dir.iterdir()} == before
+
+
+def test_retention_plan_never_proposes_invalid_backup_for_review(tmp_path: Path):
+    inventory_dir = tmp_path / "backups"
+    inventory_dir.mkdir()
+    invalid = inventory_dir / "invalid.sqlite3"
+    invalid.write_bytes(b"not sqlite")
+    inventory = inventory_inbox_backups(inventory_dir)
+
+    plan = plan_inbox_backup_retention(
+        inventory, max_age_days=0, min_verified_restore_points=1,
+        now=datetime(2026, 12, 11, tzinfo=timezone.utc),
+    )
+    assert plan["review_candidates"] == []
+    assert plan["invalid_backups_excluded"] == ["invalid.sqlite3"]
+    assert plan["deletion_performed"] is False
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"max_age_days": -1, "min_verified_restore_points": 1},
+        {"max_age_days": True, "min_verified_restore_points": 1},
+        {"max_age_days": 1, "min_verified_restore_points": 0},
+        {"max_age_days": 1, "min_verified_restore_points": False},
+    ],
+)
+def test_retention_plan_rejects_invalid_policy_values(kwargs):
+    with pytest.raises(ValueError):
+        plan_inbox_backup_retention({"backups": []}, **kwargs)
+
+
+def test_retention_plan_requires_timezone_aware_clock():
+    with pytest.raises(ValueError, match="timezone-aware"):
+        plan_inbox_backup_retention(
+            {"backups": []}, max_age_days=10, min_verified_restore_points=1,
+            now=datetime(2026, 12, 11),
+        )
+
+
+def test_retention_plan_rejects_naive_backup_timestamp():
+    inventory = {
+        "backups": [{
+            "name": "backup.sqlite3", "verified": True,
+            "modified_at": "2026-12-01T00:00:00",
+        }],
+    }
+    with pytest.raises(ValueError, match="timezone-aware"):
+        plan_inbox_backup_retention(
+            inventory, max_age_days=10, min_verified_restore_points=1,
+            now=datetime(2026, 12, 11, tzinfo=timezone.utc),
+        )

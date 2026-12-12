@@ -296,6 +296,35 @@ def test_concurrent_processes_deduplicate_same_observation_atomically(tmp_path: 
     assert reopened.collect_pending(connector_id="concurrent-agent") == (make_observation(),)
 
 
+
+def test_inbox_busy_timeout_is_bounded_and_write_can_retry(tmp_path: Path):
+    import sqlite3
+    import time
+
+    path = tmp_path / "locked-inbox.sqlite3"
+    inbox = SQLiteObservationInbox(path, busy_timeout_ms=100)
+    blocker = sqlite3.connect(path, isolation_level=None)
+    blocker.execute("BEGIN IMMEDIATE")
+    started = time.monotonic()
+    try:
+        with pytest.raises(sqlite3.OperationalError, match="locked"):
+            inbox.put(connector_id="connector-a", observation=make_observation())
+    finally:
+        blocker.rollback()
+        blocker.close()
+    elapsed = time.monotonic() - started
+
+    assert 0.07 <= elapsed < 2.0
+    assert inbox.get_stats(connector_id="connector-a")["pending"] == 0
+    assert inbox.put(connector_id="connector-a", observation=make_observation()).status == "accepted"
+
+
+def test_inbox_rejects_invalid_busy_timeout(tmp_path: Path):
+    for value in (0, -1, 30_001, True, 1.5):
+        with pytest.raises(ValueError, match="busy_timeout_ms"):
+            SQLiteObservationInbox(tmp_path / f"invalid-{value}.sqlite3", busy_timeout_ms=value)
+
+
 def test_inbox_fails_closed_when_sqlite_rejects_durable_insert(tmp_path: Path):
     import sqlite3
 

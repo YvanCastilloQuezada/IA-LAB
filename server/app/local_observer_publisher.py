@@ -6,6 +6,7 @@ import email.utils
 import math
 import time
 from datetime import timezone
+from urllib.parse import urlsplit
 from typing import Any
 
 import httpx
@@ -30,8 +31,20 @@ class LocalEventPublisher:
     ) -> None:
         if not isinstance(ledger_url, str) or not ledger_url.strip():
             raise ValueError("ledger_url is required")
-        if not ledger_url.startswith(("http://", "https://")):
-            raise ValueError("ledger_url must use HTTP or HTTPS")
+        parsed_url = urlsplit(ledger_url)
+        if (
+            parsed_url.scheme not in {"http", "https"}
+            or not parsed_url.hostname
+            or parsed_url.username is not None
+            or parsed_url.password is not None
+            or parsed_url.query
+            or parsed_url.fragment
+        ):
+            raise ValueError("ledger_url must be a valid HTTP(S) origin without credentials, query, or fragment")
+        if parsed_url.scheme == "http" and parsed_url.hostname.lower() not in {
+            "localhost", "127.0.0.1", "::1"
+        }:
+            raise ValueError("ledger_url must use HTTPS for non-loopback destinations")
         if isinstance(batch_size, bool) or not isinstance(batch_size, int) or not 1 <= batch_size <= 1000:
             raise ValueError("batch_size must be between 1 and 1000")
         if isinstance(lease_seconds, bool) or not isinstance(lease_seconds, int) or not 1 <= lease_seconds <= 3600:

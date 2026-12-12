@@ -109,3 +109,45 @@ def test_sqlite_sink_propagates_v2_correlation_and_evidence_metadata():
     assert stored["after_sha256"] == "c" * 64
     assert stored["redaction_status"] == "redacted"
     assert stored["payload"]["data"]["api_token"] == "[REDACTED]"
+
+
+def test_sqlite_sink_persists_correlation_metadata_end_to_end(tmp_path):
+    from app.local_observer_outbox import SQLiteEventOutbox
+
+    outbox = SQLiteEventOutbox(tmp_path / "lo03-outbox.sqlite3")
+    event = normalize_observation(
+        make_observation(),
+        producer_id="producer-a",
+        source_instance_id="instance-a",
+    ).to_dict()
+
+    receipt = SQLiteActivityEventSink(outbox=outbox).enqueue(
+        producer_id="producer-a",
+        idempotency_key="idempotency-sqlite-a",
+        event=event,
+    )
+
+    assert receipt["status"] == "queued"
+    pending = outbox.list_pending()
+    assert len(pending) == 1
+    stored = pending[0]["event"]
+
+    assert pending[0]["producer_id"] == "producer-a"
+    assert pending[0]["idempotency_key"] == "idempotency-sqlite-a"
+    assert pending[0]["status"] == "pending"
+    assert stored["work_item_id"] == "IA-LAB-WBS-001"
+    assert stored["correlation_id"] == "corr-a"
+    assert stored["parent_event_id"] == "12345678-1234-1234-1234-123456789012"
+    assert stored["tool_invocation_id"] == "invoke-a"
+    assert stored["runtime_id"] == "runtime-a"
+    assert stored["model_id"] == "model-a"
+    assert stored["process_pid"] == 4321
+    assert stored["gpu_uuid"] == "GPU-test-uuid"
+    assert stored["repository"] == "YvanCastilloQuezada/IA-LAB"
+    assert stored["branch"] == "work/lo03-correlation-contract"
+    assert stored["git_head"] == "a" * 40
+    assert stored["file_path"] == "server/app/example.py"
+    assert stored["before_sha256"] == "b" * 64
+    assert stored["after_sha256"] == "c" * 64
+    assert stored["redaction_status"] == "redacted"
+    assert stored["payload"]["data"]["api_token"] == "[REDACTED]"

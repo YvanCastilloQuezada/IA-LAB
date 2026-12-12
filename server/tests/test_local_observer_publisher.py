@@ -1044,3 +1044,49 @@ def test_manual_recovery_requires_bounded_audit_metadata(
         )
 
     assert read_row(outbox)["status"] == "failed"
+
+
+def test_recovery_cli_is_local_only_and_does_not_require_publish_enablement(
+    tmp_path, monkeypatch, capsys
+):
+    import app.publish_local_outbox as cli
+
+    db_path = tmp_path / "cli-recovery.sqlite3"
+    monkeypatch.setenv("IA_LAB_OUTBOX_DB", str(db_path))
+    monkeypatch.setenv("IA_LAB_PUBLISH", "false")
+    outbox = SQLiteEventOutbox(db_path)
+    receipt = outbox.enqueue(make_event("cli-recovery"))
+    outbox.mark_failed(
+        "publisher-test",
+        "cli-recovery",
+        "HTTP 403: forbidden",
+        retryable=False,
+    )
+
+    result = cli.run_recover_failed(
+        receipt["outbox_id"],
+        operator="operator-test",
+        reason="Credential fixed and target verified",
+    )
+    captured = capsys.readouterr()
+
+    assert result == 0
+    assert "RECOVERY_RESULT=requeued" in captured.out
+    assert read_row(outbox)["status"] == "pending"
+
+
+def test_recovery_cli_returns_distinct_code_when_row_is_not_recoverable(
+    tmp_path, monkeypatch, capsys
+):
+    import app.publish_local_outbox as cli
+
+    monkeypatch.setenv("IA_LAB_OUTBOX_DB", str(tmp_path / "cli-guard.sqlite3"))
+    result = cli.run_recover_failed(
+        987654,
+        operator="operator-test",
+        reason="Unknown row guard test",
+    )
+    captured = capsys.readouterr()
+
+    assert result == 3
+    assert "RECOVERY_RESULT=not_recoverable" in captured.out

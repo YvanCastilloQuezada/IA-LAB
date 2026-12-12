@@ -164,7 +164,8 @@ Comportamiento esperado:
 | Mismo evento repetido | HTTP 200, mismo `event_id` | `delivered` |
 | Misma identidad, contenido distinto | HTTP 409 | `conflict` |
 | Error temporal o timeout | Error recuperable | `pending` para reintento |
-| Error permanente (404, 413, 422) | Error no recuperable | `failed` |
+| Rechazo de autenticación/autorización (401, 403) | Error no recuperable hasta corregir credenciales/política | `failed` |
+| Error permanente (404, 413, 422 y otros estados inesperados) | Error no recuperable | `failed` |
 
 El Publisher solo considera exitoso un HTTP 200 si el cuerpo contiene
 un `recorded=true` válido y un `event_id` no vacío.
@@ -221,16 +222,16 @@ del despliegue.
 
 **No activar el Publisher en producción hasta verificar:**
 
-1. La autenticación exigida por el endpoint central.
-2. El mecanismo de suministro y protección de credenciales.
-3. La URL base del Ledger del entorno correspondiente.
-4. Los permisos de red y acceso.
-5. La política de reintentos y supervisión.
-6. La separación efectiva entre las bases SQLite.
-7. El procedimiento de parada y recuperación.
+1. La instalación del mismo secreto Bearer en Publisher y Ledger mediante un gestor de secretos aprobado.
+2. La URL base HTTPS del Ledger y la validación de certificados.
+3. Los permisos de red y acceso.
+4. La política de reintentos, alertas y supervisión.
+5. La separación efectiva entre las bases SQLite.
+6. El procedimiento de parada, rotación coordinada y recuperación.
 
-La implementación validada no demuestra por sí sola que el entorno
-de despliegue tenga autenticación correctamente configurada.
+El contrato de autenticación está implementado y probado en CI; esas pruebas
+no demuestran que el secreto o TLS estén configurados correctamente en un
+entorno desplegado.
 
 No introducir credenciales en el repositorio, README, argumentos visibles
 del proceso ni registros de ejecución.
@@ -311,9 +312,11 @@ El Publisher permanece desactivado por defecto:
 `IA_LAB_PUBLISH=false`. En ese estado, tanto `--once` como `--loop`
 imprimen `PUBLISH_DISABLED` y terminan con código 2.
 
-Para habilitar la ejecución, el CLI exige `IA_LAB_PUBLISH=true` y
-`IA_LAB_LEDGER_URL`. También admite los parámetros de lote, timeout,
-lease e intervalo documentados en esta sección.
+Para habilitar la ejecución, el CLI exige `IA_LAB_PUBLISH=true`,
+`IA_LAB_LEDGER_URL` y `IA_LAB_ACTIVITY_INGEST_TOKEN` con al menos
+32 caracteres. El Publisher rechaza HTTP para destinos remotos; HTTP solo
+se permite en loopback para pruebas/desarrollo. También admite los
+parámetros de lote, timeout, lease e intervalo documentados en esta sección.
 
 IMPORTANTE: el contrato Bearer está implementado en el endpoint y en el Publisher. La instalación segura del secreto, la configuración de TLS/certificados y la validación en un entorno desplegado siguen pendientes. No habilitar publicación contra producción.
 
@@ -650,8 +653,8 @@ deduplicación, conflicto y recuperación ante pérdida de ACK.
 
 No demuestran todavía:
 
-- Autenticación real contra un servicio desplegado.
-- Seguridad de credenciales en producción.
+- Validación de autenticación contra un servicio desplegado.
+- Instalación y custodia del secreto en producción.
 - Rendimiento bajo carga.
 - Recuperación ante caída abrupta del host o corrupción de disco.
 - Concurrencia multi-host a escala de producción.
@@ -673,7 +676,7 @@ respuesta incompleta ni activar producción sin evidencia.
 
 ## Addendum — autenticación de servicio a servicio (integración en curso)
 
-**Este addendum prevalece sobre las referencias anteriores que indicaban que no existía autenticación explícita en el código.** Se incorporó protección a nivel de ruta para el endpoint de ingestión y autenticación Bearer en el Publisher.
+**Este addendum y las correcciones de esta revisión prevalecen sobre las referencias anteriores que indicaban que no existía autenticación explícita en el código.** Se incorporó protección a nivel de ruta para el endpoint de ingestión y autenticación Bearer en el Publisher.
 
 ### Contrato implementado
 

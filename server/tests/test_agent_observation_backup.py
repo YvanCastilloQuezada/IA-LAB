@@ -9,7 +9,7 @@ from app.agent_connectors.contracts import (
     AgentIdentity, AgentObservation, AgentSession, EvidenceStatus, ObservationKind,
 )
 from app.agent_connectors.sqlite_backup import (
-    InboxBackupError, create_inbox_backup, verify_inbox_backup,
+    InboxBackupError, create_inbox_backup, restore_inbox_backup, verify_inbox_backup,
 )
 from app.agent_connectors.sqlite_inbox import SQLiteObservationInbox
 
@@ -113,3 +113,81 @@ def test_failed_backup_removes_temporary_file(tmp_path: Path):
 
     assert not destination.exists()
     assert list(tmp_path.glob(".backup.sqlite3.*.tmp")) == []
+
+
+def test_restore_reconstructs_isolated_inbox_and_preserves_source_backup(tmp_path: Path):
+    source = tmp_path / "source.sqlite3"
+    backup = tmp_path / "backup.sqlite3"
+    restored_path = tmp_path / "recovery" / "restored.sqlite3"
+    restored_path.parent.mkdir()
+
+    original = SQLiteObservationInbox(source)
+    original.put(connector_id="agent-a", observation=observation("pending-1"))
+    original.put(connector_id="agent-a", observation=observation("ack-1"))
+    original.acknowledge(connector_id="agent-a", observation_ids=("ack-1",))
+    original.put(connector_id="agent-a", observation=observation("conflict-1"))
+    original.put(
+        connector_id="agent-a",
+        observation=observation("conflict-1", {"result": "different"}),
+    )
+    create_inbox_backup(source, backup)
+
+    restored = restore_inbox_backup(backup, restored_path)
+
+    assert restored["restored"] is True
+    assert restored["integrity"] == "ok"
+    assert restored["observation_rows"] == 3
+    assert restored["conflict_rows"] == 1
+    assert verify_inbox_backup(backup)["observation_rows"] == 3
+
+    recovered_inbox = SQLiteObservationInbox(restored_path)
+    pending = recovered_inbox.collect_pending(connector_id="agent-a")
+    assert tuple(item.observation_id for item in pending) == ("pending-1", "conflict-1")
+    assert recovered_inbox.get_stats(connector_id="agent-a") == {
+        "pending": 2, "acknowledged": 1, "conflict": 1,
+    }
+
+
+def test_restore_never_overwrites_existing_destination(tmp_path: Path):
+    source = tmp_path / "source.sqlite3"
+    backup = tmp_path / "backup.sqlite3"
+    destination = tmp_path / "existing.sqlite3"
+    SQLiteObservationInbox(source)
+    create_inbox_backup(source, backup)
+    destination.write_bytes(b"preserve-me")
+
+    with pytest.raises(FileExistsError, match="already exists"):
+        restore_inbox_backup(backup, destination)
+    assert destination.read_bytes() == b"preserve-me"
+
+
+def test_restore_rejects_missing_destination_directory(tmp_path: Path):
+    source = tmp_path / "source.sqlite3"
+    backup = tmp_path / "backup.sqlite3"
+    SQLiteObservationInbox(source)
+    create_inbox_backup(source, backup)
+
+    with pytest.raises(InboxBackupError, match="directory"):
+        restore_inbox_backup(backup, tmp_path / "missing-dir" / "restored.sqlite3")
+
+
+def test_restore_rejects_backup_as_its_own_destination(tmp_path: Path):
+    source = tmp_path / "source.sqlite3"
+    SQLiteObservationInbox(source)
+    backup = tmp_path / "backup.sqlite3"
+    create_inbox_backup(source, backup)
+
+    with pytest.raises(ValueError, match="differ"):
+        restore_inbox_backup(backup, backup)
+
+
+def test_restore_rejects_corrupt_or_non_inbox_backup_without_output(tmp_path: Path):
+    invalid_backup = tmp_path / "invalid.sqlite3"
+    invalid_backup.write_bytes(b"not sqlite")
+    destination = tmp_path / "restored.sqlite3"
+
+    with pytest.raises(InboxBackupError):
+        restore_inbox_backup(invalid_backup, destination)
+
+    assert not destination.exists()
+    assert list(tmp_path.glob(".restored.sqlite3.*.restore.tmp")) == []

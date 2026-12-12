@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import pytest
+
 from app.agent_connectors.contracts import (
     AgentIdentity,
     AgentObservation,
@@ -151,3 +153,55 @@ def test_sqlite_sink_persists_correlation_metadata_end_to_end(tmp_path):
     assert stored["after_sha256"] == "c" * 64
     assert stored["redaction_status"] == "redacted"
     assert stored["payload"]["data"]["api_token"] == "[REDACTED]"
+
+
+
+def test_sqlite_sink_rejects_tampered_evidence_digest():
+    event = normalize_observation(
+        make_observation(),
+        producer_id="producer-a",
+        source_instance_id="instance-a",
+    ).to_dict()
+    event["payload"]["evidence"]["canonical_sha256"] = "0" * 64
+
+    with pytest.raises(ValueError, match="digest does not match"):
+        SQLiteActivityEventSink(outbox=CapturingOutbox()).enqueue(
+            producer_id="producer-a",
+            idempotency_key="idempotency-tampered",
+            event=event,
+        )
+
+
+def test_sqlite_sink_does_not_assert_sanitization_for_missing_evidence_envelope():
+    event = normalize_observation(
+        make_observation(),
+        producer_id="producer-a",
+        source_instance_id="instance-a",
+    ).to_dict()
+    event["payload"].pop("evidence")
+
+    outbox = CapturingOutbox()
+    receipt = SQLiteActivityEventSink(outbox=outbox).enqueue(
+        producer_id="producer-a",
+        idempotency_key="idempotency-no-evidence",
+        event=event,
+    )
+
+    assert receipt["status"] == "queued"
+    assert outbox.event.redaction_status == "not_assessed"
+
+
+def test_sqlite_sink_rejects_incomplete_evidence_envelope():
+    event = normalize_observation(
+        make_observation(),
+        producer_id="producer-a",
+        source_instance_id="instance-a",
+    ).to_dict()
+    event["payload"]["evidence"] = {"status": "observed", "redactions": 0}
+
+    with pytest.raises(ValueError, match="evidence envelope is incomplete"):
+        SQLiteActivityEventSink(outbox=CapturingOutbox()).enqueue(
+            producer_id="producer-a",
+            idempotency_key="idempotency-incomplete-evidence",
+            event=event,
+        )

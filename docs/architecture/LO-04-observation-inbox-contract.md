@@ -234,3 +234,12 @@ Operational requirements remain:
 The restore verification checks SQLite integrity, required LO-04 tables, and equality of observation/conflict row counts against the source backup. Application-level recovery must additionally open the restored file through `SQLiteObservationInbox`, read pending observations, and compare pending/acknowledged/conflict statistics.
 
 This is an isolated recovery primitive only. It does not change `IA_LAB_OBSERVATION_INBOX_DB`, replace the active database, register connectors, activate Publisher, delete source data, or perform a production cutover. Operators must preserve the original source and backup until an independently approved recovery procedure is complete.
+
+## 17. Read-only backup inventory
+
+`inventory_inbox_backups(directory)` provides a non-destructive inventory of direct-child regular files with the `.sqlite3` suffix. Symlinks and other file types are ignored. Each candidate is checked with the same SQLite integrity and minimum-schema verification used for individual backups.
+
+The result reports candidate, verified, and invalid counts; filename; UTC modification timestamp; file size; and, for verified backups, observation/conflict row counts. Invalid candidates report only a safe error type, not database contents or exception details. A missing or non-directory inventory path fails with `InboxBackupError`.
+
+The inventory is diagnostic only. It does not establish backup freshness against a live source, prove off-host replication, compare backup contents to the active Inbox, enforce retention, or delete/modify files. Operators must not infer recoverability solely from a valid SQLite integrity check; application-level isolated restore remains a separate verification step.
+

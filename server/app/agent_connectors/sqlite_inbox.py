@@ -117,6 +117,47 @@ class SQLiteObservationInbox:
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
         self._initialize()
 
+    @classmethod
+    def from_environment(cls) -> "SQLiteObservationInbox":
+        """Build the Inbox from validated IA-LAB environment configuration.
+
+        Empty or unset limits preserve the unlimited default. Invalid values
+        fail closed during application startup rather than silently disabling
+        an operator-specified limit.
+        """
+        def optional_positive_int(name: str) -> int | None:
+            raw = os.getenv(name)
+            if raw is None or not raw.strip():
+                return None
+            try:
+                value = int(raw.strip(), 10)
+            except ValueError as exc:
+                raise ValueError(f"{name} must be a positive integer") from exc
+            if value < 1:
+                raise ValueError(f"{name} must be a positive integer")
+            return value
+
+        raw_timeout = os.getenv("IA_LAB_OBSERVATION_INBOX_BUSY_TIMEOUT_MS", "")
+        if raw_timeout.strip():
+            try:
+                busy_timeout_ms = int(raw_timeout.strip(), 10)
+            except ValueError as exc:
+                raise ValueError(
+                    "IA_LAB_OBSERVATION_INBOX_BUSY_TIMEOUT_MS must be an integer"
+                ) from exc
+        else:
+            busy_timeout_ms = _BUSY_TIMEOUT_MS
+
+        return cls(
+            busy_timeout_ms=busy_timeout_ms,
+            max_pending_global=optional_positive_int(
+                "IA_LAB_OBSERVATION_INBOX_MAX_PENDING_GLOBAL"
+            ),
+            max_pending_per_connector=optional_positive_int(
+                "IA_LAB_OBSERVATION_INBOX_MAX_PENDING_PER_CONNECTOR"
+            ),
+        )
+
     def _connect(self) -> sqlite3.Connection:
         db = sqlite3.connect(
             str(self.db_path), timeout=self._busy_timeout_ms / 1000.0, isolation_level=None,

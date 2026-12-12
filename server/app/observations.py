@@ -28,6 +28,35 @@ def observation_status(request: Request):
         raise HTTPException(status_code=409, detail=str(exc)) from exc
 
 
+@router.get("/inbox/status")
+def observation_inbox_status(request: Request):
+    inbox = getattr(request.app.state, "observation_inbox", None)
+    if inbox is None:
+        raise HTTPException(status_code=503, detail="Observation Inbox unavailable")
+    try:
+        limits = {
+            "max_pending_global": inbox.max_pending_global,
+            "max_pending_per_connector": inbox.max_pending_per_connector,
+            "busy_timeout_ms": inbox._busy_timeout_ms,
+        }
+        return {
+            "available": True,
+            "automatic_capture": False,
+            "limits": limits,
+            "queue": inbox.get_stats(),
+            "storage": inbox.get_storage_stats(),
+            "capacity": (
+                inbox.check_capacity(max_pending=inbox.max_pending_global)
+                if inbox.max_pending_global is not None else None
+            ),
+        }
+    except Exception as exc:
+        raise HTTPException(
+            status_code=503,
+            detail=f"Observation Inbox status unavailable ({type(exc).__name__})",
+        ) from exc
+
+
 @router.get("/connectors")
 def observation_connectors(request: Request):
     try:

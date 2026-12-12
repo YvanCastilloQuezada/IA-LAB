@@ -34,7 +34,7 @@ def make_publisher(tmp_path, handler, *, timeout=2, lease=10):
     client = httpx.AsyncClient(transport=transport, timeout=timeout)
     publisher = LocalEventPublisher(
         outbox,
-        "http://ledger.test",
+        "https://ledger.test",
         client,
         lease_seconds=lease,
         timeout_seconds=timeout,
@@ -206,7 +206,7 @@ def test_lease_must_exceed_timeout(tmp_path):
     with pytest.raises(ValueError):
         LocalEventPublisher(
             outbox,
-            "http://ledger.test",
+            "https://ledger.test",
             client,
             lease_seconds=5,
             timeout_seconds=5,
@@ -233,7 +233,7 @@ def test_payload_identity_mismatch_is_rejected_without_http_publish(tmp_path):
 
     publisher = LocalEventPublisher(
         outbox,
-        "http://ledger.test",
+        "https://ledger.test",
         NoNetworkClient(),
         lease_seconds=10,
         timeout_seconds=2,
@@ -277,7 +277,7 @@ def test_ack_then_local_crash_recovers_through_duplicate_ack(tmp_path):
 
     publisher = LocalEventPublisher(
         outbox,
-        "http://ledger.test",
+        "https://ledger.test",
         client,
         lease_seconds=10,
         timeout_seconds=2,
@@ -411,7 +411,7 @@ def test_total_request_timeout_keeps_event_pending(tmp_path):
         async with httpx.AsyncClient(transport=transport, timeout=5) as client:
             publisher = LocalEventPublisher(
                 outbox,
-                "http://ledger.test",
+                "https://ledger.test",
                 client,
                 lease_seconds=2,
                 timeout_seconds=0.03,
@@ -440,7 +440,7 @@ def test_invalid_total_timeout_is_rejected(tmp_path, timeout):
         with pytest.raises(ValueError):
             LocalEventPublisher(
                 outbox,
-                "http://ledger.test",
+                "https://ledger.test",
                 client,
                 lease_seconds=60,
                 timeout_seconds=timeout,
@@ -456,7 +456,7 @@ def test_total_timeout_is_stored(tmp_path):
     try:
         publisher = LocalEventPublisher(
             outbox,
-            "http://ledger.test",
+            "https://ledger.test",
             client,
             lease_seconds=10,
             timeout_seconds=2.5,
@@ -518,7 +518,7 @@ def test_timeout_after_ledger_record_recovers_through_idempotent_ack(tmp_path):
         ) as client:
             publisher = LocalEventPublisher(
                 outbox,
-                "http://ledger.test",
+                "https://ledger.test",
                 client,
                 batch_size=1,
                 lease_seconds=2,
@@ -622,7 +622,7 @@ def test_publisher_rejects_boolean_integer_parameters(
         with pytest.raises(ValueError):
             LocalEventPublisher(
                 outbox,
-                "http://ledger.test",
+                "https://ledger.test",
                 client,
                 **kwargs,
             )
@@ -767,7 +767,7 @@ def test_run_once_reports_sqlite_initialization_error(monkeypatch, capsys):
     import app.publish_local_outbox as cli
 
     monkeypatch.setenv("IA_LAB_PUBLISH", "true")
-    monkeypatch.setenv("IA_LAB_LEDGER_URL", "http://ledger.test")
+    monkeypatch.setenv("IA_LAB_LEDGER_URL", "https://ledger.test")
     monkeypatch.setenv("IA_LAB_ACTIVITY_INGEST_TOKEN", "t" * 43)
 
     def broken_outbox(*args, **kwargs):
@@ -788,7 +788,7 @@ def test_run_loop_reports_sqlite_initialization_error(monkeypatch, capsys):
     import app.publish_local_outbox as cli
 
     monkeypatch.setenv("IA_LAB_PUBLISH", "true")
-    monkeypatch.setenv("IA_LAB_LEDGER_URL", "http://ledger.test")
+    monkeypatch.setenv("IA_LAB_LEDGER_URL", "https://ledger.test")
 
     def broken_outbox(*args, **kwargs):
         raise sqlite3.OperationalError("simulated database failure")
@@ -868,3 +868,66 @@ def test_cli_requires_service_auth_token(monkeypatch):
     monkeypatch.delenv("IA_LAB_ACTIVITY_INGEST_TOKEN", raising=False)
     with pytest.raises(ValueError, match="IA_LAB_ACTIVITY_INGEST_TOKEN"):
         cli.publisher_configuration()
+
+
+@pytest.mark.parametrize("status", [401, 403])
+def test_authentication_rejection_is_permanent_and_does_not_leak_token(tmp_path, status):
+    secret = "s" * 43
+
+    def handler(request):
+        assert request.headers["Authorization"] == f"Bearer {secret}"
+        return httpx.Response(status, text="credentials rejected")
+
+    async def scenario():
+        outbox = SQLiteEventOutbox(tmp_path / f"auth-{status}.sqlite3")
+        outbox.enqueue(make_event())
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+            publisher = LocalEventPublisher(
+                outbox, "https://ledger.test", client,
+                lease_seconds=10, timeout_seconds=2, auth_token=secret,
+            )
+            result = await publisher.publish_once()
+        return result, read_row(outbox)
+
+    result, row = asyncio.run(scenario())
+    assert result["failed"] == 1
+    assert result["retryable"] == 0
+    assert row["status"] == "failed"
+    assert secret not in str(row)
+
+
+@pytest.mark.parametrize("url", [
+    "http://ledger.test",
+    "http://192.0.2.10",
+    "ftp://ledger.test",
+    "https://user:pass@ledger.test",
+    "https://ledger.test/path?token=x",
+])
+def test_publisher_rejects_unsafe_ledger_urls(tmp_path, url):
+    outbox = SQLiteEventOutbox(tmp_path / "unsafe-url.sqlite3")
+    client = httpx.AsyncClient()
+    try:
+        with pytest.raises(ValueError):
+            LocalEventPublisher(
+                outbox, url, client,
+                lease_seconds=10, timeout_seconds=2,
+            )
+    finally:
+        asyncio.run(client.aclose())
+
+
+@pytest.mark.parametrize("url", [
+    "http://localhost", "http://127.0.0.1:8000", "http://[::1]:8000",
+    "https://ledger.test",
+])
+def test_publisher_accepts_https_or_loopback_http_urls(tmp_path, url):
+    outbox = SQLiteEventOutbox(tmp_path / "safe-url.sqlite3")
+    client = httpx.AsyncClient()
+    try:
+        publisher = LocalEventPublisher(
+            outbox, url, client,
+            lease_seconds=10, timeout_seconds=2,
+        )
+        assert publisher.endpoint.startswith(url + "/api/")
+    finally:
+        asyncio.run(client.aclose())

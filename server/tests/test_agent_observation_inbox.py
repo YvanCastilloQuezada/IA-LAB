@@ -294,3 +294,46 @@ def test_concurrent_processes_deduplicate_same_observation_atomically(tmp_path: 
     reopened = SQLiteObservationInbox(path)
     assert reopened.get_stats(connector_id="concurrent-agent")["pending"] == 1
     assert reopened.collect_pending(connector_id="concurrent-agent") == (make_observation(),)
+
+
+def test_inbox_fails_closed_when_sqlite_rejects_durable_insert(tmp_path: Path):
+    import sqlite3
+
+    path = tmp_path / "inbox.sqlite3"
+    inbox = SQLiteObservationInbox(path)
+    with sqlite3.connect(path) as db:
+        db.execute("""
+            CREATE TRIGGER reject_inbox_insert
+            BEFORE INSERT ON observation_inbox
+            BEGIN
+                SELECT RAISE(ABORT, 'simulated storage write rejection');
+            END
+        """)
+
+    with pytest.raises(sqlite3.IntegrityError):
+        inbox.put(connector_id="connector-a", observation=make_observation())
+
+    assert inbox.get_stats(connector_id="connector-a")["pending"] == 0
+
+
+def test_corrupt_durable_observation_fails_closed_on_collection(tmp_path: Path):
+    import sqlite3
+    import hashlib
+    import json
+
+    path = tmp_path / "inbox.sqlite3"
+    inbox = SQLiteObservationInbox(path)
+    inbox.put(connector_id="connector-a", observation=make_observation())
+    corrupt = "{not-valid-json"
+    digest = hashlib.sha256(corrupt.encode("utf-8")).hexdigest()
+    with sqlite3.connect(path) as db:
+        db.execute(
+            "UPDATE observation_inbox SET observation_json=?, canonical_sha256=? WHERE connector_id=?",
+            (corrupt, digest, "connector-a"),
+        )
+
+    from app.agent_connectors.sqlite_inbox import ObservationInboxError
+    with pytest.raises(ObservationInboxError, match="corrupt"):
+        inbox.collect_pending(connector_id="connector-a")
+    assert inbox.get_stats(connector_id="connector-a")["pending"] == 1
+

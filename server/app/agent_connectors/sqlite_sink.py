@@ -2,10 +2,60 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
+import hashlib
+import json
+import re
 from typing import Any
 
 from app.project_memory import ActivityEventInput
 from app.local_observer_outbox import SQLiteEventOutbox
+
+
+def _validated_redaction_status(payload: Mapping[str, Any], event: Mapping[str, Any]) -> str:
+    """Verify the evidence envelope against the sanitized data before asserting sanitization."""
+    envelope = payload.get("evidence")
+    if envelope is None:
+        return "not_assessed"
+    if not isinstance(envelope, Mapping):
+        raise ValueError("evidence envelope must be a mapping")
+
+    required = {"redactions", "canonical_sha256", "byte_length", "status"}
+    if not required.issubset(envelope):
+        raise ValueError("evidence envelope is incomplete")
+
+    redactions = envelope["redactions"]
+    byte_length = envelope["byte_length"]
+    digest = envelope["canonical_sha256"]
+    status = envelope["status"]
+
+    if isinstance(redactions, bool) or not isinstance(redactions, int) or redactions < 0:
+        raise ValueError("evidence redactions must be a non-negative integer")
+    if isinstance(byte_length, bool) or not isinstance(byte_length, int) or byte_length < 0:
+        raise ValueError("evidence byte_length must be a non-negative integer")
+    if not isinstance(digest, str) or re.fullmatch(r"[0-9a-f]{64}", digest) is None:
+        raise ValueError("evidence canonical_sha256 must be a lowercase SHA-256 digest")
+    if status not in {"observed", "reported", "inferred", "unknown"}:
+        raise ValueError("evidence status is invalid")
+    if event.get("evidence_status") != status:
+        raise ValueError("event evidence_status does not match its evidence envelope")
+
+    try:
+        encoded = json.dumps(
+            payload.get("data"),
+            ensure_ascii=False,
+            sort_keys=True,
+            separators=(",", ":"),
+            allow_nan=False,
+        ).encode("utf-8")
+    except (TypeError, ValueError) as exc:
+        raise ValueError("sanitized evidence data is not canonical JSON") from exc
+
+    if len(encoded) != byte_length:
+        raise ValueError("evidence byte_length does not match sanitized data")
+    if hashlib.sha256(encoded).hexdigest() != digest:
+        raise ValueError("evidence digest does not match sanitized data")
+
+    return "redacted" if redactions > 0 else "sanitized"
 
 
 class SQLiteActivityEventSink:
@@ -67,15 +117,7 @@ class SQLiteActivityEventSink:
             "before_sha256": event.get("before_sha256"),
             "after_sha256": event.get("after_sha256"),
             "payload": ledger_payload,
-            "redaction_status": (
-                "redacted"
-                if isinstance(payload.get("evidence"), Mapping)
-                and payload["evidence"].get("redactions", 0) > 0
-                else "sanitized"
-                if isinstance(payload.get("evidence"), Mapping)
-                and payload["evidence"].get("status") in {"observed", "reported", "inferred", "unknown"}
-                else "not_assessed"
-            ),
+            "redaction_status": _validated_redaction_status(payload, event),
         })
         receipt = self.outbox.enqueue(
             ledger_event, producer_id=producer_id,

@@ -1,3 +1,4 @@
+import os
 import sqlite3
 from datetime import date
 
@@ -8,7 +9,8 @@ from app.project_memory import build_schedule_variance, calculate_project_schedu
 from app.system import read_gpu_snapshot
 
 
-client = TestClient(app)
+os.environ.setdefault('IA_LAB_ACTIVITY_INGEST_TOKEN', 't' * 43)
+client = TestClient(app, headers={'Authorization': 'Bearer ' + 't' * 43})
 
 
 def test_health_contract():

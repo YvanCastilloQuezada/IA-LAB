@@ -1,3 +1,5 @@
+import hashlib
+
 import pytest
 
 from app.agent_connectors.sqlite_sink import SQLiteActivityEventSink
@@ -27,8 +29,8 @@ def sample_event(*, summary="agent-x: agent_result"):
             "data": {"exit_code": 0},
             "evidence": {
                 "redactions": 0,
-                "canonical_sha256": "a" * 64,
-                "byte_length": 14,
+                "canonical_sha256": hashlib.sha256(b'{"exit_code":0}').hexdigest(),
+                "byte_length": len(b'{"exit_code":0}'),
                 "status": "reported",
             },
         },

@@ -26,6 +26,7 @@ class LocalEventPublisher:
         batch_size: int = 25,
         lease_seconds: int = 60,
         timeout_seconds: float = 20,
+        auth_token: str | None = None,
     ) -> None:
         if not isinstance(ledger_url, str) or not ledger_url.strip():
             raise ValueError("ledger_url is required")
@@ -53,6 +54,9 @@ class LocalEventPublisher:
         self.batch_size = batch_size
         self.lease_seconds = lease_seconds
         self.timeout_seconds = float(timeout_seconds)
+        if auth_token is not None and (not isinstance(auth_token, str) or len(auth_token) < 32):
+            raise ValueError('auth_token must contain at least 32 characters')
+        self.auth_token = auth_token
 
     @staticmethod
     def _retry_after(response: httpx.Response) -> float:
@@ -190,6 +194,7 @@ class LocalEventPublisher:
                         headers={
                             "Content-Type": "application/json",
                             "Idempotency-Key": idempotency_key,
+                            **({"Authorization": f"Bearer {self.auth_token}"} if self.auth_token is not None else {}),
                         },
                     )
             except (

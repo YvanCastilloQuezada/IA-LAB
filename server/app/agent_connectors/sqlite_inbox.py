@@ -226,3 +226,62 @@ class SQLiteObservationInbox:
         for row in rows:
             stats[row["status"]] = int(row["n"])
         return stats
+
+
+class SQLiteInboxConnector:
+    """Connector facade that durably accepts observations into a SQLite Inbox.
+
+    Producers call ingest() with an already-constructed observation. The
+    lifecycle reads pending observations from the Inbox and acknowledges them
+    only after the normalized event is durably queued in the Event Outbox.
+    This class does not discover agents or capture external activity.
+    """
+
+    def __init__(
+        self,
+        *,
+        connector_id: str,
+        display_name: str,
+        inbox: SQLiteObservationInbox,
+        capabilities=None,
+    ) -> None:
+        from .base import ConnectorCapabilities
+
+        self.connector_id = _validate_text(connector_id, "connector_id")
+        self.display_name = _validate_text(display_name, "display_name")
+        if not isinstance(inbox, SQLiteObservationInbox):
+            raise TypeError("inbox must be a SQLiteObservationInbox")
+        self._inbox = inbox
+        self.capabilities = capabilities or ConnectorCapabilities()
+        if not isinstance(self.capabilities, ConnectorCapabilities):
+            raise TypeError("capabilities must be ConnectorCapabilities")
+
+    def health(self) -> bool:
+        try:
+            self._inbox.get_stats(connector_id=self.connector_id)
+            return True
+        except Exception:
+            return False
+
+    def ingest(self, observation: AgentObservation) -> ObservationInboxReceipt:
+        """Return only after the observation has been durably committed."""
+        return self._inbox.put(
+            connector_id=self.connector_id,
+            observation=observation,
+        )
+
+    def collect(self):
+        """Compatibility read; non-destructive by design."""
+        return self.collect_pending()
+
+    def collect_pending(self, limit: int = 100) -> tuple[AgentObservation, ...]:
+        return self._inbox.collect_pending(
+            connector_id=self.connector_id,
+            limit=limit,
+        )
+
+    def acknowledge(self, observation_ids) -> int:
+        return self._inbox.acknowledge(
+            connector_id=self.connector_id,
+            observation_ids=tuple(observation_ids),
+        )

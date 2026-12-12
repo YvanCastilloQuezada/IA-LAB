@@ -158,6 +158,10 @@ class SQLiteObservationInbox:
             ),
         )
 
+    @property
+    def busy_timeout_ms(self) -> int:
+        return self._busy_timeout_ms
+
     def _connect(self) -> sqlite3.Connection:
         db = sqlite3.connect(
             str(self.db_path), timeout=self._busy_timeout_ms / 1000.0, isolation_level=None,

@@ -828,3 +828,41 @@ def test_sqlite_error_during_cycle_does_not_stop_worker():
         return calls
 
     assert asyncio.run(scenario()) == 2
+
+
+def test_publisher_sends_configured_bearer_token(tmp_path):
+    token = "a" * 43
+    seen = []
+
+    def handler(request):
+        seen.append(request.headers.get("Authorization"))
+        return httpx.Response(200, json={"recorded": True, "event_id": "authenticated-central-event"})
+
+    async def scenario():
+        outbox = SQLiteEventOutbox(tmp_path / "authenticated-outbox.sqlite3")
+        outbox.enqueue(make_event())
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+            publisher = LocalEventPublisher(outbox, "https://ledger.test", client, lease_seconds=10, timeout_seconds=2, auth_token=token)
+            return await publisher.publish_once()
+
+    result = asyncio.run(scenario())
+    assert result["delivered"] == 1
+    assert seen == [f"Bearer {token}"]
+
+
+def test_publisher_rejects_short_auth_token(tmp_path):
+    outbox = SQLiteEventOutbox(tmp_path / "short-token.sqlite3")
+    client = httpx.AsyncClient()
+    try:
+        with pytest.raises(ValueError):
+            LocalEventPublisher(outbox, "https://ledger.test", client, lease_seconds=10, timeout_seconds=2, auth_token="short")
+    finally:
+        asyncio.run(client.aclose())
+
+
+def test_cli_requires_service_auth_token(monkeypatch):
+    import app.publish_local_outbox as cli
+    monkeypatch.setenv("IA_LAB_LEDGER_URL", "https://ledger.test")
+    monkeypatch.delenv("IA_LAB_ACTIVITY_INGEST_TOKEN", raising=False)
+    with pytest.raises(ValueError, match="IA_LAB_ACTIVITY_INGEST_TOKEN"):
+        cli.publisher_configuration()

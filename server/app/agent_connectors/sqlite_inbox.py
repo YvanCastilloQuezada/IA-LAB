@@ -28,6 +28,27 @@ class ObservationInboxError(RuntimeError):
     """Base error for durable observation inbox operations."""
 
 
+class InboxCapacityExceeded(ObservationInboxError):
+    """A configured pending-observation admission limit has been reached."""
+
+    def __init__(self, *, scope: str, limit: int, pending: int) -> None:
+        self.scope = scope
+        self.limit = limit
+        self.pending = pending
+        super().__init__(
+            f"observation inbox capacity reached for {scope}: "
+            f"{pending} pending, limit {limit}"
+        )
+
+
+def _validate_capacity_limit(value: int | None, name: str) -> int | None:
+    if value is None:
+        return None
+    if isinstance(value, bool) or not isinstance(value, int) or value < 1:
+        raise ValueError(f"{name} must be a positive integer or None")
+    return value
+
+
 def _canonical(value: Any) -> str:
     try:
         return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False)
@@ -68,10 +89,21 @@ def _observation_from_dict(value: dict[str, Any]) -> AgentObservation:
 class SQLiteObservationInbox:
     """Durable, non-destructive queue keyed by connector and observation identity."""
 
-    def __init__(self, db_path: str | Path | None = None, *, busy_timeout_ms: int = _BUSY_TIMEOUT_MS) -> None:
+    def __init__(
+        self,
+        db_path: str | Path | None = None,
+        *,
+        busy_timeout_ms: int = _BUSY_TIMEOUT_MS,
+        max_pending_global: int | None = None,
+        max_pending_per_connector: int | None = None,
+    ) -> None:
         if isinstance(busy_timeout_ms, bool) or not isinstance(busy_timeout_ms, int) or not 1 <= busy_timeout_ms <= 30_000:
             raise ValueError("busy_timeout_ms must be an integer between 1 and 30000")
         self._busy_timeout_ms = busy_timeout_ms
+        self.max_pending_global = _validate_capacity_limit(max_pending_global, "max_pending_global")
+        self.max_pending_per_connector = _validate_capacity_limit(
+            max_pending_per_connector, "max_pending_per_connector"
+        )
         configured = os.getenv("IA_LAB_OBSERVATION_INBOX_DB", "").strip()
         root = Path(__file__).resolve().parents[1]
         path = Path(db_path).expanduser() if db_path is not None else (
@@ -172,6 +204,26 @@ class SQLiteObservationInbox:
                     """, (connector_id, observation.observation_id, existing["canonical_sha256"], digest))
                     db.commit()
                     return ObservationInboxReceipt(connector_id, observation.observation_id, "conflict", digest)
+                if self.max_pending_global is not None:
+                    global_pending = int(db.execute(
+                        "SELECT COUNT(*) FROM observation_inbox WHERE status='pending'"
+                    ).fetchone()[0])
+                    if global_pending >= self.max_pending_global:
+                        raise InboxCapacityExceeded(
+                            scope="global", limit=self.max_pending_global, pending=global_pending
+                        )
+                if self.max_pending_per_connector is not None:
+                    connector_pending = int(db.execute(
+                        "SELECT COUNT(*) FROM observation_inbox "
+                        "WHERE connector_id=? AND status='pending'",
+                        (connector_id,),
+                    ).fetchone()[0])
+                    if connector_pending >= self.max_pending_per_connector:
+                        raise InboxCapacityExceeded(
+                            scope=connector_id,
+                            limit=self.max_pending_per_connector,
+                            pending=connector_pending,
+                        )
                 db.execute("""
                     INSERT INTO observation_inbox
                     (connector_id, observation_id, observation_json, canonical_sha256, status)

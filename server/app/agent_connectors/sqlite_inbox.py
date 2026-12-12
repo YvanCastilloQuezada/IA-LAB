@@ -247,6 +247,45 @@ class SQLiteObservationInbox:
         return stats
 
 
+    def check_capacity(
+        self,
+        *,
+        max_pending: int,
+        connector_id: str | None = None,
+    ) -> dict[str, int | bool | str | None]:
+        """Read-only capacity assessment; does not reserve space or reject writes."""
+        if isinstance(max_pending, bool) or not isinstance(max_pending, int) or max_pending < 1:
+            raise ValueError("max_pending must be a positive integer")
+        if connector_id is not None:
+            _validate_text(connector_id, "connector_id")
+        with closing(self._connect()) as db:
+            if connector_id is None:
+                pending = int(db.execute(
+                    "SELECT COUNT(*) FROM observation_inbox WHERE status='pending'"
+                ).fetchone()[0])
+                conflicts = int(db.execute(
+                    "SELECT COUNT(*) FROM observation_inbox_conflicts"
+                ).fetchone()[0])
+            else:
+                pending = int(db.execute(
+                    "SELECT COUNT(*) FROM observation_inbox WHERE connector_id=? AND status='pending'",
+                    (connector_id,),
+                ).fetchone()[0])
+                conflicts = int(db.execute(
+                    "SELECT COUNT(*) FROM observation_inbox_conflicts WHERE connector_id=?",
+                    (connector_id,),
+                ).fetchone()[0])
+        remaining = max(0, max_pending - pending)
+        return {
+            "scope": connector_id,
+            "pending": pending,
+            "max_pending": max_pending,
+            "remaining": remaining,
+            "at_capacity": pending >= max_pending,
+            "conflicts": conflicts,
+        }
+
+
     def get_storage_stats(self, *, connector_id: str | None = None) -> dict[str, int]:
         """Return read-only queue and SQLite storage measurements.
 

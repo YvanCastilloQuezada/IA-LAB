@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 from pathlib import Path
+import multiprocessing
+
 
 import pytest
 
@@ -22,6 +24,16 @@ def make_observation(*, observation_id: str = "obs-1", data=None, occurred_at="2
         evidence_status=EvidenceStatus.REPORTED, source="test-adapter",
         data=data or {"result": "completed"},
     )
+
+
+
+def _concurrent_inbox_put(db_path: str, barrier, ready, results) -> None:
+    # Each worker owns a separate process and SQLite connection.
+    inbox = SQLiteObservationInbox(db_path)
+    ready.put(True)
+    barrier.wait(timeout=15)
+    receipt = inbox.put(connector_id="concurrent-agent", observation=make_observation())
+    results.put(receipt.status)
 
 
 def test_inbox_persists_across_reopen_and_returns_identical_duplicate(tmp_path: Path):
@@ -255,3 +267,30 @@ def test_pending_inbox_observation_survives_connector_and_lifecycle_restart(tmp_
     assert result["totals"]["acknowledged"] == 1
     assert restarted_inbox.get_stats(connector_id="durable-agent")["pending"] == 0
     assert len(outbox.list_pending()) == 1
+
+
+def test_concurrent_processes_deduplicate_same_observation_atomically(tmp_path: Path):
+    context = multiprocessing.get_context("spawn")
+    path = tmp_path / "concurrent-inbox.sqlite3"
+    SQLiteObservationInbox(path)  # Initialize schema before worker startup.
+    barrier = context.Barrier(2)
+    ready = context.Queue()
+    results = context.Queue()
+    workers = [
+        context.Process(target=_concurrent_inbox_put, args=(str(path), barrier, ready, results))
+        for _ in range(2)
+    ]
+
+    for worker in workers:
+        worker.start()
+    for _ in workers:
+        assert ready.get(timeout=20) is True
+    statuses = [results.get(timeout=20) for _ in workers]
+    for worker in workers:
+        worker.join(timeout=20)
+        assert worker.exitcode == 0
+
+    assert sorted(statuses) == ["accepted", "duplicate"]
+    reopened = SQLiteObservationInbox(path)
+    assert reopened.get_stats(connector_id="concurrent-agent")["pending"] == 1
+    assert reopened.collect_pending(connector_id="concurrent-agent") == (make_observation(),)

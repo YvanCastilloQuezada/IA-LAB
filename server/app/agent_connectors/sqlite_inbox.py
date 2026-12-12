@@ -68,7 +68,10 @@ def _observation_from_dict(value: dict[str, Any]) -> AgentObservation:
 class SQLiteObservationInbox:
     """Durable, non-destructive queue keyed by connector and observation identity."""
 
-    def __init__(self, db_path: str | Path | None = None) -> None:
+    def __init__(self, db_path: str | Path | None = None, *, busy_timeout_ms: int = _BUSY_TIMEOUT_MS) -> None:
+        if isinstance(busy_timeout_ms, bool) or not isinstance(busy_timeout_ms, int) or not 1 <= busy_timeout_ms <= 30_000:
+            raise ValueError("busy_timeout_ms must be an integer between 1 and 30000")
+        self._busy_timeout_ms = busy_timeout_ms
         configured = os.getenv("IA_LAB_OBSERVATION_INBOX_DB", "").strip()
         root = Path(__file__).resolve().parents[1]
         path = Path(db_path).expanduser() if db_path is not None else (
@@ -83,9 +86,11 @@ class SQLiteObservationInbox:
         self._initialize()
 
     def _connect(self) -> sqlite3.Connection:
-        db = sqlite3.connect(str(self.db_path), timeout=10.0, isolation_level=None)
+        db = sqlite3.connect(
+            str(self.db_path), timeout=self._busy_timeout_ms / 1000.0, isolation_level=None,
+        )
         db.row_factory = sqlite3.Row
-        db.execute("PRAGMA busy_timeout = 10000")
+        db.execute(f"PRAGMA busy_timeout = {self._busy_timeout_ms}")
         db.execute("PRAGMA foreign_keys = ON")
         return db
 

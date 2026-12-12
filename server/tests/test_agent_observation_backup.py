@@ -103,15 +103,11 @@ def test_verification_rejects_non_inbox_sqlite_database(tmp_path: Path):
         verify_inbox_backup(invalid)
 
 
-def test_failed_backup_removes_temporary_file(tmp_path: Path, monkeypatch):
-    source = tmp_path / "source.sqlite3"
+def test_failed_backup_removes_temporary_file(tmp_path: Path):
+    source = tmp_path / "corrupt-source.sqlite3"
     destination = tmp_path / "backup.sqlite3"
-    SQLiteObservationInbox(source)
+    source.write_bytes(b"not a SQLite database")
 
-    def fail_backup(self, target, pages=0, progress=None, name="main"):
-        raise sqlite3.OperationalError("simulated backup failure")
-
-    monkeypatch.setattr(sqlite3.Connection, "backup", fail_backup)
     with pytest.raises(InboxBackupError, match="operation failed"):
         create_inbox_backup(source, destination)
 

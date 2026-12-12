@@ -113,6 +113,50 @@ def test_database_path_cannot_alias_memory_or_outbox(tmp_path: Path, monkeypatch
 
 
 
+
+def test_capacity_assessment_reports_remaining_and_full_without_mutation(tmp_path: Path):
+    inbox = SQLiteObservationInbox(tmp_path / "inbox.sqlite3")
+    first = make_observation(observation_id="obs-1")
+    second = make_observation(observation_id="obs-2")
+    inbox.put(connector_id="connector-a", observation=first)
+
+    below = inbox.check_capacity(max_pending=2, connector_id="connector-a")
+    assert below == {
+        "scope": "connector-a",
+        "pending": 1,
+        "max_pending": 2,
+        "remaining": 1,
+        "at_capacity": False,
+        "conflicts": 0,
+    }
+
+    inbox.put(connector_id="connector-a", observation=second)
+    full = inbox.check_capacity(max_pending=2, connector_id="connector-a")
+    assert full["pending"] == 2
+    assert full["remaining"] == 0
+    assert full["at_capacity"] is True
+    assert inbox.get_stats(connector_id="connector-a")["pending"] == 2
+
+
+def test_capacity_assessment_supports_global_scope_and_validates_limit(tmp_path: Path):
+    inbox = SQLiteObservationInbox(tmp_path / "inbox.sqlite3")
+    inbox.put(connector_id="connector-a", observation=make_observation())
+    inbox.put(
+        connector_id="connector-b",
+        observation=make_observation(observation_id="obs-2"),
+    )
+
+    global_status = inbox.check_capacity(max_pending=3)
+    assert global_status["scope"] is None
+    assert global_status["pending"] == 2
+    assert global_status["remaining"] == 1
+    assert global_status["at_capacity"] is False
+
+    for invalid in (0, -1, True, 1.5):
+        with pytest.raises(ValueError, match="max_pending"):
+            inbox.check_capacity(max_pending=invalid)
+
+
 def test_storage_stats_report_queue_and_sqlite_file_metrics_without_mutation(tmp_path: Path):
     inbox_path = tmp_path / "inbox.sqlite3"
     inbox = SQLiteObservationInbox(inbox_path)

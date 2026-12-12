@@ -129,10 +129,23 @@ class SQLiteObservationInbox:
         _validate_text(connector_id, "connector_id")
         if not isinstance(observation, AgentObservation):
             raise TypeError("observation must be an AgentObservation")
-        safe = sanitize_evidence(dict(observation.data), evidence_status=observation.evidence_status, max_bytes=MAX_EVIDENCE_BYTES)
+        # Enforce the smaller evidence budget on the evidence payload first.
+        safe_data = sanitize_evidence(
+            dict(observation.data),
+            evidence_status=observation.evidence_status,
+            max_bytes=MAX_EVIDENCE_BYTES,
+        )
         record = observation.to_dict()
-        record["data"] = safe.data
-        canonical = _canonical(record)
+        record["data"] = safe_data.data
+        # Raw metadata is also untrusted: evidence_ref, file_path, source and
+        # nested identity/session fields may contain credentials or sensitive paths.
+        # Sanitize the complete record before it crosses the durable boundary.
+        safe_record = sanitize_evidence(
+            record,
+            evidence_status=observation.evidence_status,
+            max_bytes=MAX_OBSERVATION_BYTES,
+        )
+        canonical = _canonical(safe_record.data)
         if len(canonical.encode("utf-8")) > MAX_OBSERVATION_BYTES:
             raise ValueError(f"observation exceeds {MAX_OBSERVATION_BYTES} bytes")
         digest = hashlib.sha256(canonical.encode("utf-8")).hexdigest()

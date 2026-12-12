@@ -56,19 +56,28 @@ class AgentEventLedgerBridge:
 
         # Defense in depth: sanitize payload again at the persistence boundary.
         original_payload = dict(event.payload)
-        original_data = original_payload.get("data", {})
-        if not isinstance(original_data, Mapping):
+        # Sanitize every payload field, not only "data": callers can mutate a
+        # frozen event at runtime or supply an unsafe object at this boundary.
+        safe_payload = sanitize_evidence(
+            original_payload,
+            evidence_status=event.evidence_status,
+            max_bytes=self._max_event_bytes,
+        )
+        safe_data_value = safe_payload.data.get("data", {})
+        if not isinstance(safe_data_value, Mapping):
             raise LedgerBridgeError("event payload data must be a mapping")
+        # The evidence envelope describes only the canonical data object; payload
+        # metadata is sanitized independently but is not included in that digest.
         safe_data = sanitize_evidence(
-            dict(original_data),
+            dict(safe_data_value),
             evidence_status=event.evidence_status,
             max_bytes=self._max_event_bytes,
         )
         record = event.to_dict()
-        record_payload = dict(record["payload"])
+        record_payload = dict(safe_payload.data)
         record_payload["data"] = safe_data.data
         record_payload["evidence"] = {
-            "redactions": safe_data.redactions,
+            "redactions": safe_payload.redactions,
             "canonical_sha256": safe_data.canonical_sha256,
             "byte_length": safe_data.byte_length,
             "status": safe_data.evidence_status,

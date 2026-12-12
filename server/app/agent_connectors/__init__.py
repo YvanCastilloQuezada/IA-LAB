@@ -11,10 +11,13 @@ from .contracts import (
 from .normalizer import normalize_observation
 from .registry import ConnectorRegistry, ConnectorRegistryError
 from .lifecycle import ConnectorLifecycle, ConnectorPollResult
+from .inbox import ObservationInbox, ObservationInboxReceipt
+from .sqlite_inbox import SQLiteObservationInbox, ObservationInboxError
 
 __all__ = [
     "AgentConnector", "ConnectorCapabilities", "AgentIdentity", "AgentObservation",
     "AgentSession", "EvidenceStatus", "NormalizedAgentEvent", "ObservationKind",
     "normalize_observation", "ConnectorRegistry", "ConnectorRegistryError",
-    "ConnectorLifecycle", "ConnectorPollResult",
+    "ConnectorLifecycle", "ConnectorPollResult", "ObservationInbox",
+    "ObservationInboxReceipt", "SQLiteObservationInbox", "ObservationInboxError",
 ]

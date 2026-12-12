@@ -98,6 +98,17 @@ A content digest establishes consistency of stored bytes; it does not authentica
 
 ## 7. Atomic admission limits
 
+The application initializes this Inbox during API startup through `SQLiteObservationInbox.from_environment()` and exposes the instance as `app.state.observation_inbox`. This makes configuration available to explicitly wired ingestion adapters; it does not discover or register any external connector.
+
+Supported environment variables:
+
+- `IA_LAB_OBSERVATION_INBOX_DB`: dedicated SQLite path (existing default applies when unset).
+- `IA_LAB_OBSERVATION_INBOX_BUSY_TIMEOUT_MS`: bounded busy timeout in milliseconds (default 10000; valid range 1–30000).
+- `IA_LAB_OBSERVATION_INBOX_MAX_PENDING_GLOBAL`: optional positive integer global pending limit.
+- `IA_LAB_OBSERVATION_INBOX_MAX_PENDING_PER_CONNECTOR`: optional positive integer per-connector pending limit.
+
+Unset or blank capacity variables preserve unlimited behavior. Invalid nonblank values fail startup; they are never silently interpreted as disabled limits. Every process writing to the same Inbox must use identical capacity settings. The Inbox still does not register an agent source or imply automatic observation capture.
+
 The SQLite Inbox accepts optional constructor limits `max_pending_global` and `max_pending_per_connector`. Both default to `None`, preserving the previous unlimited behavior unless an operator explicitly configures a positive integer.
 
 For a new observation identity, `put()` checks configured pending counts after acquiring `BEGIN IMMEDIATE` and before inserting. Because the count and insert occur under the same SQLite write transaction, concurrent producers sharing the database cannot both consume the final available slot. When a limit is reached, the operation raises `InboxCapacityExceeded` and rolls back without creating an observation row.

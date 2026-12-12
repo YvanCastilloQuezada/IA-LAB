@@ -268,3 +268,13 @@ Off-host durability is a separate acceptance gate. A copy is not considered off-
 
 Acceptance evidence for a future operational policy must include the approved policy values, read-only retention-plan tests, deletion guard tests (if deletion is authorized), an independently sourced restore drill, and a documented operator recovery procedure. Until then, retention and off-host disaster recovery remain unimplemented and must be reported as such.
 
+
+## 19. Read-only retention planner
+
+`plan_inbox_backup_retention(inventory, max_age_days=..., min_verified_restore_points=..., now=...)` produces a review proposal from a previously generated backup inventory. Both policy values are mandatory keyword inputs; the function defines no defaults and does not recommend policy values. The clock may be supplied for deterministic evaluation and must be timezone-aware.
+
+The planner considers only entries explicitly marked verified. Invalid backups are listed separately and are never proposed as valid restore points. It protects the newest configured minimum number of verified restore points, then identifies older verified backups beyond the configured age threshold as review candidates.
+
+Every candidate is marked `deletion_authorized: false`. The result explicitly reports `deletion_performed: false` and `deletion_authorized: false`. The planner performs no filesystem writes, moves, renames, or deletes. A review candidate is not a deletion recommendation or authorization; it is an input to a separately approved operator decision. The planner does not enforce RPO/RTO, off-host replication, backup coverage cadence, or storage quotas.
+
+This is a deterministic policy-evaluation primitive, not an operational retention policy. Its values must come from an approved policy before operational use. The separate deletion-executor gate in section 18 remains in force.

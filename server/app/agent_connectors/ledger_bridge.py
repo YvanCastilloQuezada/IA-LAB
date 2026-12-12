@@ -55,22 +55,25 @@ class AgentEventLedgerBridge:
             raise LedgerBridgeError("event identity fields are required")
 
         # Defense in depth: sanitize payload again at the persistence boundary.
-        safe_payload = sanitize_evidence(
-            dict(event.payload),
+        original_payload = dict(event.payload)
+        original_data = original_payload.get("data", {})
+        if not isinstance(original_data, Mapping):
+            raise LedgerBridgeError("event payload data must be a mapping")
+        safe_data = sanitize_evidence(
+            dict(original_data),
             evidence_status=event.evidence_status,
             max_bytes=self._max_event_bytes,
         )
         record = event.to_dict()
-        record["payload"] = safe_payload.data
-        record["payload"]["evidence"] = {
-            **record["payload"].get("evidence", {}),
-            "redactions": safe_payload.redactions + int(
-                record["payload"].get("evidence", {}).get("redactions", 0)
-            ),
-            "canonical_sha256": safe_payload.canonical_sha256,
-            "byte_length": safe_payload.byte_length,
-            "status": safe_payload.evidence_status,
+        record_payload = dict(record["payload"])
+        record_payload["data"] = safe_data.data
+        record_payload["evidence"] = {
+            "redactions": safe_data.redactions,
+            "canonical_sha256": safe_data.canonical_sha256,
+            "byte_length": safe_data.byte_length,
+            "status": safe_data.evidence_status,
         }
+        record["payload"] = record_payload
 
         encoded = _canonical(record)
         if len(encoded) > self._max_event_bytes:

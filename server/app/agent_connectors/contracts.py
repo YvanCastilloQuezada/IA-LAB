@@ -78,6 +78,22 @@ class AgentObservation:
     operation: str | None = None
     result_status: str | None = None
     evidence_ref: str | None = None
+    # Correlation metadata is optional: absent means unknown, never inferred.
+    work_item_id: str | None = None
+    correlation_id: str | None = None
+    parent_event_id: str | None = None
+    tool_invocation_id: str | None = None
+    runtime_id: str | None = None
+    model_id: str | None = None
+    process_pid: int | None = None
+    gpu_uuid: str | None = None
+    repository: str | None = None
+    branch: str | None = None
+    git_head: str | None = None
+    file_path: str | None = None
+    change_kind: str | None = None
+    before_sha256: str | None = None
+    after_sha256: str | None = None
     data: Mapping[str, Any] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
@@ -117,6 +133,21 @@ class NormalizedAgentEvent:
     operation: str | None = None
     result_status: str | None = None
     evidence_ref: str | None = None
+    work_item_id: str | None = None
+    correlation_id: str | None = None
+    parent_event_id: str | None = None
+    tool_invocation_id: str | None = None
+    runtime_id: str | None = None
+    model_id: str | None = None
+    process_pid: int | None = None
+    gpu_uuid: str | None = None
+    repository: str | None = None
+    branch: str | None = None
+    git_head: str | None = None
+    file_path: str | None = None
+    change_kind: str | None = None
+    before_sha256: str | None = None
+    after_sha256: str | None = None
     payload: Mapping[str, Any] = field(default_factory=dict)
 
     def to_dict(self) -> dict[str, Any]:

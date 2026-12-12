@@ -332,23 +332,16 @@ def test_inbox_fails_closed_when_sqlite_reaches_max_page_count(tmp_path: Path):
     path = tmp_path / "page-limited-inbox.sqlite3"
     inbox = SQLiteObservationInbox(path)
 
-    # Fill the existing database page-by-page until SQLite cannot allocate
-    # another page. This is a deterministic SQLITE_FULL simulation and does
-    # not consume the host filesystem's free space.
+    # Consume the database's remaining page budget with committed rows.
+    # This simulates SQLITE_FULL without filling the host filesystem.
     with sqlite3.connect(path) as db:
         page_size = db.execute("PRAGMA page_size").fetchone()[0]
         current_pages = db.execute("PRAGMA page_count").fetchone()[0]
-        configured_limit = db.execute(
-            f"PRAGMA max_page_count = {current_pages + 2}"
-        ).fetchone()[0]
-        assert configured_limit == current_pages + 2
-        db.execute("""
-            CREATE TABLE page_filler (
-                payload BLOB NOT NULL
-            )
-        """)
-        # The schema change may consume a page; verify the hard limit remains.
-        assert db.execute("PRAGMA max_page_count").fetchone()[0] == configured_limit
+        limit = current_pages + 3
+        configured = db.execute(f"PRAGMA max_page_count = {limit}").fetchone()[0]
+        assert configured == limit
+        db.execute("CREATE TABLE page_filler (payload BLOB NOT NULL)")
+        db.commit()
 
         with pytest.raises(sqlite3.OperationalError, match="full"):
             while True:
@@ -356,13 +349,12 @@ def test_inbox_fails_closed_when_sqlite_reaches_max_page_count(tmp_path: Path):
                     "INSERT INTO page_filler(payload) VALUES (?)",
                     (sqlite3.Binary(b"x" * page_size),),
                 )
+                db.commit()
 
-    # Remove the filler table after the failed transaction, then prove the
-    # Inbox itself fails closed when the database has no page headroom.
-    with sqlite3.connect(path) as db:
-        db.execute("DROP TABLE page_filler")
-        current_pages = db.execute("PRAGMA page_count").fetchone()[0]
-        db.execute(f"PRAGMA max_page_count = {current_pages}")
+        # The failed statement is rolled back, but previously committed
+        # filler rows remain and consume the available database pages.
+        assert db.execute("PRAGMA page_count").fetchone()[0] == limit
+        assert db.execute("PRAGMA max_page_count").fetchone()[0] == limit
 
     large_observation = make_observation(data={"payload": "x" * 15_000})
     with pytest.raises(sqlite3.OperationalError, match="full"):

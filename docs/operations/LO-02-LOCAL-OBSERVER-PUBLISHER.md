@@ -267,7 +267,8 @@ los argumentos y variables requeridos por la versión instalada.
 | Variable | Valor predeterminado | Regla |
 |---|---:|---|
 | `IA_LAB_PUBLISH` | `false` | Acepta `1`, `true`, `yes` u `on` para habilitar |
-| `IA_LAB_LEDGER_URL` | Sin valor | Obligatoria cuando se habilita |
+| `IA_LAB_LEDGER_URL` | Sin valor | Obligatoria cuando se habilita; HTTPS remoto obligatorio, HTTP solo loopback |
+| `IA_LAB_ACTIVITY_INGEST_TOKEN` | Sin valor | Obligatoria; mínimo 32 caracteres; secreto Bearer compartido con el Ledger |
 | `IA_LAB_OUTBOX_DB` | Ruta interna de Outbox | Ruta SQLite; si no se define, se usa la ruta predeterminada del módulo |
 | `IA_LAB_PUBLISH_BATCH_SIZE` | `25` | Entero positivo; el Publisher admite máximo 1000 |
 | `IA_LAB_PUBLISH_TIMEOUT_SECONDS` | `20` | Número positivo y finito |
@@ -276,7 +277,7 @@ los argumentos y variables requeridos por la versión instalada.
 
 El Publisher construye el endpoint añadiendo
 `/api/project-memory/activity-events` a la URL base configurada.
-La URL debe utilizar HTTP o HTTPS.
+La URL debe utilizar HTTPS para destinos remotos. HTTP solo se permite para `localhost`, `127.0.0.1` o `::1` en pruebas/desarrollo local. Se rechazan credenciales embebidas, query y fragmento en la URL.
 
 El lease debe ser estrictamente mayor que el timeout HTTP.
 El tamaño del lote y el lease tienen límites superiores validados
@@ -287,8 +288,7 @@ de `IA_LAB_MEMORY_DB`. Si se omite, SQLiteEventOutbox utiliza
 su ruta predeterminada en
 `server/data/local_event_outbox.sqlite3`.
 
-Estas variables describen la configuración implementada. No implican
-que la autenticación del endpoint central esté resuelta.
+Estas variables describen la configuración implementada. El CLI valida la presencia y longitud mínima del secreto antes de construir el Publisher. El endpoint central también exige el mismo secreto mediante `Authorization: Bearer`.
 
 ### Ejecución de una sola pasada
 
@@ -315,10 +315,7 @@ Para habilitar la ejecución, el CLI exige `IA_LAB_PUBLISH=true` y
 `IA_LAB_LEDGER_URL`. También admite los parámetros de lote, timeout,
 lease e intervalo documentados en esta sección.
 
-IMPORTANTE: el código inspeccionado no implementa configuración explícita
-de autenticación HTTP. El mecanismo de autenticación exigido por el
-servicio central sigue sin verificarse. No habilitar publicación contra
-producción hasta resolver y probar ese contrato.
+IMPORTANTE: el contrato Bearer está implementado en el endpoint y en el Publisher. La instalación segura del secreto, la configuración de TLS/certificados y la validación en un entorno desplegado siguen pendientes. No habilitar publicación contra producción.
 
 Para detener el modo continuo, utilizar el mecanismo de parada del proceso
 supervisado. El CLI contempla señales SIGINT y SIGTERM.
@@ -585,26 +582,11 @@ de autenticación ni de despliegue.
 
 - Identificar el endpoint exacto y confirmar que corresponde al entorno
   previsto (desarrollo, staging o producción).
-- Verificar con el responsable del Ledger qué autenticación y autorización
-  exige. El Publisher inspeccionado no configura explícitamente credenciales
-  ni cabeceras de autenticación.
-- Hallazgo de código en la base `feat/project-memory-roadmap`: el endpoint
-  `POST /api/project-memory/activity-events` está declarado en
-  `server/app/project_memory.py` como una ruta FastAPI sin dependencia
-  `Depends` de autenticación ni control de autorización a nivel de ruta.
-  La inspección de `server/app/main.py` tampoco encontró middleware de
-  autenticación en la aplicación. Esto no descarta una protección externa
-  mediante proxy, gateway o red; esa capa de despliegue no está acreditada
-  por el código inspeccionado.
-- Por tanto, a fecha de esta revisión no hay evidencia de autenticación
-  aplicación-a-aplicación en el endpoint ni en el Publisher. La conectividad
-  HTTP/TLS por sí sola no constituye autorización. No conectar el Publisher
-  a un Ledger accesible hasta incorporar y probar autenticación explícita
-  o documentar y verificar un control externo equivalente.
-- Definir un mecanismo aprobado de secretos, rotación y permisos; nunca
-  incluir tokens en Git, argumentos de proceso, documentación ni logs.
+- Verificar que el endpoint Ledger desplegado utiliza el contrato Bearer implementado y que el mismo secreto se instala de forma segura en ambos procesos.
+- El endpoint de ingestión exige `Authorization: Bearer` mediante dependencia FastAPI; el Publisher transmite el token configurado. El token se valida con comparación de tiempo constante. HTTP 401 representa credencial ausente/incorrecta y HTTP 503 representa secreto del Ledger ausente o inválido. La conectividad TLS no sustituye la autenticación.
+- Definir un mecanismo aprobado de secretos, rotación coordinada y permisos; nunca incluir tokens en Git, argumentos de proceso, documentación ni logs.
 - Probar autorización positiva y negativa contra un entorno no productivo.
-- Verificar TLS/certificados cuando corresponda, DNS, firewall y egress.
+- Verificar HTTPS/certificados para destinos remotos, DNS, firewall y egress. HTTP remoto debe rechazarse; HTTP loopback solo se admite en desarrollo/pruebas.
 - Confirmar persistencia, backups, permisos, espacio en disco y separación
   de `IA_LAB_OUTBOX_DB` y `IA_LAB_MEMORY_DB`.
 - Definir responsable operativo, supervisión, métricas, alertas, límites,
@@ -639,7 +621,8 @@ de autenticación ni de despliegue.
 | `failed_count` mayor que cero | Normalización, sink o ACK falló | Conservar pendiente; inspeccionar error y corregir causa |
 | `conflict_count` mayor que cero | Identidad idempotente con payload distinto | Investigar productor/evento; no regenerar clave |
 | Outbox `pending` crece | Publisher apagado, Ledger inaccesible o reintentos | Revisar configuración, red y `next_attempt_at`; no activar a ciegas |
-| HTTP 401/403 | Autenticación/autorización no resuelta | Detener publicación; verificar contrato y credenciales fuera de Git |
+| HTTP 401 | Token ausente o incorrecto | Rechazo permanente; detener y corregir la configuración del secreto fuera de Git |
+| HTTP 403 | Acceso denegado por política del servicio | Rechazo permanente; revisar permisos/política; no reintentar en bucle |
 | HTTP 409 | Conflicto de idempotencia | Detener la corrección automática de ese evento y analizar payload |
 | HTTP 429/5xx | Límite o fallo temporal | Respetar Retry-After/reintento y vigilar acumulación |
 | HTTP 404/413/422 | Endpoint o payload rechazado | No repetir indefinidamente; corregir endpoint/esquema/tamaño |
@@ -719,5 +702,7 @@ Se añadieron pruebas de:
 - Credencial correcta: evento aceptado.
 - Publisher transmite el Bearer token.
 - CLI rechaza configuración sin secreto.
+- HTTP 401/403 se clasifican como rechazos permanentes sin exponer el token.
+- HTTP remoto se rechaza; HTTPS remoto y HTTP loopback se aceptan.
 
 La CI del commit de integración debe completar frontend y backend antes de considerar validada esta modificación. Estas pruebas no acreditan la instalación real del secreto, la protección de la infraestructura, la rotación operativa ni una publicación en producción.

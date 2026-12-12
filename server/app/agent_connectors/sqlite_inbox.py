@@ -13,6 +13,7 @@ from contextlib import closing
 from pathlib import Path
 from typing import Any
 
+from .base import AgentConnector, ConnectorCapabilities
 from .contracts import AgentIdentity, AgentObservation, AgentSession, EvidenceStatus, ObservationKind
 from .evidence import sanitize_evidence
 from .inbox import ObservationInboxReceipt
@@ -228,7 +229,7 @@ class SQLiteObservationInbox:
         return stats
 
 
-class SQLiteInboxConnector:
+class SQLiteInboxConnector(AgentConnector):
     """Connector facade that durably accepts observations into a SQLite Inbox.
 
     Producers call ingest() with an already-constructed observation. The
@@ -245,8 +246,6 @@ class SQLiteInboxConnector:
         inbox: SQLiteObservationInbox,
         capabilities=None,
     ) -> None:
-        from .base import ConnectorCapabilities
-
         self.connector_id = _validate_text(connector_id, "connector_id")
         self.display_name = _validate_text(display_name, "display_name")
         if not isinstance(inbox, SQLiteObservationInbox):

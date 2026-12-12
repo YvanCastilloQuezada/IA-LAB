@@ -447,10 +447,40 @@ configuración y CI aplicables.
    y el archivo SQLite. Proteger también backups y logs.
 5. No configurar todavía `IA_LAB_PUBLISH=true`.
 
+
+
+### Validación reproducible del HEAD 9787077
+
+Ejecución local confirmada después de sincronizar
+`integration/local-observer-publisher` al commit
+`9787077a7254671f665990a6a7b45b85ab5f630e`:
+
+- Python: 3.14.4.
+- Conectores (`app/agent_connectors/tests`): 50 passed.
+- Pruebas LO-01 / LO-02 / LO-03 (`test_local_observer.py`,
+  `test_local_observer_publisher.py`, `test_observation_service.py`,
+  `test_observations_api.py`): 84 passed.
+- Suite completa del backend: 162 passed.
+- `compileall`: PASS.
+- CLI `--help`: PASS.
+- CLI `--once` con `IA_LAB_PUBLISH` no definido: permanece desactivado
+  (`PUBLISH_DISABLED`, código 2), como exige el control de seguridad.
+- Worktree limpio y HEAD local igual al remoto.
+
+Advertencia no bloqueante: Starlette informa que el uso de `httpx` con
+`starlette.testclient.TestClient` está obsoleto y recomienda `httpx2`.
+No se modificaron dependencias como parte de esta validación.
+
+Esta evidencia acredita pruebas locales sobre el HEAD indicado; no acredita
+ejecución de GitHub Actions ni autenticación/despliegue contra un Ledger real.
+
 ### 11.2 Ejecutar la observación LO-01
 
 Configurar `IA_LAB_OBSERVER_ROOT` con la ruta absoluta del repositorio Git
-que se desea inspeccionar. El directorio debe existir y ser accesible.
+que se desea inspeccionar. El directorio debe existir y ser accesible. Esta
+variable es leída por `ObservationService` en
+`server/app/observation_service.py`; no es una variable consumida directamente
+por `server/app/local_observer.py`.
 
 La operación es explícita desde `ObservationService`:
 

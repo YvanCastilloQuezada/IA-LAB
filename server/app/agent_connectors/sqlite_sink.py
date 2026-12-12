@@ -68,7 +68,13 @@ class SQLiteActivityEventSink:
             "after_sha256": event.get("after_sha256"),
             "payload": ledger_payload,
             "redaction_status": (
-                "redacted" if (payload.get("evidence") or {}).get("redactions", 0) else "sanitized"
+                "redacted"
+                if isinstance(payload.get("evidence"), Mapping)
+                and payload["evidence"].get("redactions", 0) > 0
+                else "sanitized"
+                if isinstance(payload.get("evidence"), Mapping)
+                and payload["evidence"].get("status") in {"observed", "reported", "inferred", "unknown"}
+                else "not_assessed"
             ),
         })
         receipt = self.outbox.enqueue(

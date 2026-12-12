@@ -1,15 +1,26 @@
-# LO-02 — Local Observer Publisher
+# IA-LAB — Procedimiento operativo LO-01 / LO-02 / LO-03
 
-**Proyecto:** IA-LAB
-**Fase:** LO-02 — Persistencia local y publicación controlada de eventos
-**Rama de integración:** `integration/local-observer-publisher`
-**Commit de implementación:** `98a30b4056a8d0f5ff16e49d2eb00a7c133194da`
-**Estado:** Implementado y validado localmente. Publicación remota pendiente.
+**Tipo de documento:** Runbook de arquitectura, operación, pruebas y controles de activación
+**Alcance:** Observación local, captura de observaciones de conectores y persistencia/publicación controlada
+**Rama de implementación:** `integration/local-observer-publisher`
+**Implementación LO-02:** `98a30b4056a8d0f5ff16e49d2eb00a7c133194da`
+**Documentación inicial:** `d1c440baba04cc145e826d5060ccba80acc178e8`
+**PR de integración:** [PR #9 — LO-02](https://github.com/YvanCastilloQuezada/IA-LAB/pull/9), abierto como Draft
 **Principio operativo:** CERO DEUDA. No publicar ni activar componentes sin evidencia.
 
 ---
 
-## 1. Propósito
+## 1. Propósito y contexto del sistema
+
+Este procedimiento explica cómo operan conjuntamente LO-01, LO-02 y LO-03.
+No son tres nombres intercambiables: cubren etapas distintas de un mismo
+flujo de observabilidad y persistencia.
+
+LO-01 inspecciona de forma explícita un repositorio/worktree local y produce
+observaciones sobre su estado. LO-03 define el contrato de observaciones
+normalizadas procedentes de agentes/conectores y su adaptación al flujo de
+persistencia. LO-02 proporciona la frontera durable local y el único camino
+de publicación hacia el Activity Ledger central.
 
 LO-02 introduce un mecanismo durable para trasladar observaciones locales
 del sistema IA-LAB hacia el Activity Ledger central.
@@ -56,11 +67,50 @@ Flujo lógico:
 
 Responsabilidades:
 
-### Observer y SQLite Sink
+### LO-01 — Local Observer
 
-Capturan observaciones y las convierten en eventos estructurados.
+Inspecciona un repositorio/worktree Git configurado y construye un resultado
+de observación local. La inspección se ejecuta de forma explícita; el estado
+del servicio declara `automatic_scanning: false` y
+`automatic_collection: false`. No debe interpretarse como un daemon que
+vigila continuamente los repositorios.
 
-No deben escribir directamente en el Activity Ledger central.
+Su razón de existir es obtener evidencia estructurada del estado local sin
+que cada consumidor implemente su propia inspección Git ni escriba por su
+cuenta en el Ledger central. El escaneo y su persistencia son operaciones
+distintas: `scan_local_repository()` inspecciona; `persist_local_repository_scan()`
+inspecciona y encola el resultado en la Outbox compartida.
+
+El Observer aplica exclusiones por nombres/rutas sensibles (por ejemplo,
+archivos de entorno, claves y credenciales). Esta protección reduce la
+captura accidental de archivos sensibles, pero no constituye una garantía
+universal de que cualquier secreto embebido en cualquier contenido quede
+detectado. La política de evidencia/redacción de LO-03 es una defensa
+adicional, no una autorización para introducir secretos.
+
+### LO-03 — Contrato de observaciones de agentes y conectores
+
+LO-03 resuelve la interoperabilidad: los conectores no deben enviar objetos
+arbitrarios directamente al Ledger. Recogen observaciones mediante el
+contrato del conector, las normalizan a `NormalizedAgentEvent` y pasan por
+`AgentEventLedgerBridge`.
+
+El Bridge valida el tipo y versión del evento, exige identidad del productor,
+instancia y evento, sanea la evidencia en la frontera de persistencia,
+impone un límite de tamaño y deriva una clave idempotente estable a partir
+de `producer_id`, `source_instance_id` y `event_id`. No realiza HTTP, no abre
+bases de datos y no ejecuta tareas en segundo plano: delega la persistencia
+a un `EventSink`.
+
+El `SQLiteActivityEventSink` adapta el evento normalizado al contrato de
+Activity Event V2 y lo encola en LO-02. Conserva metadatos LO-03 bajo claves
+`lo03_*` del payload. Un recibo `queued` o `duplicate` permite reconocer la
+observación del conector; `conflict`, recibos inválidos y errores no deben
+reconocerse como persistencia correcta.
+
+LO-03 existe para que la captura de agentes sea validable, normalizada,
+trazable e idempotente antes de abandonar el entorno local. El ACK al
+conector confirma persistencia local en Outbox, no registro central.
 
 ### Local SQLite Outbox
 
@@ -143,7 +193,9 @@ de los eventos reclamados.
 Se deben mantener separadas:
 
 - `IA_LAB_OUTBOX_DB`: base SQLite de eventos locales pendientes.
-- `IA_LAB_MEMORY_DB`: base de datos de memoria y Activity Ledger central.
+- `IA_LAB_MEMORY_DB`: base de datos configurada para la memoria de IA-LAB.
+  La relación física entre esa base y el servicio Activity Ledger depende
+  del despliegue y no se debe asumir sin verificar su configuración.
 
 No se debe configurar ambas variables para apuntar al mismo archivo.
 
@@ -371,35 +423,197 @@ Pruebas:
 - `server/tests/test_observations_api.py`
 - `server/app/agent_connectors/tests/`
 
-## 10. Estado de Git y publicación remota
+## 10. Estado de integración y publicación
 
-En la verificación T70.63:
+La rama `integration/local-observer-publisher` está publicada en `origin`.
+El HEAD publicado y verificado es `d1c440baba04cc145e826d5060ccba80acc178e8`.
+La rama contiene los commits de implementación y documentación. El PR #9
+está abierto como Draft y apunta a `feat/project-memory-roadmap`, no a `main`.
 
-- Rama local: `integration/local-observer-publisher`.
-- HEAD local: `98a30b4056a8d0f5ff16e49d2eb00a7c133194da`.
-- Rama remota con el mismo nombre: no encontrada.
-- El tracking local aparece asociado a `origin/feat/project-memory-roadmap`.
+El PR abierto no equivale a aprobación, merge ni despliegue. Mantener la
+integración bajo revisión hasta completar los controles de autenticación,
+configuración y CI aplicables.
 
-Esta asociación es heredada y debe corregirse al publicar la rama.
+## 11. Procedimiento de operación de extremo a extremo
 
-No interpretar el indicador de adelanto de Git como prueba de publicación.
-No hacer push forzado ni reescribir la historia de la rama.
+### 11.1 Preparación del entorno
 
-## 11. Procedimiento de continuación
+1. Trabajar en un worktree dedicado y confirmar rama/HEAD antes de modificar.
+2. Instalar las dependencias del servidor conforme al lockfile y al entorno
+   virtual del proyecto. No mezclar intérpretes del sistema con el venv.
+3. Definir `IA_LAB_OUTBOX_DB` como ruta SQLite local persistente, escribible
+   y separada de `IA_LAB_MEMORY_DB`.
+4. Hacer que el usuario del proceso tenga permisos mínimos sobre el directorio
+   y el archivo SQLite. Proteger también backups y logs.
+5. No configurar todavía `IA_LAB_PUBLISH=true`.
 
-Antes de continuar:
+### 11.2 Ejecutar la observación LO-01
 
-1. Confirmar que el árbol de trabajo está limpio.
-2. Verificar el HEAD y la rama activa.
-3. Verificar el remoto y la existencia de la rama destino.
-4. Corregir el tracking de la rama de integración cuando corresponda.
-5. Publicar la rama mediante un push normal, sin force.
-6. Abrir una revisión independiente del cambio.
-7. Verificar autenticación y configuración de despliegue.
-8. Ejecutar pruebas en el entorno de destino.
-9. Mantener desactivado el Publisher hasta completar los controles.
+Configurar `IA_LAB_OBSERVER_ROOT` con la ruta absoluta del repositorio Git
+que se desea inspeccionar. El directorio debe existir y ser accesible.
 
-No hacer merge a `main` sin autorización explícita.
+La operación es explícita desde `ObservationService`:
+
+- `scan_local_repository()` devuelve el resultado del escaneo sin encolarlo.
+- `persist_local_repository_scan()` ejecuta el escaneo y persiste el evento
+  en la Outbox compartida.
+
+Usar la API/operación administrativa ya expuesta por la versión instalada
+para invocar estas acciones. No inventar rutas HTTP: consultar el OpenAPI
+local o las rutas registradas en `server/app/main.py` antes de automatizar
+una llamada. El estado del servicio informa que el escaneo automático está
+apagado; no instalar un cron ni un watcher como sustituto de este contrato.
+
+Criterio de aceptación: el escaneo identifica el repositorio configurado,
+produce el resultado esperado y no requiere conexión con el Ledger central.
+Para la variante persistente, el recibo debe indicar `queued` o `duplicate`.
+`recorded_count` debe seguir en cero en esta etapa: todavía no hay ACK central.
+
+### 11.3 Recibir observaciones LO-03
+
+Cada conector debe implementar `health()`, `collect_pending()` y
+`acknowledge(ids)`. `ObservationService.collect_connector()`:
+
+1. Comprueba la salud del conector.
+2. Obtiene las observaciones pendientes.
+3. Normaliza cada observación con `normalize_observation()`.
+4. Encola mediante `AgentEventLedgerBridge` y el sink LO-02.
+5. Solo llama `acknowledge()` cuando el recibo local es `queued` o
+   `duplicate`, y exige que se retire exactamente una observación.
+6. Conserva sin ACK los conflictos y fallos para evitar pérdida silenciosa.
+
+Criterio de aceptación: `queued_count + duplicate_count` coincide con las
+observaciones reconocidas; `conflict_count` y `failed_count` quedan visibles.
+`recorded_count` permanece en cero porque el Ledger central todavía no ha
+confirmado la publicación.
+
+### 11.4 Verificar Outbox antes de publicar
+
+Inspeccionar los contadores de la Outbox con `get_stats()` o la herramienta
+operativa autorizada de la aplicación. Revisar especialmente `pending`,
+`delivered`, `failed` y `conflict`. No borrar filas para hacer desaparecer
+un error. Investigar el `last_error`, corregir la causa y conservar la
+identidad idempotente original al reintentar.
+
+### 11.5 Publicar al Ledger central
+
+Solo después de completar la lista de controles de la sección 13 se podrá
+habilitar el CLI en un entorno expresamente autorizado. La publicación es
+un proceso separado; no la inicia `main.py`, el Observer ni el servicio de
+observaciones.
+
+Para una ejecución puntual, usar `--once`. Para operación supervisada,
+`--loop` con parada SIGINT/SIGTERM. No crear una unidad systemd ni una
+política de reinicio automático hasta definir autenticación, secretos,
+monitorización, límites de reintento, alertas y recuperación.
+
+### 11.6 Interpretar el resultado
+
+- `queued`: persistido localmente; aún no confirma el Ledger central.
+- `duplicate`: identidad ya persistida con contenido equivalente; no crear
+  una identidad nueva para repetir el intento.
+- `delivered`: ACK central válido y estado local actualizado.
+- `conflict`: misma identidad con contenido incompatible; requiere análisis,
+  no regenerar la clave para ocultar el conflicto.
+- `failed`: rechazo permanente o fallo que no se programa para reintento;
+  inspeccionar causa antes de cualquier acción manual.
+- `pending`: pendiente o reintento programado; no equivale a pérdida.
+
+## 12. Procedimiento de pruebas y aceptación
+
+Ejecutar desde `/home/arki/AI-LAB-PR8-INTEGRATION/server` con el entorno
+virtual aprobado para el worktree:
+
+    VENV="/home/arki/.venvs/ia-lab-pr8"
+    PYTHONPATH="$PWD" "$VENV/bin/python" -m pytest -q app/agent_connectors/tests
+    PYTHONPATH="$PWD" "$VENV/bin/python" -m pytest -q tests/test_local_observer.py tests/test_local_observer_publisher.py tests/test_observation_service.py tests/test_observations_api.py
+    PYTHONPATH="$PWD" "$VENV/bin/python" -m pytest -q
+    PYTHONPATH="$PWD" "$VENV/bin/python" -m compileall -q app tests
+
+Los comandos anteriores ejecutan primero pruebas de conectores, luego
+pruebas de Observer/Publisher/servicio/API y finalmente la suite completa.
+La aceptación exige código de salida cero en todos los comandos. Registrar
+la versión de Python, entorno virtual, commit probado, conteos de pruebas y
+advertencias; no convertir una ejecución parcial en evidencia de suite
+completa.
+
+La prueba E2E T70.60 debe mantenerse en bases SQLite temporales y cubrir:
+
+1. Evento nuevo: un registro central y Outbox `delivered`.
+2. Repetición idéntica: mismo `event_id` central y sin segunda fila.
+3. Misma identidad con contenido distinto: HTTP 409 y Outbox `conflict`.
+4. ACK perdido después del commit central: reintento idempotente, mismo
+   `event_id` y una sola fila central.
+
+No apuntar estas pruebas al Ledger productivo. El resultado E2E ya registrado
+es evidencia de comportamiento con bases temporales, no una certificación
+de autenticación ni de despliegue.
+
+## 13. Controles obligatorios y operaciones prohibidas
+
+### Controles previos a cualquier publicación real
+
+- Identificar el endpoint exacto y confirmar que corresponde al entorno
+  previsto (desarrollo, staging o producción).
+- Verificar con el responsable del Ledger qué autenticación y autorización
+  exige. El Publisher inspeccionado no configura explícitamente credenciales
+  ni cabeceras de autenticación; no asumir que la red privada basta.
+- Definir un mecanismo aprobado de secretos, rotación y permisos; nunca
+  incluir tokens en Git, argumentos de proceso, documentación ni logs.
+- Probar autorización positiva y negativa contra un entorno no productivo.
+- Verificar TLS/certificados cuando corresponda, DNS, firewall y egress.
+- Confirmar persistencia, backups, permisos, espacio en disco y separación
+  de `IA_LAB_OUTBOX_DB` y `IA_LAB_MEMORY_DB`.
+- Definir responsable operativo, supervisión, métricas, alertas, límites,
+  retención, recuperación y procedimiento de parada.
+- Probar `--once` con datos sintéticos y validar el ACK completo (`recorded`
+  booleano true y `event_id` válido); probar también errores y reintentos.
+- Aprobar formalmente el cambio de configuración y conservar evidencia.
+
+### Prohibido mientras falte cualquiera de esos controles
+
+- Prohibido establecer `IA_LAB_PUBLISH=true` contra producción.
+- Prohibido iniciar `--loop` en producción o crear servicios systemd,
+  cronjobs, watchdogs o reinicios automáticos.
+- Prohibido almacenar credenciales en el repositorio, variables visibles
+  en listados de procesos o archivos sin permisos adecuados.
+- Prohibido tratar `queued`/`duplicate` como confirmación de registro central.
+- Prohibido ACKear una observación LO-03 si la Outbox no confirmó
+  `queued` o `duplicate`.
+- Prohibido regenerar claves idempotentes para eludir `conflict`.
+- Prohibido borrar o modificar manualmente filas pendientes/fallidas para
+  maquillar métricas.
+- Prohibido conectar pruebas automatizadas a datos o Ledger productivos.
+- Prohibido afirmar que existe captura automática continua: el servicio
+  declara `automatic_collection: false` y `automatic_scanning: false`.
+- Prohibido fusionar a `main` o activar despliegues sin revisión y autorización.
+
+## 14. Responsabilidades y diagnóstico inicial
+
+| Síntoma | Interpretación inicial | Acción segura |
+|---|---|---|
+| Conector no saludable | Fuente LO-03 no disponible | No recolectar; revisar `health()` y logs del conector |
+| `failed_count` mayor que cero | Normalización, sink o ACK falló | Conservar pendiente; inspeccionar error y corregir causa |
+| `conflict_count` mayor que cero | Identidad idempotente con payload distinto | Investigar productor/evento; no regenerar clave |
+| Outbox `pending` crece | Publisher apagado, Ledger inaccesible o reintentos | Revisar configuración, red y `next_attempt_at`; no activar a ciegas |
+| HTTP 401/403 | Autenticación/autorización no resuelta | Detener publicación; verificar contrato y credenciales fuera de Git |
+| HTTP 409 | Conflicto de idempotencia | Detener la corrección automática de ese evento y analizar payload |
+| HTTP 429/5xx | Límite o fallo temporal | Respetar Retry-After/reintento y vigilar acumulación |
+| HTTP 404/413/422 | Endpoint o payload rechazado | No repetir indefinidamente; corregir endpoint/esquema/tamaño |
+| `lease_lost` | El proceso perdió la reclamación vigente | No forzar actualización; permitir que el lease expire y revisar concurrencia |
+
+No se deben atribuir causas definitivas solo por el contador: conservar el
+error, el identificador de evento y el contexto de ejecución para diagnosticar.
+
+## 15. Continuación de desarrollo
+
+1. Revisar PR #9 y los checks de GitHub sobre el HEAD exacto.
+2. Completar el contrato de autenticación/autorización del Ledger.
+3. Añadir pruebas de integración de autenticación contra un entorno no
+   productivo cuando el contrato esté disponible.
+4. Definir observabilidad operativa del Publisher y recuperación del host.
+5. Solo después, proponer activación controlada en un entorno no productivo.
+6. Mantener `main` y producción fuera del alcance hasta aprobación explícita.
 
 No modificar otros worktrees, ramas o PR ajenos a esta integración.
 
@@ -422,6 +636,8 @@ apto para operación productiva.
 
 ---
 
-**Regla de operación:** primero persistir localmente, después publicar,
-validar el ACK y solo entonces marcar como entregado. Nunca asumir éxito
-por una respuesta incompleta. Nunca activar producción sin evidencia.
+**Regla de operación:** LO-01 observa; LO-03 normaliza y entrega observaciones
+al sink; LO-02 persiste localmente y, bajo controles explícitos, publica.
+El ACK al conector confirma Outbox local; el ACK del Ledger confirma entrega
+central. Son dos confirmaciones distintas. Nunca asumir éxito por una
+respuesta incompleta ni activar producción sin evidencia.

@@ -433,6 +433,11 @@ def connect() -> sqlite3.Connection:
         WHERE producer_id IS NOT NULL
           AND idempotency_key IS NOT NULL
     """)
+    db.execute("""
+        CREATE INDEX IF NOT EXISTS
+        idx_activity_work_item_cursor
+        ON project_activity_events(work_item_id, id DESC)
+    """)
     for module in MODULES:
         for section in module["sections"]:
             for index, task in enumerate(section["tasks"]):
@@ -834,6 +839,65 @@ def get_project_memory() -> dict[str, Any]:
         return {"version":2,"storage":"sqlite","database":str(db_path()),"modules":MODULES,"items":rows,"events":[{**event,"event":json.loads(event.pop("event_json"))} for event in events],"activity_events":activity}
     finally:
         db.close()
+
+@router.get("/items/{item_id:path}/activity")
+def get_work_item_activity(
+    item_id: str, limit: int = 50, before_id: int | None = None
+) -> dict[str, Any]:
+    """Return a stable, read-only page of observed activity linked to one WBS item."""
+    if not 1 <= limit <= 200:
+        raise HTTPException(
+            status_code=422,
+            detail="limit debe estar entre 1 y 200",
+        )
+    if before_id is not None and before_id <= 0:
+        raise HTTPException(
+            status_code=422,
+            detail="before_id debe ser un identificador positivo",
+        )
+
+    db = connect()
+    try:
+        item = db.execute(
+            "SELECT item_id, task, status FROM project_items WHERE item_id=?",
+            (item_id,),
+        ).fetchone()
+        if item is None:
+            raise HTTPException(status_code=404, detail="Tarea WBS no encontrada")
+
+        if before_id is None:
+            rows = db.execute(
+                """SELECT * FROM project_activity_events
+                   WHERE work_item_id=?
+                   ORDER BY id DESC LIMIT ?""",
+                (item_id, limit + 1),
+            ).fetchall()
+        else:
+            rows = db.execute(
+                """SELECT * FROM project_activity_events
+                   WHERE work_item_id=? AND id<?
+                   ORDER BY id DESC LIMIT ?""",
+                (item_id, before_id, limit + 1),
+            ).fetchall()
+
+        has_more = len(rows) > limit
+        page = rows[:limit]
+        events = []
+        for row in page:
+            event = dict(row)
+            event["payload"] = json.loads(event.pop("payload_json"))
+            events.append(event)
+
+        return {
+            "work_item": dict(item),
+            "events": events,
+            "count": len(events),
+            "has_more": has_more,
+            "next_before_id": events[-1]["id"] if has_more and events else None,
+        }
+    finally:
+        db.close()
+
 
 @router.put("/items/{item_id:path}")
 def update_project_item(item_id: str, update: ItemUpdate) -> dict[str, Any]:

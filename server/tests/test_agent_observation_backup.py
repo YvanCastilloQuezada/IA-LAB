@@ -316,6 +316,39 @@ def test_retention_plan_protects_minimum_verified_restore_points_without_mutatio
     assert {p.name: p.read_bytes() for p in inventory_dir.iterdir()} == before
 
 
+def test_retention_plan_reports_restore_point_minimum_shortfall():
+    inventory = {
+        "backups": [{
+            "name": "only-verified.sqlite3",
+            "verified": True,
+            "modified_at": "2026-12-01T00:00:00+00:00",
+            "backup_bytes": 128,
+        }, {
+            "name": "invalid.sqlite3",
+            "verified": False,
+            "modified_at": "2026-12-01T00:00:00+00:00",
+            "backup_bytes": 32,
+            "error_type": "InboxBackupError",
+        }],
+    }
+
+    plan = plan_inbox_backup_retention(
+        inventory,
+        max_age_days=10,
+        min_verified_restore_points=3,
+        now=datetime(2026, 12, 11, tzinfo=timezone.utc),
+    )
+
+    assert plan["verified_count"] == 1
+    assert plan["protected_restore_points"] == ["only-verified.sqlite3"]
+    assert plan["minimum_restore_points_satisfied"] is False
+    assert plan["restore_point_shortfall"] == 2
+    assert plan["invalid_backups_excluded"] == ["invalid.sqlite3"]
+    assert plan["review_candidates"] == []
+    assert plan["deletion_performed"] is False
+    assert plan["deletion_authorized"] is False
+
+
 def test_retention_plan_never_proposes_invalid_backup_for_review(tmp_path: Path):
     inventory_dir = tmp_path / "backups"
     inventory_dir.mkdir()

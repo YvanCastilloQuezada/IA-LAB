@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hashlib
+import hmac
 import json
 import os
 import sqlite3
@@ -9,7 +10,7 @@ from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel, Field, model_validator
 
 router = APIRouter(prefix="/api/project-memory", tags=["project-memory"])
@@ -1008,7 +1009,25 @@ def persist_activity_event(event: ActivityEventInput) -> dict[str, Any]:
     finally:
         db.close()
 
+ACTIVITY_INGEST_TOKEN_ENV = "IA_LAB_ACTIVITY_INGEST_TOKEN"
+
+
+def require_activity_ingest_token(authorization: str | None = Header(default=None)) -> None:
+    """Fail closed unless the caller presents the configured service token."""
+    expected = os.getenv(ACTIVITY_INGEST_TOKEN_ENV, "")
+    if len(expected) < 32:
+        raise HTTPException(status_code=503, detail="Activity Ledger service authentication is not configured")
+    if not isinstance(authorization, str) or not authorization.startswith("Bearer "):
+        raise HTTPException(status_code=401, detail="Invalid service credentials")
+    supplied = authorization[7:]
+    if not supplied or not hmac.compare_digest(supplied, expected):
+        raise HTTPException(status_code=401, detail="Invalid service credentials")
+
+
 @router.post("/activity-events")
-def append_activity_event(event: ActivityEventInput) -> dict[str, Any]:
-    """HTTP adapter for the reusable activity-event persistence service."""
+def append_activity_event(
+    event: ActivityEventInput,
+    _: None = Depends(require_activity_ingest_token),
+) -> dict[str, Any]:
+    """Authenticated HTTP adapter for the reusable activity-event persistence service."""
     return persist_activity_event(event)

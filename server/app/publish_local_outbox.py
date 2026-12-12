@@ -48,10 +48,14 @@ def publishing_enabled() -> bool:
     }
 
 
-def publisher_configuration() -> tuple[str, int, float, int, float]:
+def publisher_configuration() -> tuple[str, str, int, float, int, float]:
     ledger_url = os.getenv("IA_LAB_LEDGER_URL", "").strip()
     if not ledger_url:
         raise ValueError("IA_LAB_LEDGER_URL is required.")
+
+    auth_token = os.getenv("IA_LAB_ACTIVITY_INGEST_TOKEN", "")
+    if len(auth_token) < 32:
+        raise ValueError("IA_LAB_ACTIVITY_INGEST_TOKEN is required and must contain at least 32 characters.")
 
     batch_size = positive_int("IA_LAB_PUBLISH_BATCH_SIZE", 25)
     timeout = positive_float("IA_LAB_PUBLISH_TIMEOUT_SECONDS", 20)
@@ -63,7 +67,7 @@ def publisher_configuration() -> tuple[str, int, float, int, float]:
             "Lease duration must be greater than HTTP timeout."
         )
 
-    return ledger_url, batch_size, timeout, lease, interval
+    return ledger_url, auth_token, batch_size, timeout, lease, interval
 
 
 async def run_publisher_loop(
@@ -122,7 +126,7 @@ async def run_once() -> int:
         return 2
 
     try:
-        ledger_url, batch_size, timeout, lease, _ = publisher_configuration()
+        ledger_url, auth_token, batch_size, timeout, lease, _ = publisher_configuration()
 
         outbox = SQLiteEventOutbox(resolve_outbox_db_path())
 
@@ -134,6 +138,7 @@ async def run_once() -> int:
                 batch_size=batch_size,
                 lease_seconds=lease,
                 timeout_seconds=timeout,
+                auth_token=auth_token,
             )
             result = await publisher.publish_once()
 
@@ -154,7 +159,7 @@ async def run_loop(stop_event: asyncio.Event) -> int:
         return 2
 
     try:
-        ledger_url, batch_size, timeout, lease, interval = (
+        ledger_url, auth_token, batch_size, timeout, lease, interval = (
             publisher_configuration()
         )
 
@@ -168,6 +173,7 @@ async def run_loop(stop_event: asyncio.Event) -> int:
                 batch_size=batch_size,
                 lease_seconds=lease,
                 timeout_seconds=timeout,
+                auth_token=auth_token,
             )
 
             print(

@@ -1,116 +1,102 @@
+"""Consistent, non-destructive backups for the LO-04 SQLite Observation Inbox."""
 from __future__ import annotations
 
+import os
 import sqlite3
+import tempfile
+from contextlib import closing
 from pathlib import Path
+from typing import Any
 
-import pytest
-
-from app.agent_connectors.sqlite_backup import (
-    InboxBackupError,
-    create_inbox_backup,
-    verify_inbox_backup,
-)
-from app.agent_connectors.sqlite_inbox import SQLiteObservationInbox
-from test_agent_observation_inbox import make_observation
+_REQUIRED_TABLES = {"observation_inbox", "observation_inbox_conflicts"}
 
 
-def test_online_backup_contains_pending_acknowledged_and_conflict_rows(tmp_path: Path):
-    source = tmp_path / "source.sqlite3"
-    destination = tmp_path / "backups" / "snapshot.sqlite3"
-    destination.parent.mkdir()
-    inbox = SQLiteObservationInbox(source)
-    inbox.put(connector_id="agent-a", observation=make_observation())
-    inbox.put(
-        connector_id="agent-a",
-        observation=make_observation(data={"result": "changed"}),
+class InboxBackupError(RuntimeError):
+    """Base error for Observation Inbox backup and verification."""
+
+
+def verify_inbox_backup(path: str | Path) -> dict[str, Any]:
+    """Verify SQLite integrity and the minimum LO-04 schema in a backup file."""
+    backup_path = Path(path).expanduser().resolve()
+    if not backup_path.is_file():
+        raise InboxBackupError("backup file does not exist")
+    try:
+        with closing(sqlite3.connect(
+            f"file:{backup_path.as_posix()}?mode=ro", uri=True
+        )) as db:
+            integrity = [row[0] for row in db.execute("PRAGMA integrity_check").fetchall()]
+            if integrity != ["ok"]:
+                raise InboxBackupError("backup failed SQLite integrity_check")
+            tables = {
+                row[0] for row in db.execute(
+                    "SELECT name FROM sqlite_master WHERE type='table'"
+                ).fetchall()
+            }
+            if not _REQUIRED_TABLES.issubset(tables):
+                raise InboxBackupError("backup is missing required Observation Inbox tables")
+            observations = int(
+                db.execute("SELECT COUNT(*) FROM observation_inbox").fetchone()[0]
+            )
+            conflicts = int(
+                db.execute("SELECT COUNT(*) FROM observation_inbox_conflicts").fetchone()[0]
+            )
+    except InboxBackupError:
+        raise
+    except sqlite3.Error as exc:
+        raise InboxBackupError("backup could not be verified") from exc
+    return {
+        "verified": True,
+        "integrity": "ok",
+        "observation_rows": observations,
+        "conflict_rows": conflicts,
+        "backup_bytes": backup_path.stat().st_size,
+    }
+
+
+def create_inbox_backup(
+    source_path: str | Path, destination_path: str | Path
+) -> dict[str, Any]:
+    """Create a consistent SQLite snapshot without overwriting an existing file.
+
+    Uses SQLite's online backup API, which includes committed WAL content.
+    The destination directory must already exist. This function does not
+    restore, purge, checkpoint, or otherwise mutate the source database.
+    """
+    source = Path(source_path).expanduser().resolve()
+    destination = Path(destination_path).expanduser().resolve()
+    if source == destination:
+        raise ValueError("backup destination must differ from source")
+    if not source.is_file():
+        raise InboxBackupError("source Observation Inbox database does not exist")
+    if not destination.parent.is_dir():
+        raise InboxBackupError("backup destination directory does not exist")
+    if destination.exists():
+        raise FileExistsError("backup destination already exists")
+
+    fd, temporary_name = tempfile.mkstemp(
+        prefix=f".{destination.name}.", suffix=".tmp", dir=str(destination.parent)
     )
-    inbox.acknowledge(connector_id="agent-a", observation_ids=("obs-1",))
+    os.close(fd)
+    temporary = Path(temporary_name)
+    try:
+        try:
+            with closing(sqlite3.connect(str(source), timeout=10.0)) as source_db:
+                with closing(sqlite3.connect(str(temporary), timeout=10.0)) as backup_db:
+                    source_db.backup(backup_db)
+        except sqlite3.Error as exc:
+            raise InboxBackupError("SQLite backup operation failed") from exc
 
-    result = create_inbox_backup(source, destination)
-
-    assert result["verified"] is True
-    assert result["integrity"] == "ok"
-    assert result["observation_rows"] == 1
-    assert result["conflict_rows"] == 1
-    assert verify_inbox_backup(destination)["verified"] is True
-
-    # Backup is a snapshot; later source changes do not mutate it.
-    inbox.put(
-        connector_id="agent-a",
-        observation=make_observation(observation_id="obs-2"),
-    )
-    assert verify_inbox_backup(destination)["observation_rows"] == 1
-    assert inbox.get_stats()["pending"] == 1
-
-
-def test_backup_uses_sqlite_snapshot_with_live_wal(tmp_path: Path):
-    source = tmp_path / "wal-source.sqlite3"
-    destination = tmp_path / "wal-backup.sqlite3"
-    inbox = SQLiteObservationInbox(source)
-    inbox.put(connector_id="agent-a", observation=make_observation())
-
-    with sqlite3.connect(source) as db:
-        assert db.execute("PRAGMA journal_mode").fetchone()[0].lower() == "wal"
-
-    result = create_inbox_backup(source, destination)
-
-    assert result["verified"] is True
-    with sqlite3.connect(destination) as db:
-        assert db.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
-        assert db.execute("SELECT COUNT(*) FROM observation_inbox").fetchone()[0] == 1
-
-
-def test_backup_never_overwrites_existing_destination(tmp_path: Path):
-    source = tmp_path / "source.sqlite3"
-    destination = tmp_path / "existing.sqlite3"
-    SQLiteObservationInbox(source)
-    destination.write_bytes(b"preserve-me")
-
-    with pytest.raises(FileExistsError, match="already exists"):
-        create_inbox_backup(source, destination)
-
-    assert destination.read_bytes() == b"preserve-me"
-
-
-def test_backup_rejects_same_source_and_destination(tmp_path: Path):
-    source = tmp_path / "source.sqlite3"
-    SQLiteObservationInbox(source)
-
-    with pytest.raises(ValueError, match="differ"):
-        create_inbox_backup(source, source)
-
-
-def test_backup_rejects_missing_source_or_destination_directory(tmp_path: Path):
-    with pytest.raises(InboxBackupError, match="does not exist"):
-        create_inbox_backup(tmp_path / "missing.sqlite3", tmp_path / "backup.sqlite3")
-
-    source = tmp_path / "source.sqlite3"
-    SQLiteObservationInbox(source)
-    with pytest.raises(InboxBackupError, match="directory"):
-        create_inbox_backup(source, tmp_path / "missing-dir" / "backup.sqlite3")
-
-
-def test_verification_rejects_non_inbox_sqlite_database(tmp_path: Path):
-    invalid = tmp_path / "not-inbox.sqlite3"
-    with sqlite3.connect(invalid) as db:
-        db.execute("CREATE TABLE unrelated (id INTEGER PRIMARY KEY)")
-
-    with pytest.raises(InboxBackupError, match="missing required"):
-        verify_inbox_backup(invalid)
-
-
-def test_failed_backup_does_not_leave_temporary_files(tmp_path: Path, monkeypatch):
-    source = tmp_path / "source.sqlite3"
-    destination = tmp_path / "backup.sqlite3"
-    SQLiteObservationInbox(source)
-
-    def fail_backup(self, target, pages=0, progress=None, name="main"):
-        raise sqlite3.OperationalError("simulated backup failure")
-
-    monkeypatch.setattr(sqlite3.Connection, "backup", fail_backup)
-
-    with pytest.raises(InboxBackupError, match="operation failed"):
-        create_inbox_backup(source, destination)
-
-    assert not destination.exists()
-    assert list(tmp_path.glob(".backup.sqlite3.*.tmp")) == []
+        result = verify_inbox_backup(temporary)
+        try:
+            # Atomic and no-clobber: fails if another process created destination.
+            os.link(temporary, destination)
+        except FileExistsError:
+            raise FileExistsError("backup destination already exists")
+        except OSError as exc:
+            raise InboxBackupError("verified backup could not be published") from exc
+        return result
+    finally:
+        try:
+            temporary.unlink()
+        except FileNotFoundError:
+            pass

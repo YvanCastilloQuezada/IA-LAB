@@ -96,6 +96,13 @@ The implementation must use canonical JSON with deterministic key ordering, comp
 A content digest establishes consistency of stored bytes; it does not authenticate the source or prove that an event actually occurred.
 
 
+## 6. Read-only capacity assessment
+
+The implementation provides `check_capacity(max_pending, connector_id=None)` as a read-only assessment of pending-record count against a caller-supplied threshold. It reports scope, pending count, configured threshold, remaining count, capacity status, and conflict count. The assessment can be scoped to one connector or the complete Inbox.
+
+This method does not reserve capacity, serialize concurrent producers, reject ingestion, or guarantee that a subsequent write will remain below the threshold. It is an observation for an operator or higher-level admission controller. A future hard quota must be enforced atomically in the Inbox write transaction and must fail closed without deleting or acknowledging existing observations.
+
+
 ## 5. Read-only storage telemetry
 
 The SQLite implementation exposes `get_storage_stats()` as a read-only operational snapshot. It reports pending and acknowledged observation counts, conflict count, main database file bytes, WAL sidecar bytes, SQLite page count and page size, freelist count, allocated page bytes, and reusable page bytes. Metrics may be scoped to one connector or aggregated across the Inbox.
@@ -104,7 +111,7 @@ These measurements are diagnostic snapshots, not reservations or hard capacity g
 
 This increment does not impose quotas, delete records, checkpoint the WAL, compact the database, or back up live files. Pending observations and conflict diagnostics remain preserved. Any future capacity enforcement or retention policy requires a separate design with explicit fail-closed behavior and recovery tests.
 
-## 6. State transitions
+## 8. State transitions
 
 - `pending → acknowledged`: only after Outbox returns `queued` or `duplicate`.
 - `pending → conflict`: only when the same connector/observation identity is reused with different canonical content; preserve both diagnostic context and the original record without overwriting it.
@@ -113,7 +120,7 @@ This increment does not impose quotas, delete records, checkpoint the WAL, compa
 
 Do not delete acknowledged records in the initial implementation. Retention and compaction require a separate policy and tests.
 
-## 7. Transaction and concurrency requirements
+## 9. Transaction and concurrency requirements
 
 - Use SQLite transactions and a uniqueness constraint as the final deduplication authority.
 - Use `BEGIN IMMEDIATE` for write paths that require read/compare/write atomicity.
@@ -123,7 +130,7 @@ Do not delete acknowledged records in the initial implementation. Retention and 
 - Acknowledgement must be idempotent and must verify the exact connector and observation identity.
 - Multi-process behavior must be tested against the same SQLite file; a Python lock is not a cross-process coordination mechanism.
 
-## 8. Failure and recovery semantics
+## 10. Failure and recovery semantics
 
 | Failure point | Required result |
 |---|---|
@@ -137,7 +144,7 @@ Do not delete acknowledged records in the initial implementation. Retention and 
 | Same identity, different canonical content | Conflict; never overwrite original |
 | SQLite unavailable/full/corrupt | Fail closed; do not report durable acceptance |
 
-## 9. Security and provenance
+## 11. Security and provenance
 
 - Preserve `evidence_status` as reported by the source; do not upgrade reported/inferred evidence to observed.
 - Validate source-instance identity against the session identity as LO-03 already does.
@@ -147,7 +154,7 @@ Do not delete acknowledged records in the initial implementation. Retention and 
 - A future external connector must document its authentication mechanism, source cursor semantics, replay behavior, and provenance guarantees.
 - Apply explicit path and field allowlists; avoid collecting secrets or entire file contents.
 
-## 10. Compatibility and migration
+## 12. Compatibility and migration
 
 - Preserve the existing `AgentConnector` abstract contract in the first LO-04 increment.
 - Introduce a separate Inbox protocol and SQLite implementation.
@@ -155,7 +162,7 @@ Do not delete acknowledged records in the initial implementation. Retention and 
 - Keep `GenericAgentConnector` as an explicitly non-durable test/input adapter unless a caller explicitly injects a durable Inbox-backed implementation.
 - Do not change the existing LO-02 Outbox schema or Publisher behavior as part of LO-04A.
 
-## 11. Acceptance criteria for implementation
+## 13. Acceptance criteria for implementation
 
 1. A committed Inbox observation survives closing and reopening the database.
 2. An uncommitted observation is never reported as durably accepted.
@@ -168,7 +175,7 @@ Do not delete acknowledged records in the initial implementation. Retention and 
 9. Existing LO-02 and LO-03 regression suites remain green.
 10. No Publisher activation, deployment, production database use, or changes to protected PR #9.
 
-## 12. Explicit non-goals
+## 14. Explicit non-goals
 
 - Automatic discovery of external agents.
 - Capturing ChatGPT conversations, terminal sessions, shell commands, or agent tool calls without real authenticated source connectors.

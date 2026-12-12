@@ -768,6 +768,7 @@ def test_run_once_reports_sqlite_initialization_error(monkeypatch, capsys):
 
     monkeypatch.setenv("IA_LAB_PUBLISH", "true")
     monkeypatch.setenv("IA_LAB_LEDGER_URL", "http://ledger.test")
+    monkeypatch.setenv("IA_LAB_ACTIVITY_INGEST_TOKEN", "t" * 43)
 
     def broken_outbox(*args, **kwargs):
         raise sqlite3.OperationalError("simulated database failure")
@@ -863,6 +864,7 @@ def test_publisher_rejects_short_auth_token(tmp_path):
 def test_cli_requires_service_auth_token(monkeypatch):
     import app.publish_local_outbox as cli
     monkeypatch.setenv("IA_LAB_LEDGER_URL", "https://ledger.test")
+    monkeypatch.setenv("IA_LAB_ACTIVITY_INGEST_TOKEN", "t" * 43)
     monkeypatch.delenv("IA_LAB_ACTIVITY_INGEST_TOKEN", raising=False)
     with pytest.raises(ValueError, match="IA_LAB_ACTIVITY_INGEST_TOKEN"):
         cli.publisher_configuration()

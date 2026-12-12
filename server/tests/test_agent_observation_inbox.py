@@ -332,28 +332,48 @@ def test_inbox_fails_closed_when_sqlite_reaches_max_page_count(tmp_path: Path):
     path = tmp_path / "page-limited-inbox.sqlite3"
     inbox = SQLiteObservationInbox(path)
 
-    # SQLite persists the database's maximum page count. The next write is
-    # forced to need additional pages; this exercises SQLITE_FULL without
-    # consuming the host filesystem's free space.
+    # Fill the existing database page-by-page until SQLite cannot allocate
+    # another page. This is a deterministic SQLITE_FULL simulation and does
+    # not consume the host filesystem's free space.
     with sqlite3.connect(path) as db:
+        page_size = db.execute("PRAGMA page_size").fetchone()[0]
         current_pages = db.execute("PRAGMA page_count").fetchone()[0]
         configured_limit = db.execute(
-            f"PRAGMA max_page_count = {current_pages}"
+            f"PRAGMA max_page_count = {current_pages + 2}"
         ).fetchone()[0]
-        assert configured_limit == current_pages
+        assert configured_limit == current_pages + 2
+        db.execute("""
+            CREATE TABLE page_filler (
+                payload BLOB NOT NULL
+            )
+        """)
+        # The schema change may consume a page; verify the hard limit remains.
+        assert db.execute("PRAGMA max_page_count").fetchone()[0] == configured_limit
+
+        with pytest.raises(sqlite3.OperationalError, match="full"):
+            while True:
+                db.execute(
+                    "INSERT INTO page_filler(payload) VALUES (?)",
+                    (sqlite3.Binary(b"x" * page_size),),
+                )
+
+    # Remove the filler table after the failed transaction, then prove the
+    # Inbox itself fails closed when the database has no page headroom.
+    with sqlite3.connect(path) as db:
+        db.execute("DROP TABLE page_filler")
+        current_pages = db.execute("PRAGMA page_count").fetchone()[0]
+        db.execute(f"PRAGMA max_page_count = {current_pages}")
 
     large_observation = make_observation(data={"payload": "x" * 15_000})
     with pytest.raises(sqlite3.OperationalError, match="full"):
         inbox.put(connector_id="connector-a", observation=large_observation)
 
-    # The failed transaction must not leave a partially accepted observation.
     with sqlite3.connect(path) as db:
         count = db.execute(
             "SELECT COUNT(*) FROM observation_inbox WHERE connector_id=? AND observation_id=?",
             ("connector-a", large_observation.observation_id),
         ).fetchone()[0]
     assert count == 0
-
 
 def test_inbox_fails_closed_when_sqlite_rejects_durable_insert(tmp_path: Path):
     import sqlite3

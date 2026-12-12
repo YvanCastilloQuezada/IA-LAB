@@ -19,22 +19,22 @@ def sample():
 
 
 def test_normalization_is_deterministic():
-    first = normalize_observation(sample(), producer_id="ia-lab", source_instance_id="host-1")
-    second = normalize_observation(sample(), producer_id="ia-lab", source_instance_id="host-1")
+    first = normalize_observation(sample(), producer_id="ia-lab", source_instance_id="instance-x")
+    second = normalize_observation(sample(), producer_id="ia-lab", source_instance_id="instance-x")
     assert first.to_dict() == second.to_dict()
     assert first.schema_version == "IA-LAB-AGENT-EVENT-1"
     assert first.event_type == "agent_agent_result"
 
 
 def test_normalization_preserves_evidence_classification():
-    event = normalize_observation(sample(), producer_id="ia-lab", source_instance_id="host-1")
+    event = normalize_observation(sample(), producer_id="ia-lab", source_instance_id="instance-x")
     assert event.evidence_status == "reported"
     assert event.payload["data"] == {"exit_code": 0}
 
 
 def test_producer_identity_is_required():
     try:
-        normalize_observation(sample(), producer_id=" ", source_instance_id="host-1")
+        normalize_observation(sample(), producer_id=" ", source_instance_id="instance-x")
     except ValueError as exc:
         assert "producer_id" in str(exc)
     else:

@@ -225,3 +225,12 @@ Operational requirements remain:
 - A future restore workflow must restore into a new isolated path, verify integrity and schema, compare expected counts, and run application-level read tests before any controlled cutover.
 - Do not overwrite or replace the active Inbox as part of backup verification.
 - A successful local backup does not prove off-host disaster recovery; that requires a separately tested copy and restore procedure.
+
+
+## 16. Isolated restore increment
+
+`restore_inbox_backup(backup_path, destination_path)` restores a verified snapshot into a new SQLite file using SQLite's online backup API. It refuses a missing/invalid backup, a destination directory that does not exist, a destination equal to the source backup, and any pre-existing destination. A temporary file is verified before it is published with an atomic no-clobber link.
+
+The restore verification checks SQLite integrity, required LO-04 tables, and equality of observation/conflict row counts against the source backup. Application-level recovery must additionally open the restored file through `SQLiteObservationInbox`, read pending observations, and compare pending/acknowledged/conflict statistics.
+
+This is an isolated recovery primitive only. It does not change `IA_LAB_OBSERVATION_INBOX_DB`, replace the active database, register connectors, activate Publisher, delete source data, or perform a production cutover. Operators must preserve the original source and backup until an independently approved recovery procedure is complete.

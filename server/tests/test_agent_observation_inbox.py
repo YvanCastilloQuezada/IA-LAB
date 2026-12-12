@@ -325,6 +325,36 @@ def test_inbox_rejects_invalid_busy_timeout(tmp_path: Path):
             SQLiteObservationInbox(tmp_path / f"invalid-{value}.sqlite3", busy_timeout_ms=value)
 
 
+
+def test_inbox_fails_closed_when_sqlite_reaches_max_page_count(tmp_path: Path):
+    import sqlite3
+
+    path = tmp_path / "page-limited-inbox.sqlite3"
+    inbox = SQLiteObservationInbox(path)
+
+    # SQLite persists the database's maximum page count. The next write is
+    # forced to need additional pages; this exercises SQLITE_FULL without
+    # consuming the host filesystem's free space.
+    with sqlite3.connect(path) as db:
+        current_pages = db.execute("PRAGMA page_count").fetchone()[0]
+        configured_limit = db.execute(
+            f"PRAGMA max_page_count = {current_pages}"
+        ).fetchone()[0]
+        assert configured_limit == current_pages
+
+    large_observation = make_observation(data={"payload": "x" * 15_000})
+    with pytest.raises(sqlite3.OperationalError, match="full"):
+        inbox.put(connector_id="connector-a", observation=large_observation)
+
+    # The failed transaction must not leave a partially accepted observation.
+    with sqlite3.connect(path) as db:
+        count = db.execute(
+            "SELECT COUNT(*) FROM observation_inbox WHERE connector_id=? AND observation_id=?",
+            ("connector-a", large_observation.observation_id),
+        ).fetchone()[0]
+    assert count == 0
+
+
 def test_inbox_fails_closed_when_sqlite_rejects_durable_insert(tmp_path: Path):
     import sqlite3
 

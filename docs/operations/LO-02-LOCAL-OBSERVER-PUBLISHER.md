@@ -587,7 +587,20 @@ de autenticación ni de despliegue.
   previsto (desarrollo, staging o producción).
 - Verificar con el responsable del Ledger qué autenticación y autorización
   exige. El Publisher inspeccionado no configura explícitamente credenciales
-  ni cabeceras de autenticación; no asumir que la red privada basta.
+  ni cabeceras de autenticación.
+- Hallazgo de código en la base `feat/project-memory-roadmap`: el endpoint
+  `POST /api/project-memory/activity-events` está declarado en
+  `server/app/project_memory.py` como una ruta FastAPI sin dependencia
+  `Depends` de autenticación ni control de autorización a nivel de ruta.
+  La inspección de `server/app/main.py` tampoco encontró middleware de
+  autenticación en la aplicación. Esto no descarta una protección externa
+  mediante proxy, gateway o red; esa capa de despliegue no está acreditada
+  por el código inspeccionado.
+- Por tanto, a fecha de esta revisión no hay evidencia de autenticación
+  aplicación-a-aplicación en el endpoint ni en el Publisher. La conectividad
+  HTTP/TLS por sí sola no constituye autorización. No conectar el Publisher
+  a un Ledger accesible hasta incorporar y probar autenticación explícita
+  o documentar y verificar un control externo equivalente.
 - Definir un mecanismo aprobado de secretos, rotación y permisos; nunca
   incluir tokens en Git, argumentos de proceso, documentación ni logs.
 - Probar autorización positiva y negativa contra un entorno no productivo.

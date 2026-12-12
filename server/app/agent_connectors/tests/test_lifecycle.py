@@ -120,3 +120,45 @@ def test_lifecycle_isolates_connector_health_exception(tmp_path):
 
     assert result["status"] == "completed_with_errors"
     assert result["totals"]["errors"] == 1
+
+
+def test_lifecycle_retries_after_ack_failure_without_duplicate_persistence(tmp_path):
+    class AckFailsOnce(GenericAgentConnector):
+        def __init__(self, config):
+            super().__init__(config)
+            self.fail_ack = True
+
+        def acknowledge(self, observation_ids):
+            if self.fail_ack:
+                self.fail_ack = False
+                raise OSError("simulated acknowledgement failure")
+            return super().acknowledge(observation_ids)
+
+    connector = AckFailsOnce(GenericConnectorConfig(
+        connector_id="ack-retry",
+        display_name="Ack retry agent",
+        source="test",
+        agent=AgentIdentity(agent_id="agent-retry", provider="test"),
+        source_instance_id="instance-retry",
+    ))
+    connector.ingest({
+        "observation_id": "observation-retry",
+        "kind": ObservationKind.AGENT_RESULT.value,
+        "session_id": "session-retry",
+        "occurred_at": "2026-12-11T12:00:00Z",
+        "evidence_status": EvidenceStatus.OBSERVED.value,
+        "result_status": "completed",
+        "data": {"result": "ok"},
+    })
+    lifecycle, outbox = make_lifecycle(connector, tmp_path)
+
+    first = lifecycle.poll_once()
+    second = lifecycle.poll_once()
+
+    assert first["totals"]["persisted"] == 1
+    assert first["totals"]["acknowledged"] == 0
+    assert first["totals"]["errors"] == 1
+    assert second["totals"]["duplicates"] == 1
+    assert second["totals"]["acknowledged"] == 1
+    assert connector.collect_pending() == ()
+    assert len(outbox.list_pending()) == 1

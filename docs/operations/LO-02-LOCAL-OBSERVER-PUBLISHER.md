@@ -637,9 +637,8 @@ error, el identificador de evento y el contexto de ejecución para diagnosticar.
 ## 15. Continuación de desarrollo
 
 1. Revisar PR #9 y los checks de GitHub sobre el HEAD exacto.
-2. Completar el contrato de autenticación/autorización del Ledger.
-3. Añadir pruebas de integración de autenticación contra un entorno no
-   productivo cuando el contrato esté disponible.
+2. Verificar la instalación del secreto compartido y TLS en un entorno no productivo.
+3. Ejecutar pruebas de integración contra ese Ledger desplegado, incluyendo credencial válida, ausente, incorrecta y política de acceso.
 4. Definir observabilidad operativa del Publisher y recuperación del host.
 5. Solo después, proponer activación controlada en un entorno no productivo.
 6. Mantener `main` y producción fuera del alcance hasta aprobación explícita.
@@ -674,7 +673,7 @@ respuesta incompleta ni activar producción sin evidencia.
 
 ---
 
-## Addendum — autenticación de servicio a servicio (integración en curso)
+## Addendum — autenticación de servicio a servicio (implementada; despliegue pendiente)
 
 **Este addendum y las correcciones de esta revisión prevalecen sobre las referencias anteriores que indicaban que no existía autenticación explícita en el código.** Se incorporó protección a nivel de ruta para el endpoint de ingestión y autenticación Bearer en el Publisher.
 

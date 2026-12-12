@@ -9,7 +9,7 @@ import pytest
 from app.agent_connectors.contracts import (
     AgentIdentity, AgentObservation, AgentSession, EvidenceStatus, ObservationKind,
 )
-from app.agent_connectors.sqlite_inbox import SQLiteObservationInbox
+from app.agent_connectors.sqlite_inbox import InboxCapacityExceeded, SQLiteObservationInbox
 
 
 def make_observation(*, observation_id: str = "obs-1", data=None, occurred_at="2026-12-11T12:00:00Z"):
@@ -112,6 +112,100 @@ def test_database_path_cannot_alias_memory_or_outbox(tmp_path: Path, monkeypatch
 
 
 
+
+
+
+def test_configured_capacity_rejects_new_pending_but_allows_duplicate_and_conflict(tmp_path: Path):
+    inbox = SQLiteObservationInbox(
+        tmp_path / "inbox.sqlite3",
+        max_pending_global=2,
+        max_pending_per_connector=1,
+    )
+    original = make_observation(observation_id="obs-1")
+    assert inbox.put(connector_id="connector-a", observation=original).status == "accepted"
+    assert inbox.put(connector_id="connector-a", observation=original).status == "duplicate"
+
+    changed = make_observation(observation_id="obs-1", data={"result": "changed"})
+    assert inbox.put(connector_id="connector-a", observation=changed).status == "conflict"
+
+    with pytest.raises(InboxCapacityExceeded) as caught:
+        inbox.put(
+            connector_id="connector-a",
+            observation=make_observation(observation_id="obs-2"),
+        )
+    assert caught.value.scope == "connector-a"
+    assert caught.value.limit == 1
+    assert caught.value.pending == 1
+    assert inbox.get_stats(connector_id="connector-a") == {
+        "pending": 1, "acknowledged": 0, "conflict": 1,
+    }
+
+    # Acknowledgement releases pending capacity; historical records remain.
+    assert inbox.acknowledge(connector_id="connector-a", observation_ids=("obs-1",)) == 1
+    assert inbox.put(
+        connector_id="connector-a",
+        observation=make_observation(observation_id="obs-3"),
+    ).status == "accepted"
+
+
+def test_global_capacity_is_enforced_across_connectors(tmp_path: Path):
+    inbox = SQLiteObservationInbox(tmp_path / "inbox.sqlite3", max_pending_global=1)
+    assert inbox.put(connector_id="connector-a", observation=make_observation()).status == "accepted"
+    with pytest.raises(InboxCapacityExceeded) as caught:
+        inbox.put(
+            connector_id="connector-b",
+            observation=make_observation(observation_id="obs-2"),
+        )
+    assert caught.value.scope == "global"
+    assert inbox.get_stats()["pending"] == 1
+
+
+def test_capacity_configuration_rejects_invalid_values(tmp_path: Path):
+    for field in ("max_pending_global", "max_pending_per_connector"):
+        for invalid in (0, -1, True, 1.5):
+            with pytest.raises(ValueError, match=field):
+                SQLiteObservationInbox(tmp_path / f"{field}-{invalid}.sqlite3", **{field: invalid})
+
+
+def _concurrent_capacity_put(db_path: str, barrier, ready, results, observation_id: str) -> None:
+    inbox = SQLiteObservationInbox(db_path, max_pending_per_connector=1)
+    ready.put(True)
+    barrier.wait(timeout=15)
+    try:
+        receipt = inbox.put(
+            connector_id="shared-connector",
+            observation=make_observation(observation_id=observation_id),
+        )
+        results.put(("accepted", receipt.status))
+    except InboxCapacityExceeded:
+        results.put(("rejected", "capacity"))
+
+
+def test_concurrent_producers_cannot_exceed_connector_capacity(tmp_path: Path):
+    path = str(tmp_path / "concurrent-capacity.sqlite3")
+    # Initialize schema before workers race to acquire their write transactions.
+    SQLiteObservationInbox(path, max_pending_per_connector=1)
+    ctx = multiprocessing.get_context("spawn")
+    barrier = ctx.Barrier(2)
+    ready = ctx.Queue()
+    results = ctx.Queue()
+    workers = [
+        ctx.Process(
+            target=_concurrent_capacity_put,
+            args=(path, barrier, ready, results, f"obs-{index}"),
+        )
+        for index in range(2)
+    ]
+    for worker in workers:
+        worker.start()
+    assert ready.get(timeout=15) is True
+    assert ready.get(timeout=15) is True
+    outcomes = [results.get(timeout=20), results.get(timeout=20)]
+    for worker in workers:
+        worker.join(timeout=20)
+        assert worker.exitcode == 0
+    assert sorted(outcome[0] for outcome in outcomes) == ["accepted", "rejected"]
+    assert SQLiteObservationInbox(path).get_stats(connector_id="shared-connector")["pending"] == 1
 
 
 def test_capacity_assessment_reports_remaining_and_full_without_mutation(tmp_path: Path):

@@ -115,6 +115,44 @@ def test_database_path_cannot_alias_memory_or_outbox(tmp_path: Path, monkeypatch
 
 
 
+
+def test_environment_configuration_applies_global_and_connector_limits(tmp_path: Path, monkeypatch):
+    monkeypatch.setenv("IA_LAB_OBSERVATION_INBOX_DB", str(tmp_path / "env-inbox.sqlite3"))
+    monkeypatch.setenv("IA_LAB_OBSERVATION_INBOX_MAX_PENDING_GLOBAL", "8")
+    monkeypatch.setenv("IA_LAB_OBSERVATION_INBOX_MAX_PENDING_PER_CONNECTOR", "3")
+    monkeypatch.setenv("IA_LAB_OBSERVATION_INBOX_BUSY_TIMEOUT_MS", "2500")
+
+    inbox = SQLiteObservationInbox.from_environment()
+
+    assert inbox.max_pending_global == 8
+    assert inbox.max_pending_per_connector == 3
+    assert inbox._busy_timeout_ms == 2500
+
+
+def test_environment_configuration_fails_closed_on_invalid_limits(tmp_path: Path, monkeypatch):
+    monkeypatch.setenv("IA_LAB_OBSERVATION_INBOX_DB", str(tmp_path / "invalid-env.sqlite3"))
+    monkeypatch.setenv("IA_LAB_OBSERVATION_INBOX_MAX_PENDING_GLOBAL", "not-a-number")
+
+    with pytest.raises(ValueError, match="IA_LAB_OBSERVATION_INBOX_MAX_PENDING_GLOBAL"):
+        SQLiteObservationInbox.from_environment()
+
+
+def test_environment_configuration_preserves_unlimited_defaults(tmp_path: Path, monkeypatch):
+    monkeypatch.setenv("IA_LAB_OBSERVATION_INBOX_DB", str(tmp_path / "default-env.sqlite3"))
+    for name in (
+        "IA_LAB_OBSERVATION_INBOX_MAX_PENDING_GLOBAL",
+        "IA_LAB_OBSERVATION_INBOX_MAX_PENDING_PER_CONNECTOR",
+        "IA_LAB_OBSERVATION_INBOX_BUSY_TIMEOUT_MS",
+    ):
+        monkeypatch.delenv(name, raising=False)
+
+    inbox = SQLiteObservationInbox.from_environment()
+
+    assert inbox.max_pending_global is None
+    assert inbox.max_pending_per_connector is None
+    assert inbox._busy_timeout_ms == 10_000
+
+
 def test_configured_capacity_rejects_new_pending_but_allows_duplicate_and_conflict(tmp_path: Path):
     inbox = SQLiteObservationInbox(
         tmp_path / "inbox.sqlite3",

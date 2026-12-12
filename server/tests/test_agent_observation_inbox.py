@@ -112,6 +112,49 @@ def test_database_path_cannot_alias_memory_or_outbox(tmp_path: Path, monkeypatch
 
 
 
+
+def test_storage_stats_report_queue_and_sqlite_file_metrics_without_mutation(tmp_path: Path):
+    inbox_path = tmp_path / "inbox.sqlite3"
+    inbox = SQLiteObservationInbox(inbox_path)
+    original = make_observation()
+    inbox.put(connector_id="connector-a", observation=original)
+    inbox.put(
+        connector_id="connector-a",
+        observation=make_observation(data={"result": "changed"}),
+    )
+    before = inbox.get_stats(connector_id="connector-a")
+
+    stats = inbox.get_storage_stats(connector_id="connector-a")
+
+    assert stats["pending"] == 1
+    assert stats["acknowledged"] == 0
+    assert stats["conflicts"] == 1
+    assert stats["database_bytes"] == inbox_path.stat().st_size
+    assert stats["wal_bytes"] >= 0
+    assert stats["page_count"] > 0
+    assert stats["page_size"] > 0
+    assert stats["allocated_page_bytes"] == stats["page_count"] * stats["page_size"]
+    assert stats["reusable_page_bytes"] == stats["freelist_count"] * stats["page_size"]
+    assert inbox.get_stats(connector_id="connector-a") == before
+    assert inbox.collect_pending(connector_id="connector-a") == (original,)
+
+
+def test_storage_stats_can_report_global_queue_counts(tmp_path: Path):
+    inbox = SQLiteObservationInbox(tmp_path / "inbox.sqlite3")
+    inbox.put(connector_id="connector-a", observation=make_observation())
+    inbox.put(
+        connector_id="connector-b",
+        observation=make_observation(observation_id="obs-2"),
+    )
+
+    stats = inbox.get_storage_stats()
+
+    assert stats["pending"] == 2
+    assert stats["acknowledged"] == 0
+    assert stats["conflicts"] == 0
+    assert stats["database_bytes"] > 0
+
+
 def test_sqlite_inbox_connector_durably_accepts_and_exposes_pending(tmp_path: Path):
     from app.agent_connectors.registry import ConnectorRegistry
     from app.agent_connectors.sqlite_inbox import SQLiteInboxConnector

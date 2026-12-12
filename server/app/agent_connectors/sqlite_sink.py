@@ -30,6 +30,10 @@ class SQLiteActivityEventSink:
         for name in (
             "event_id", "occurred_at", "instruction_id", "operation",
             "result_status", "evidence_ref", "evidence_status",
+            "work_item_id", "correlation_id", "parent_event_id",
+            "tool_invocation_id", "runtime_id", "model_id", "process_pid",
+            "gpu_uuid", "repository", "branch", "git_head", "file_path",
+            "change_kind", "before_sha256", "after_sha256",
         ):
             if name in event:
                 ledger_payload[f"lo03_{name}"] = event[name]
@@ -46,9 +50,26 @@ class SQLiteActivityEventSink:
             "actor_type": "agent",
             "actor_id": event.get("agent_id"),
             "session_id": event.get("session_id"),
+            "work_item_id": event.get("work_item_id"),
+            "correlation_id": event.get("correlation_id"),
+            "parent_event_id": event.get("parent_event_id"),
             "tool_name": event.get("tool_name"),
+            "tool_invocation_id": event.get("tool_invocation_id"),
+            "runtime_id": event.get("runtime_id"),
+            "model_id": event.get("model_id"),
+            "process_pid": event.get("process_pid"),
+            "gpu_uuid": event.get("gpu_uuid"),
+            "repository": event.get("repository"),
+            "branch": event.get("branch"),
+            "git_head": event.get("git_head"),
+            "file_path": event.get("file_path"),
+            "change_kind": event.get("change_kind"),
+            "before_sha256": event.get("before_sha256"),
+            "after_sha256": event.get("after_sha256"),
             "payload": ledger_payload,
-            "redaction_status": "not_assessed",
+            "redaction_status": (
+                "redacted" if (payload.get("evidence") or {}).get("redactions", 0) else "sanitized"
+            ),
         })
         receipt = self.outbox.enqueue(
             ledger_event, producer_id=producer_id,

@@ -47,6 +47,34 @@ def test_observation_status_is_explicit_and_does_not_scan():
     assert body["automatic_scanning"] is False
 
 
+def test_inbox_status_endpoint_exposes_read_only_capacity_without_paths(tmp_path, monkeypatch):
+    from app.agent_connectors.sqlite_inbox import SQLiteObservationInbox
+
+    inbox = SQLiteObservationInbox(
+        tmp_path / "private-inbox.sqlite3",
+        max_pending_global=5,
+        max_pending_per_connector=2,
+    )
+    monkeypatch.setattr(app.state, "observation_inbox", inbox)
+
+    with TestClient(app) as client:
+        response = client.get("/api/observations/inbox/status")
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["available"] is True
+    assert body["automatic_capture"] is False
+    assert body["limits"] == {
+        "max_pending_global": 5,
+        "max_pending_per_connector": 2,
+        "busy_timeout_ms": 10_000,
+    }
+    assert body["queue"]["pending"] == 0
+    assert body["capacity"]["max_pending"] == 5
+    assert "database_path" not in body
+    assert "private-inbox.sqlite3" not in response.text
+
+
 def test_connectors_endpoint_returns_registered_connectors():
     with TestClient(app) as client:
         response = client.get("/api/observations/connectors")

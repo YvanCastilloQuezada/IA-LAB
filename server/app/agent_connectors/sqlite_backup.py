@@ -100,3 +100,65 @@ def create_inbox_backup(
             temporary.unlink()
         except FileNotFoundError:
             pass
+
+
+def restore_inbox_backup(
+    backup_path: str | Path, destination_path: str | Path
+) -> dict[str, Any]:
+    """Restore a verified snapshot into a new isolated database file.
+
+    The backup is never modified. The destination must not exist and its
+    parent directory must already exist. This function does not perform a
+    production cutover, alter application configuration, or delete records.
+    """
+    backup = Path(backup_path).expanduser().resolve()
+    destination = Path(destination_path).expanduser().resolve()
+    if backup == destination:
+        raise ValueError("restore destination must differ from backup")
+    source_verification = verify_inbox_backup(backup)
+    if not destination.parent.is_dir():
+        raise InboxBackupError("restore destination directory does not exist")
+    if destination.exists():
+        raise FileExistsError("restore destination already exists")
+
+    fd, temporary_name = tempfile.mkstemp(
+        prefix=f".{destination.name}.", suffix=".restore.tmp",
+        dir=str(destination.parent),
+    )
+    os.close(fd)
+    temporary = Path(temporary_name)
+    try:
+        try:
+            with closing(sqlite3.connect(
+                f"{backup.as_uri()}?mode=ro", uri=True, timeout=10.0
+            )) as source_db:
+                with closing(sqlite3.connect(
+                    str(temporary), timeout=10.0
+                )) as restored_db:
+                    source_db.backup(restored_db)
+        except sqlite3.Error as exc:
+            raise InboxBackupError("SQLite restore operation failed") from exc
+
+        restored_verification = verify_inbox_backup(temporary)
+        for key in ("observation_rows", "conflict_rows"):
+            if restored_verification[key] != source_verification[key]:
+                raise InboxBackupError("restored database row counts do not match backup")
+
+        try:
+            os.link(temporary, destination)
+        except FileExistsError:
+            raise FileExistsError("restore destination already exists")
+        except OSError as exc:
+            raise InboxBackupError("verified restore could not be published") from exc
+
+        return {
+            **restored_verification,
+            "restored": True,
+            "source_observation_rows": source_verification["observation_rows"],
+            "source_conflict_rows": source_verification["conflict_rows"],
+        }
+    finally:
+        try:
+            temporary.unlink()
+        except FileNotFoundError:
+            pass

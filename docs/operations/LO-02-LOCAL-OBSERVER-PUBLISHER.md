@@ -684,3 +684,40 @@ al sink; LO-02 persiste localmente y, bajo controles explícitos, publica.
 El ACK al conector confirma Outbox local; el ACK del Ledger confirma entrega
 central. Son dos confirmaciones distintas. Nunca asumir éxito por una
 respuesta incompleta ni activar producción sin evidencia.
+
+
+---
+
+## Addendum — autenticación de servicio a servicio (integración en curso)
+
+**Este addendum prevalece sobre las referencias anteriores que indicaban que no existía autenticación explícita en el código.** Se incorporó protección a nivel de ruta para el endpoint de ingestión y autenticación Bearer en el Publisher.
+
+### Contrato implementado
+
+- Secreto compartido: `IA_LAB_ACTIVITY_INGEST_TOKEN`.
+- El secreto debe contener al menos 32 caracteres.
+- Ledger: `POST /api/project-memory/activity-events` exige `Authorization: Bearer <token>`.
+- Si el Ledger no tiene un secreto configurado con longitud mínima, responde HTTP 503 y no persiste el evento.
+- Si falta el encabezado, el esquema no es Bearer o el token no coincide, responde HTTP 401.
+- La comparación del token usa `hmac.compare_digest`.
+- Publisher CLI: exige `IA_LAB_ACTIVITY_INGEST_TOKEN` antes de crear el Publisher y lo transmite en el encabezado Authorization.
+- El token no forma parte del payload ni de la Outbox.
+
+### Configuración
+
+El mismo secreto debe instalarse de forma segura en el proceso Ledger y en el proceso Publisher. No escribirlo en Git, en este runbook, en comandos que queden en el historial del shell ni en logs. La generación, distribución, custodia y rotación del secreto deben resolverse mediante el gestor de secretos aprobado para el entorno.
+
+La versión actual implementa un único secreto activo. La rotación requiere coordinar el cambio en ambos servicios; no hay ventana de doble token ni rotación sin interrupción implementada.
+
+El Publisher continúa desactivado por defecto. No definir `IA_LAB_PUBLISH=true` ni iniciar `--once` o `--loop` contra un Ledger real como parte de esta validación.
+
+### Evidencia y límites
+
+Se añadieron pruebas de:
+- Ledger sin secreto configurado: HTTP 503.
+- Credencial ausente o incorrecta: HTTP 401.
+- Credencial correcta: evento aceptado.
+- Publisher transmite el Bearer token.
+- CLI rechaza configuración sin secreto.
+
+La CI del commit de integración debe completar frontend y backend antes de considerar validada esta modificación. Estas pruebas no acreditan la instalación real del secreto, la protección de la infraestructura, la rotación operativa ni una publicación en producción.

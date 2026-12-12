@@ -247,6 +247,64 @@ class SQLiteObservationInbox:
         return stats
 
 
+    def get_storage_stats(self, *, connector_id: str | None = None) -> dict[str, int]:
+        """Return read-only queue and SQLite storage measurements.
+
+        File sizes include the main database and current WAL sidecar separately.
+        These are operational observations, not hard storage quotas.
+        """
+        if connector_id is not None:
+            _validate_text(connector_id, "connector_id")
+        with closing(self._connect()) as db:
+            page_count = int(db.execute("PRAGMA page_count").fetchone()[0])
+            page_size = int(db.execute("PRAGMA page_size").fetchone()[0])
+            freelist_count = int(db.execute("PRAGMA freelist_count").fetchone()[0])
+            if connector_id is None:
+                counts = {
+                    row["status"]: int(row["n"])
+                    for row in db.execute(
+                        "SELECT status, COUNT(*) AS n FROM observation_inbox GROUP BY status"
+                    ).fetchall()
+                }
+                conflicts = int(db.execute(
+                    "SELECT COUNT(*) FROM observation_inbox_conflicts"
+                ).fetchone()[0])
+            else:
+                counts = {
+                    row["status"]: int(row["n"])
+                    for row in db.execute(
+                        "SELECT status, COUNT(*) AS n FROM observation_inbox "
+                        "WHERE connector_id=? GROUP BY status",
+                        (connector_id,),
+                    ).fetchall()
+                }
+                conflicts = int(db.execute(
+                    "SELECT COUNT(*) FROM observation_inbox_conflicts WHERE connector_id=?",
+                    (connector_id,),
+                ).fetchone()[0])
+        try:
+            database_bytes = self.db_path.stat().st_size
+        except FileNotFoundError:
+            database_bytes = 0
+        wal_path = Path(f"{self.db_path}-wal")
+        try:
+            wal_bytes = wal_path.stat().st_size
+        except FileNotFoundError:
+            wal_bytes = 0
+        return {
+            "pending": counts.get("pending", 0),
+            "acknowledged": counts.get("acknowledged", 0),
+            "conflicts": conflicts,
+            "database_bytes": database_bytes,
+            "wal_bytes": wal_bytes,
+            "page_count": page_count,
+            "page_size": page_size,
+            "freelist_count": freelist_count,
+            "allocated_page_bytes": page_count * page_size,
+            "reusable_page_bytes": freelist_count * page_size,
+        }
+
+
 class SQLiteInboxConnector(AgentConnector):
     """Connector facade that durably accepts observations into a SQLite Inbox.
 

@@ -53,6 +53,58 @@ def verify_inbox_backup(path: str | Path) -> dict[str, Any]:
     }
 
 
+
+def inventory_inbox_backups(directory: str | Path) -> dict[str, Any]:
+    """Return a read-only inventory of direct-child *.sqlite3 backup files.
+
+    Symlinks and non-regular files are ignored. Invalid SQLite files are
+    reported as invalid entries rather than aborting the inventory. No files
+    are created, changed, moved, or deleted.
+    """
+    from datetime import datetime, timezone
+
+    root = Path(directory).expanduser()
+    if not root.exists() or not root.is_dir():
+        raise InboxBackupError("backup inventory directory does not exist")
+
+    entries: list[dict[str, Any]] = []
+    candidates = sorted(
+        (item for item in root.iterdir()
+         if item.name.endswith(".sqlite3") and not item.is_symlink() and item.is_file()),
+        key=lambda item: item.name.casefold(),
+    )
+    for candidate in candidates:
+        stat = candidate.stat()
+        modified_at = datetime.fromtimestamp(
+            stat.st_mtime, tz=timezone.utc
+        ).isoformat()
+        try:
+            verification = verify_inbox_backup(candidate)
+            entries.append({
+                "name": candidate.name,
+                "verified": True,
+                "modified_at": modified_at,
+                **verification,
+            })
+        except (InboxBackupError, OSError) as exc:
+            entries.append({
+                "name": candidate.name,
+                "verified": False,
+                "modified_at": modified_at,
+                "backup_bytes": stat.st_size,
+                "error_type": type(exc).__name__,
+            })
+
+    verified_count = sum(1 for item in entries if item["verified"])
+    return {
+        "directory": str(root.resolve()),
+        "candidate_count": len(entries),
+        "verified_count": verified_count,
+        "invalid_count": len(entries) - verified_count,
+        "backups": entries,
+    }
+
+
 def create_inbox_backup(
     source_path: str | Path, destination_path: str | Path
 ) -> dict[str, Any]:

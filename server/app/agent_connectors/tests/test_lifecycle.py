@@ -162,3 +162,89 @@ def test_lifecycle_retries_after_ack_failure_without_duplicate_persistence(tmp_p
     assert second["totals"]["acknowledged"] == 1
     assert connector.collect_pending() == ()
     assert len(outbox.list_pending()) == 1
+
+
+
+def test_unavailable_connector_is_counted_as_error(tmp_path):
+    class UnavailableConnector:
+        connector_id = "offline"
+        display_name = "Offline"
+        capabilities = make_connector().capabilities
+
+        def health(self):
+            return False
+
+    registry = ConnectorRegistry()
+    registry.register(UnavailableConnector())
+    outbox = SQLiteEventOutbox(tmp_path / "offline-outbox.sqlite3")
+    lifecycle = ConnectorLifecycle(
+        registry,
+        AgentEventLedgerBridge(SQLiteActivityEventSink(outbox=outbox)),
+        producer_id="ia-lab-test",
+    )
+
+    result = lifecycle.poll_once()
+
+    assert result["status"] == "completed_with_errors"
+    assert result["totals"]["errors"] == 1
+    assert result["connectors"][0]["status"] == "unavailable"
+    assert result["connectors"][0]["diagnostics"] == [
+        {"phase": "health", "error_type": "ConnectorUnavailable"}
+    ]
+
+
+def test_observation_diagnostic_identifies_phase_without_exposing_exception_message(tmp_path):
+    class SecretFailingSink:
+        def enqueue(self, **kwargs):
+            raise RuntimeError("api_token=do-not-leak")
+
+    connector = make_connector()
+    lifecycle, _ = make_lifecycle(connector, tmp_path, sink=SecretFailingSink())
+
+    result = lifecycle.poll_once()
+    diagnostic = result["connectors"][0]["diagnostics"][0]
+
+    assert diagnostic == {
+        "phase": "persistence",
+        "error_type": "RuntimeError",
+        "observation_id": "observation-1",
+    }
+    assert "do-not-leak" not in repr(result)
+
+
+def test_poll_cycles_are_serialized_to_prevent_duplicate_concurrent_ack(tmp_path):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Event
+
+    connector = make_connector()
+    entered_sink = Event()
+    second_started = Event()
+    delegate = SQLiteActivityEventSink(
+        outbox=SQLiteEventOutbox(tmp_path / "concurrent-outbox.sqlite3")
+    )
+
+    class BlockingSink:
+        def enqueue(self, **kwargs):
+            entered_sink.set()
+            assert second_started.wait(timeout=2)
+            return delegate.enqueue(**kwargs)
+
+    lifecycle, _ = make_lifecycle(connector, tmp_path, sink=BlockingSink())
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        first_future = pool.submit(lifecycle.poll_once)
+        assert entered_sink.wait(timeout=2)
+
+        def second_poll():
+            second_started.set()
+            return lifecycle.poll_once()
+
+        second_future = pool.submit(second_poll)
+        first = first_future.result(timeout=3)
+        second = second_future.result(timeout=3)
+
+    assert first["totals"]["acknowledged"] == 1
+    assert first["totals"]["errors"] == 0
+    assert second["totals"]["collected"] == 0
+    assert second["totals"]["errors"] == 0
+    assert connector.collect_pending() == ()

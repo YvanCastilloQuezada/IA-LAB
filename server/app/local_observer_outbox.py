@@ -108,6 +108,18 @@ class SQLiteEventOutbox:
                 CREATE INDEX IF NOT EXISTS idx_local_outbox_claimable
                 ON local_event_outbox(status, next_attempt_at, lease_expires_at, id)
             """)
+            db.execute("""
+                CREATE TABLE IF NOT EXISTS local_event_outbox_recovery_audit (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    outbox_id INTEGER NOT NULL,
+                    operator TEXT NOT NULL,
+                    reason TEXT NOT NULL,
+                    previous_error TEXT,
+                    recovered_at TEXT NOT NULL DEFAULT
+                        (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+                    FOREIGN KEY(outbox_id) REFERENCES local_event_outbox(id)
+                )
+            """)
 
     @staticmethod
     def _validate_identity(producer_id: str, idempotency_key: str) -> None:
@@ -525,6 +537,83 @@ class SQLiteEventOutbox:
                 ),
             )
             return cursor.rowcount == 1
+
+    def recover_failed(
+        self,
+        outbox_id: int,
+        *,
+        operator: str,
+        reason: str,
+    ) -> bool:
+        """Explicitly requeue one permanently failed event with an audit record.
+
+        Event identity and payload are never changed. Delivered, conflicted,
+        leased, or already-recovered rows cannot be reactivated.
+        """
+        if isinstance(outbox_id, bool) or not isinstance(outbox_id, int) or outbox_id < 1:
+            raise ValueError("outbox_id must be a positive integer")
+        if not isinstance(operator, str) or not operator.strip() or operator != operator.strip():
+            raise ValueError("operator must be a non-empty string without outer whitespace")
+        if len(operator) > 128:
+            raise ValueError("operator must not exceed 128 characters")
+        if not isinstance(reason, str) or not reason.strip() or reason != reason.strip():
+            raise ValueError("reason must be a non-empty string without outer whitespace")
+        if len(reason) > 1000:
+            raise ValueError("reason must not exceed 1000 characters")
+
+        with closing(self._connect()) as db:
+            try:
+                db.execute("BEGIN IMMEDIATE")
+                row = db.execute(
+                    """
+                    SELECT status, last_error, ledger_event_id, lease_token
+                    FROM local_event_outbox
+                    WHERE id = ?
+                    """,
+                    (outbox_id,),
+                ).fetchone()
+                if (
+                    row is None
+                    or row["status"] != "failed"
+                    or row["ledger_event_id"] is not None
+                    or row["lease_token"] is not None
+                ):
+                    db.rollback()
+                    return False
+
+                cursor = db.execute(
+                    """
+                    UPDATE local_event_outbox
+                    SET status = 'pending',
+                        last_error = NULL,
+                        next_attempt_at = NULL,
+                        lease_token = NULL,
+                        lease_expires_at = NULL,
+                        updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
+                    WHERE id = ?
+                      AND status = 'failed'
+                      AND ledger_event_id IS NULL
+                      AND lease_token IS NULL
+                    """,
+                    (outbox_id,),
+                )
+                if cursor.rowcount != 1:
+                    db.rollback()
+                    return False
+
+                db.execute(
+                    """
+                    INSERT INTO local_event_outbox_recovery_audit (
+                        outbox_id, operator, reason, previous_error
+                    ) VALUES (?, ?, ?, ?)
+                    """,
+                    (outbox_id, operator, reason, row["last_error"]),
+                )
+                db.commit()
+                return True
+            except Exception:
+                db.rollback()
+                raise
 
     def get_stats(self) -> dict[str, int]:
         with closing(self._connect()) as db:

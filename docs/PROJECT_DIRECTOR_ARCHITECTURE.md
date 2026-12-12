@@ -187,6 +187,7 @@ The existing API uses SQLite through `server/app/project_memory.py`.
 - GET `/api/project-memory` returns modules, task records, state-change history, and recent activity events.
 - PUT `/api/project-memory/items/{item_id}` updates one work item and its planning fields.
 - POST `/api/project-memory/activity-events` appends one observed event; it does not automatically change task status.
+- GET `/api/project-memory/items/{item_id}/activity` returns a read-only, descending-ID page of observed events explicitly linked to one WBS item. `limit` is bounded to 1–200 and `before_id` provides stable cursor pagination. Events without `work_item_id` are not attributed to a task. Reading this feed never changes execution status, maturity, evidence, or acceptance.
 
 A SQLite file inside an ephemeral container is not durable across container replacement. Production deployment must mount persistent storage, configure `IA_LAB_MEMORY_DB` to that volume, and verify survival after restart. This has not been confirmed by repository CI.
 

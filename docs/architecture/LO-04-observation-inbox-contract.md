@@ -62,7 +62,7 @@ The Inbox and Event Outbox have different responsibilities and must remain separ
 
 Initial SQLite implementation should use a dedicated database path, independently configurable from both `IA_LAB_MEMORY_DB` and `IA_LAB_OUTBOX_DB`.
 
-Suggested table:
+Implemented SQLite layout (the initial implementation keeps identity conflicts in a separate diagnostic table rather than as a state on the original observation):
 
 ```sql
 CREATE TABLE observation_inbox (
@@ -71,17 +71,25 @@ CREATE TABLE observation_inbox (
     observation_id TEXT NOT NULL,
     observation_json TEXT NOT NULL,
     canonical_sha256 TEXT NOT NULL,
-    status TEXT NOT NULL CHECK (
-        status IN ('pending', 'acknowledged', 'conflict', 'quarantined')
-    ),
-    received_at TEXT NOT NULL,
+    status TEXT NOT NULL CHECK (status IN ('pending', 'acknowledged')),
+    created_at TEXT NOT NULL,
     acknowledged_at TEXT,
-    last_error_type TEXT,
     UNIQUE(connector_id, observation_id)
 );
 CREATE INDEX idx_observation_inbox_pending
-    ON observation_inbox(status, id);
+    ON observation_inbox(connector_id, status, id);
+
+CREATE TABLE observation_inbox_conflicts (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    connector_id TEXT NOT NULL,
+    observation_id TEXT NOT NULL,
+    existing_sha256 TEXT NOT NULL,
+    attempted_sha256 TEXT NOT NULL,
+    detected_at TEXT NOT NULL
+);
 ```
+
+`quarantined` is not implemented in this increment. It requires an explicit audited operator workflow and must not be implied by the current schema.
 
 The implementation must use canonical JSON with deterministic key ordering, compact separators, UTF-8, and rejection of NaN/infinity. Validate the serialized size before insertion. Do not store credentials, secrets, full source files, or unbounded tool output in observation payloads.
 
@@ -100,7 +108,7 @@ Do not delete acknowledged records in the initial implementation. Retention and 
 
 - Use SQLite transactions and a uniqueness constraint as the final deduplication authority.
 - Use `BEGIN IMMEDIATE` for write paths that require read/compare/write atomicity.
-- Configure WAL, foreign keys, and a bounded busy timeout consistently with the existing local Outbox.
+- Configure WAL and foreign keys; use a bounded, validated SQLite busy timeout (default 10 seconds, configurable per Inbox instance within a 1–30,000 ms range).
 - Never hold a SQLite write transaction open while normalizing, calling external connectors, or invoking the Event Outbox.
 - Do not claim exactly-once processing. The intended semantics are at-least-once retry with stable identity and deduplication.
 - Acknowledgement must be idempotent and must verify the exact connector and observation identity.
@@ -147,7 +155,7 @@ Do not delete acknowledged records in the initial implementation. Retention and 
 5. Lifecycle acknowledges only after `queued` or `duplicate`.
 6. Crash between Outbox enqueue and Inbox acknowledgement is recoverable without duplicate Ledger events.
 7. Two independent processes using the same Inbox database cannot corrupt or double-acknowledge records.
-8. Database-full, locked, malformed, oversized, and corrupt-record paths fail closed.
+8. SQLite write rejection, bounded lock timeout, malformed, oversized, and corrupt-record paths fail closed. A trigger-based write-rejection test is not equivalent to a physical disk-full/`SQLITE_FULL` test; disk-full behavior remains a separate validation item.
 9. Existing LO-02 and LO-03 regression suites remain green.
 10. No Publisher activation, deployment, production database use, or changes to protected PR #9.
 

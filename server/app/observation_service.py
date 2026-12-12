@@ -21,6 +21,7 @@ class ObservationService:
         *,
         registry: ConnectorRegistry,
         bridge: AgentEventLedgerBridge,
+        outbox: SQLiteEventOutbox,
         producer_id: str = "ia-lab",
     ) -> None:
         if not producer_id or producer_id != producer_id.strip():
@@ -28,6 +29,7 @@ class ObservationService:
 
         self.registry = registry
         self.bridge = bridge
+        self.outbox = outbox
         self.producer_id = producer_id
 
     def status(self) -> dict[str, Any]:
@@ -65,7 +67,7 @@ class ObservationService:
 
         observations = tuple(collect_pending())
         results: list[dict[str, Any]] = []
-        recorded = 0
+        queued = 0
         duplicates = 0
         conflicts = 0
         failed = 0
@@ -85,16 +87,16 @@ class ObservationService:
                 receipt = self.bridge.enqueue(event)
                 persistence_status = receipt.status
 
-                if persistence_status in ("recorded", "duplicate"):
+                if persistence_status in ("queued", "duplicate"):
                     removed = acknowledge([observation_id])
                     if removed != 1:
                         raise ObservationServiceError(
-                            "Ledger accepted the event but queue acknowledgement "
+                            "Outbox accepted the event but queue acknowledgement "
                             f"removed {removed} observations; expected 1"
                         )
                     acknowledged += 1
                     was_acknowledged = True
-                    recorded += int(persistence_status == "recorded")
+                    queued += int(persistence_status == "queued")
                     duplicates += int(persistence_status == "duplicate")
                 elif persistence_status == "conflict":
                     conflicts += 1
@@ -119,7 +121,7 @@ class ObservationService:
                 })
 
         if failed or conflicts:
-            overall = "partial_failure" if recorded or duplicates else "failed"
+            overall = "partial_failure" if queued or duplicates else "failed"
         else:
             overall = "completed"
 
@@ -127,7 +129,8 @@ class ObservationService:
             "connector_id": connector_id,
             "status": overall,
             "attempted_count": len(observations),
-            "recorded_count": recorded,
+            "queued_count": queued,
+            "recorded_count": 0,
             "duplicate_count": duplicates,
             "conflict_count": conflicts,
             "failed_count": failed,
@@ -171,4 +174,5 @@ class ObservationService:
             root,
             producer_id="ia-lab-local-observer",
             source_instance_id="ia-lab-local",
+            outbox=self.outbox,
         )

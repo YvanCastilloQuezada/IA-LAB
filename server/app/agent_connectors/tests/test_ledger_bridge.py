@@ -70,3 +70,13 @@ def test_bridge_never_leaks_secret_even_if_payload_is_modified():
     AgentEventLedgerBridge(sink).enqueue(event)
     stored = next(iter(sink.rows.values()))
     assert "top-secret" not in stored
+
+
+@pytest.mark.parametrize("receipt", [None, {}, {"status": "recorded"}, {"status": "unknown"}])
+def test_bridge_rejects_invalid_sink_receipts(receipt):
+    class InvalidReceiptSink:
+        def enqueue(self, **kwargs):
+            return receipt
+
+    with pytest.raises(LedgerBridgeError):
+        AgentEventLedgerBridge(InvalidReceiptSink()).enqueue(make_event())

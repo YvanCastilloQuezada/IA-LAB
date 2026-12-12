@@ -1,8 +1,7 @@
 import pytest
-from fastapi import HTTPException
 
 from app.agent_connectors.sqlite_sink import SQLiteActivityEventSink
-from app.agent_connectors import sqlite_sink
+from app.local_observer_outbox import SQLiteEventOutbox
 
 
 def sample_event(*, summary="agent-x: agent_result"):
@@ -38,11 +37,9 @@ def sample_event(*, summary="agent-x: agent_result"):
 
 @pytest.fixture
 def sink(tmp_path, monkeypatch):
-    monkeypatch.setenv(
-        "IA_LAB_MEMORY_DB",
-        str(tmp_path / "activity-events.sqlite3"),
+    return SQLiteActivityEventSink(
+        outbox=SQLiteEventOutbox(tmp_path / "local-outbox.sqlite3")
     )
-    return SQLiteActivityEventSink()
 
 
 def test_sqlite_sink_records_event_and_replay_is_duplicate(sink):
@@ -59,10 +56,10 @@ def test_sqlite_sink_records_event_and_replay_is_duplicate(sink):
         event=event,
     )
 
-    assert first["status"] == "recorded"
-    assert first["recorded"] is True
+    assert first["status"] == "queued"
+    assert first["recorded"] is False
     assert first["duplicate"] is False
-    assert first["event_id"]
+    assert first["event_id"] == event["event_id"]
 
     assert second["status"] == "duplicate"
     assert second["duplicate"] is True
@@ -76,7 +73,7 @@ def test_sqlite_sink_reports_conflict_for_same_key_different_content(sink):
         idempotency_key="conflict-key-001",
         event=sample_event(summary="first content"),
     )
-    assert first["status"] == "recorded"
+    assert first["status"] == "queued"
 
     conflict = sink.enqueue(
         producer_id="ia-lab",
@@ -88,33 +85,16 @@ def test_sqlite_sink_reports_conflict_for_same_key_different_content(sink):
     assert "detail" in conflict
 
 
-def test_sqlite_sink_maps_lo03_metadata_into_ledger_payload(monkeypatch):
-    captured = {}
-
-    def fake_persist(event):
-        captured["event"] = event
-        return {
-            "recorded": True,
-            "duplicate": False,
-            "event_id": "ledger-event-001",
-        }
-
-    monkeypatch.setattr(sqlite_sink, "persist_activity_event", fake_persist)
-
-    result = SQLiteActivityEventSink().enqueue(
-        producer_id="ia-lab",
-        idempotency_key="mapping-key-001",
+def test_sqlite_sink_maps_lo03_metadata_into_outbox(tmp_path):
+    outbox = SQLiteEventOutbox(tmp_path / "mapping-outbox.sqlite3")
+    result = SQLiteActivityEventSink(outbox=outbox).enqueue(
+        producer_id="ia-lab", idempotency_key="mapping-key-001",
         event=sample_event(),
     )
-
-    ledger_event = captured["event"]
-    assert ledger_event.schema_version == 2
-    assert ledger_event.actor_type == "agent"
-    assert ledger_event.actor_id == "agent-x"
-    assert ledger_event.session_id == "session-x"
-    assert ledger_event.tool_name == "pytest"
-
-    payload = ledger_event.payload
+    pending = outbox.list_pending()
+    assert result["status"] == "queued"
+    assert len(pending) == 1
+    payload = pending[0]["event"]["payload"]
     assert payload["lo03_event_id"] == "normalized-event-001"
     assert payload["lo03_occurred_at"] == "2026-12-10T12:00:00Z"
     assert payload["lo03_instruction_id"] == "instruction-001"
@@ -124,23 +104,18 @@ def test_sqlite_sink_maps_lo03_metadata_into_ledger_payload(monkeypatch):
     assert payload["lo03_evidence_status"] == "reported"
     assert payload["lo03_schema_version"] == "IA-LAB-AGENT-EVENT-1"
 
-    assert result["status"] == "recorded"
 
-
-def test_sqlite_sink_propagates_non_conflict_http_errors(monkeypatch):
-    def fake_persist(event):
-        raise HTTPException(status_code=503, detail="storage unavailable")
-
-    monkeypatch.setattr(sqlite_sink, "persist_activity_event", fake_persist)
-
-    with pytest.raises(HTTPException) as exc:
-        SQLiteActivityEventSink().enqueue(
-            producer_id="ia-lab",
-            idempotency_key="error-key-001",
-            event=sample_event(),
-        )
-
-    assert exc.value.status_code == 503
+def test_sqlite_sink_does_not_write_central_ledger(tmp_path, monkeypatch):
+    def forbidden(*args, **kwargs):
+        raise AssertionError("central ledger persistence must not be called")
+    monkeypatch.setattr("app.project_memory.persist_activity_event", forbidden)
+    outbox = SQLiteEventOutbox(tmp_path / "only-outbox.sqlite3")
+    result = SQLiteActivityEventSink(outbox=outbox).enqueue(
+        producer_id="ia-lab", idempotency_key="outbox-only",
+        event=sample_event(),
+    )
+    assert result["status"] == "queued"
+    assert len(outbox.list_pending()) == 1
 
 
 def test_sqlite_sink_rejects_non_mapping_payload(sink):

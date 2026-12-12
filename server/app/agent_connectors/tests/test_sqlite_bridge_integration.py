@@ -8,6 +8,7 @@ from app.agent_connectors.contracts import (
 from app.agent_connectors.normalizer import normalize_observation
 from app.agent_connectors.ledger_bridge import AgentEventLedgerBridge
 from app.agent_connectors.sqlite_sink import SQLiteActivityEventSink
+from app.local_observer_outbox import SQLiteEventOutbox
 
 
 def make_normalized_event():
@@ -40,38 +41,31 @@ def make_normalized_event():
     )
 
 
-def test_full_lo03_bridge_to_sqlite_ledger_flow(tmp_path, monkeypatch):
-    monkeypatch.setenv(
-        "IA_LAB_MEMORY_DB",
-        str(tmp_path / "integration-ledger.sqlite3"),
-    )
-
-    bridge = AgentEventLedgerBridge(sink=SQLiteActivityEventSink())
+def test_full_lo03_bridge_to_local_outbox_flow(tmp_path):
+    outbox = SQLiteEventOutbox(tmp_path / "outbox.sqlite3")
+    bridge = AgentEventLedgerBridge(sink=SQLiteActivityEventSink(outbox=outbox))
     event = make_normalized_event()
 
     first = bridge.enqueue(event)
     second = bridge.enqueue(event)
 
-    assert first.status == "recorded"
-    assert first.sink_receipt["recorded"] is True
-    assert first.sink_receipt["event_id"]
-
+    assert first.status == "queued"
+    assert first.sink_receipt["status"] == "queued"
     assert second.status == "duplicate"
-    assert second.sink_receipt["duplicate"] is True
-    assert second.sink_receipt["event_id"] == first.sink_receipt["event_id"]
+    assert second.sink_receipt["status"] == "duplicate"
+    assert second.idempotency_key == first.idempotency_key
+    assert len(outbox.list_pending()) == 1
 
 
-def test_full_flow_preserves_normalized_event_identity(tmp_path, monkeypatch):
-    monkeypatch.setenv(
-        "IA_LAB_MEMORY_DB",
-        str(tmp_path / "identity-ledger.sqlite3"),
-    )
-
-    bridge = AgentEventLedgerBridge(sink=SQLiteActivityEventSink())
+def test_full_flow_preserves_normalized_event_identity(tmp_path):
+    outbox = SQLiteEventOutbox(tmp_path / "identity-outbox.sqlite3")
+    bridge = AgentEventLedgerBridge(sink=SQLiteActivityEventSink(outbox=outbox))
     event = make_normalized_event()
 
     receipt = bridge.enqueue(event)
 
     assert receipt.event_id == event.event_id
     assert receipt.idempotency_key
-    assert receipt.status == "recorded"
+    assert receipt.status == "queued"
+    queued = outbox.list_pending()[0]["event"]
+    assert queued["payload"]["lo03_event_id"] == event.event_id

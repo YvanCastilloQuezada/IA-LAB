@@ -17,6 +17,7 @@ from .agent_connectors.registry import ConnectorRegistry
 from .agent_connectors.ledger_bridge import AgentEventLedgerBridge
 from .agent_connectors.sqlite_sink import SQLiteActivityEventSink
 from .observation_service import ObservationService
+from .local_observer_outbox import SQLiteEventOutbox
 
 app = FastAPI(title="IA-LAB API", version="0.1.0")
 app.include_router(project_memory_router)
@@ -27,12 +28,15 @@ app.include_router(observations_router)
 connector_registry = ConnectorRegistry()
 app.state.connector_registry = connector_registry
 
+event_outbox = SQLiteEventOutbox()
+app.state.event_outbox = event_outbox
 observation_bridge = AgentEventLedgerBridge(
-    sink=SQLiteActivityEventSink()
+    sink=SQLiteActivityEventSink(outbox=event_outbox)
 )
 app.state.observation_service = ObservationService(
     registry=connector_registry,
     bridge=observation_bridge,
+    outbox=event_outbox,
 )
 
 origins = [item.strip() for item in os.getenv(

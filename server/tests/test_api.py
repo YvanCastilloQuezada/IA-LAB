@@ -1,3 +1,4 @@
+import os
 import sqlite3
 from datetime import date
 
@@ -8,7 +9,8 @@ from app.project_memory import build_schedule_variance, calculate_project_schedu
 from app.system import read_gpu_snapshot
 
 
-client = TestClient(app)
+os.environ.setdefault('IA_LAB_ACTIVITY_INGEST_TOKEN', 't' * 43)
+client = TestClient(app, headers={'Authorization': 'Bearer ' + 't' * 43})
 
 
 def test_health_contract():
@@ -520,7 +522,7 @@ def test_project_director_activity_event_append_only(monkeypatch, tmp_path):
         "process_pid": 1234, "gpu_uuid": "GPU-test", "confidence": 0.95,
         "payload": {"path":"src/example.py","change":"modified"},
     }
-    created = client.post("/api/project-memory/activity-events", json=event)
+    created = client.post("/api/project-memory/activity-events", json=event, headers={"Authorization": "Bearer " + "t" * 43})
     assert created.status_code == 200
     assert created.json()["recorded"] is True
     assert isinstance(created.json()["id"], int)
@@ -1858,3 +1860,26 @@ def test_schedule_baseline_sha256_detects_snapshot_tampering(monkeypatch, tmp_pa
     )
     assert response.status_code == 409
     assert "SHA-256" in response.json()["detail"]
+
+
+def test_activity_ingest_endpoint_fails_closed_without_configured_token(monkeypatch):
+    monkeypatch.delenv("IA_LAB_ACTIVITY_INGEST_TOKEN", raising=False)
+    response = client.post("/api/project-memory/activity-events", json={"event_type": "test", "source": "test", "summary": "test"})
+    assert response.status_code == 503
+
+
+def test_activity_ingest_endpoint_rejects_missing_or_invalid_bearer(monkeypatch):
+    monkeypatch.setenv("IA_LAB_ACTIVITY_INGEST_TOKEN", "s" * 43)
+    payload = {"event_type": "test", "source": "test", "summary": "test"}
+    missing = client.post("/api/project-memory/activity-events", json=payload)
+    invalid = client.post("/api/project-memory/activity-events", json=payload, headers={"Authorization": "Bearer " + "x" * 43})
+    assert missing.status_code == 401
+    assert invalid.status_code == 401
+
+
+def test_activity_ingest_endpoint_accepts_configured_bearer(monkeypatch, tmp_path):
+    monkeypatch.setenv("IA_LAB_ACTIVITY_INGEST_TOKEN", "s" * 43)
+    monkeypatch.setenv("IA_LAB_MEMORY_DB", str(tmp_path / "authenticated-ledger.sqlite3"))
+    response = client.post("/api/project-memory/activity-events", json={"event_type": "authenticated_test", "source": "test", "summary": "authorized"}, headers={"Authorization": "Bearer " + "s" * 43})
+    assert response.status_code == 200
+    assert response.json()["recorded"] is True

@@ -22,7 +22,7 @@ def verify_inbox_backup(path: str | Path) -> dict[str, Any]:
         raise InboxBackupError("backup file does not exist")
     try:
         with closing(sqlite3.connect(
-            f"file:{backup_path.as_posix()}?mode=ro", uri=True
+            f"{backup_path.as_uri()}?mode=ro", uri=True
         )) as db:
             integrity = [row[0] for row in db.execute("PRAGMA integrity_check").fetchall()]
             if integrity != ["ok"]:

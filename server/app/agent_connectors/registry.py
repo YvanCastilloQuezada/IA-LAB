@@ -51,6 +51,11 @@ class ConnectorRegistry:
             for item in sorted(connectors, key=lambda value: value.connector_id)
         ]
 
+    def snapshot(self) -> tuple[AgentConnector, ...]:
+        """Return a stable connector snapshot for non-destructive lifecycle polling."""
+        with self._lock:
+            return tuple(self._connectors[key] for key in sorted(self._connectors))
+
     def collect_all(self) -> Iterable:
         with self._lock:
             connectors = tuple(self._connectors.values())

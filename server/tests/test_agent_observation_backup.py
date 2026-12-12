@@ -67,6 +67,38 @@ def test_online_backup_includes_committed_wal_content(tmp_path: Path):
         assert db.execute("SELECT COUNT(*) FROM observation_inbox").fetchone()[0] == 1
 
 
+def test_online_backup_captures_uncheckpointed_committed_wal_transaction(tmp_path: Path):
+    source = tmp_path / "wal-live.sqlite3"
+    destination = tmp_path / "wal-live-backup.sqlite3"
+    inbox = SQLiteObservationInbox(source)
+
+    # Hold a read snapshot open so SQLite cannot checkpoint the writer's WAL
+    # when the writer connection closes.
+    reader = sqlite3.connect(source)
+    try:
+        reader.execute("BEGIN")
+        reader.execute("SELECT COUNT(*) FROM observation_inbox").fetchone()
+
+        inbox.put(connector_id="agent-a", observation=observation("wal-pending"))
+
+        wal_path = Path(f"{source}-wal")
+        assert wal_path.is_file()
+        assert wal_path.stat().st_size > 0
+
+        result = create_inbox_backup(source, destination)
+        assert result["verified"] is True
+        with sqlite3.connect(destination) as backup_db:
+            assert backup_db.execute(
+                "SELECT COUNT(*) FROM observation_inbox"
+            ).fetchone()[0] == 1
+            assert backup_db.execute(
+                "SELECT observation_id FROM observation_inbox"
+            ).fetchone()[0] == "wal-pending"
+    finally:
+        reader.rollback()
+        reader.close()
+
+
 def test_backup_never_overwrites_existing_destination(tmp_path: Path):
     source = tmp_path / "source.sqlite3"
     destination = tmp_path / "existing.sqlite3"

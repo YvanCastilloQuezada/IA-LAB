@@ -9,7 +9,8 @@ from app.agent_connectors.contracts import (
     AgentIdentity, AgentObservation, AgentSession, EvidenceStatus, ObservationKind,
 )
 from app.agent_connectors.sqlite_backup import (
-    InboxBackupError, create_inbox_backup, restore_inbox_backup, verify_inbox_backup,
+    InboxBackupError, create_inbox_backup, inventory_inbox_backups,
+    restore_inbox_backup, verify_inbox_backup,
 )
 from app.agent_connectors.sqlite_inbox import SQLiteObservationInbox
 
@@ -97,6 +98,63 @@ def test_online_backup_captures_uncheckpointed_committed_wal_transaction(tmp_pat
     finally:
         reader.rollback()
         reader.close()
+
+
+
+def test_backup_inventory_reports_verified_and_invalid_files_without_mutation(tmp_path: Path):
+    inventory_dir = tmp_path / "backups"
+    inventory_dir.mkdir()
+    source = tmp_path / "source.sqlite3"
+    SQLiteObservationInbox(source)
+    valid_backup = inventory_dir / "2026-12-11.sqlite3"
+    create_inbox_backup(source, valid_backup)
+    invalid_backup = inventory_dir / "broken.sqlite3"
+    invalid_backup.write_bytes(b"not sqlite")
+    unrelated = inventory_dir / "notes.txt"
+    unrelated.write_text("leave unchanged", encoding="utf-8")
+
+    before = {
+        valid_backup.name: valid_backup.read_bytes(),
+        invalid_backup.name: invalid_backup.read_bytes(),
+        unrelated.name: unrelated.read_bytes(),
+    }
+    result = inventory_inbox_backups(inventory_dir)
+
+    assert result["candidate_count"] == 2
+    assert result["verified_count"] == 1
+    assert result["invalid_count"] == 1
+    assert [item["name"] for item in result["backups"]] == [
+        "2026-12-11.sqlite3", "broken.sqlite3",
+    ]
+    assert result["backups"][0]["verified"] is True
+    assert result["backups"][0]["observation_rows"] == 0
+    assert result["backups"][1]["verified"] is False
+    assert result["backups"][1]["error_type"] == "InboxBackupError"
+    assert valid_backup.read_bytes() == before[valid_backup.name]
+    assert invalid_backup.read_bytes() == before[invalid_backup.name]
+    assert unrelated.read_bytes() == before[unrelated.name]
+
+
+def test_backup_inventory_ignores_symlinks_and_rejects_missing_directory(tmp_path: Path):
+    inventory_dir = tmp_path / "backups"
+    inventory_dir.mkdir()
+    source = tmp_path / "source.sqlite3"
+    SQLiteObservationInbox(source)
+    valid_backup = inventory_dir / "valid.sqlite3"
+    create_inbox_backup(source, valid_backup)
+    link = inventory_dir / "linked.sqlite3"
+    try:
+        link.symlink_to(valid_backup)
+    except OSError:
+        pytest.skip("symlinks are unavailable in this environment")
+
+    result = inventory_inbox_backups(inventory_dir)
+    assert result["candidate_count"] == 1
+    assert [item["name"] for item in result["backups"]] == ["valid.sqlite3"]
+
+    with pytest.raises(InboxBackupError, match="directory"):
+        inventory_inbox_backups(tmp_path / "missing")
+
 
 
 def test_backup_never_overwrites_existing_destination(tmp_path: Path):

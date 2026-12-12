@@ -525,6 +525,49 @@ operativa autorizada de la aplicación. Revisar especialmente `pending`,
 un error. Investigar el `last_error`, corregir la causa y conservar la
 identidad idempotente original al reintentar.
 
+### 11.5 Recuperación manual y auditada de un evento failed
+
+Un evento failed no vuelve a publicarse automáticamente al corregir
+credenciales o configuración. La recuperación es una decisión explícita
+del operador y solo se permite para una fila cuyo estado siga siendo
+failed, sin ledger_event_id y sin lease activo.
+
+Primero inspeccionar el identificador de Outbox y diagnosticar/corregir
+la causa del rechazo. No recuperar un evento por el mero hecho de que
+el Publisher haya dejado de mostrar errores.
+
+Desde la raíz del repositorio, con el entorno virtual aprobado:
+
+    cd /home/arki/AI-LAB-PR8-INTEGRATION/server
+    VENV="/home/arki/.venvs/ia-lab-pr8"
+    PYTHONPATH="$PWD" "$VENV/bin/python" -m app.publish_local_outbox --help
+
+La recuperación local se ejecuta con un identificador de fila, operador
+y motivo:
+
+    PYTHONPATH="$PWD" "$VENV/bin/python" -m app.publish_local_outbox --recover-failed OUTBOX_ID --operator IDENTIFICADOR --reason "Motivo verificado de la recuperación"
+
+Sustituir los valores de ejemplo por datos reales. No incluir secretos
+en --reason. El comando no requiere IA_LAB_PUBLISH=true, no crea
+un cliente HTTP y no publica; únicamente cambia una fila elegible
+de failed a pending.
+
+La operación registra operador, motivo, fecha y error previo en
+local_event_outbox_recovery_audit. Conserva el payload, fingerprint,
+productor, clave idempotente y contador de intentos. No admite filas
+inexistentes, delivered, conflict ni filas con identidad central
+ya asignada. Si devuelve RECOVERY_RESULT=not_recoverable, detenerse
+e investigar; no editar SQLite manualmente.
+
+Códigos de salida:
+- 0: fila recuperada y reencolada; todavía no publicada.
+- 3: fila inexistente o no elegible para recuperación.
+- 2: error de configuración o SQLite.
+
+Después de recuperar, verificar el estado pending y el registro de
+auditoría. La publicación sigue sujeta a los controles de activación
+de la sección 13 y no se habilita por este comando.
+
 ### 11.5 Publicar al Ledger central
 
 Solo después de completar la lista de controles de la sección 13 se podrá

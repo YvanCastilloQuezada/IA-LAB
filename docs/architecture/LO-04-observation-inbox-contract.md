@@ -207,3 +207,21 @@ Do not delete acknowledged records in the initial implementation. Retention and 
 - Starting Publisher or enabling network delivery.
 - Claiming exactly-once delivery.
 - Treating an observed event as proof that a WBS task is complete or accepted.
+
+
+## 15. Verified backup increment
+
+The backup helper in `server/app/agent_connectors/sqlite_backup.py` creates an operator-invoked SQLite snapshot with the SQLite online backup API. It is designed to include committed data represented in the source WAL; copying only the main database file is not an accepted backup procedure.
+
+Before publishing the snapshot, the helper verifies `PRAGMA integrity_check` and confirms that both required LO-04 tables exist. The resulting snapshot is installed at the requested destination with an atomic no-clobber filesystem link. The destination directory must already exist, and an existing destination is never overwritten. Temporary files are removed after success or failure.
+
+The helper reports row counts for the observation and conflict tables. It does not expose a restore operation, replace the active Inbox, delete source rows, purge history, run a checkpoint, or change Publisher state. Backup verification establishes SQLite structural integrity and minimum schema presence; it does not establish source authenticity, off-host durability, or successful application-level recovery.
+
+Operational requirements remain:
+
+- Store backups outside the live Inbox directory and preferably on a separately protected storage volume.
+- Protect backup files with filesystem permissions and the same secret-handling discipline as the source database.
+- Retain multiple dated snapshots according to an explicit operator policy; this increment does not implement retention or deletion.
+- A future restore workflow must restore into a new isolated path, verify integrity and schema, compare expected counts, and run application-level read tests before any controlled cutover.
+- Do not overwrite or replace the active Inbox as part of backup verification.
+- A successful local backup does not prove off-host disaster recovery; that requires a separately tested copy and restore procedure.

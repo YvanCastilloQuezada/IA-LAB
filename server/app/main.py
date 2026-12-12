@@ -14,6 +14,7 @@ from .project_memory import router as project_memory_router
 from .schedule_direction import router as schedule_direction_router
 from .observations import router as observations_router
 from .agent_connectors.registry import ConnectorRegistry
+from .agent_connectors.sqlite_inbox import SQLiteObservationInbox
 from .agent_connectors.ledger_bridge import AgentEventLedgerBridge
 from .agent_connectors.sqlite_sink import SQLiteActivityEventSink
 from .observation_service import ObservationService
@@ -27,6 +28,11 @@ app.include_router(observations_router)
 # Explicit in-process registration point. No connector is auto-discovered.
 connector_registry = ConnectorRegistry()
 app.state.connector_registry = connector_registry
+
+# Durable raw-observation ingress is available to explicitly configured adapters.
+# No external connector is discovered or registered automatically.
+observation_inbox = SQLiteObservationInbox.from_environment()
+app.state.observation_inbox = observation_inbox
 
 event_outbox = SQLiteEventOutbox()
 app.state.event_outbox = event_outbox

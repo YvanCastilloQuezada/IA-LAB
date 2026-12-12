@@ -120,6 +120,26 @@ async def run_publisher_loop(
     print("PUBLISH_LOOP_STOPPED", flush=True)
 
 
+def run_recover_failed(outbox_id: int, *, operator: str, reason: str) -> int:
+    """Run an explicit local-only recovery of one failed Outbox row."""
+    try:
+        outbox = SQLiteEventOutbox(resolve_outbox_db_path())
+        recovered = outbox.recover_failed(
+            outbox_id,
+            operator=operator,
+            reason=reason,
+        )
+        print(
+            "RECOVERY_RESULT="
+            + ("requeued" if recovered else "not_recoverable")
+        )
+        return 0 if recovered else 3
+    except (ValueError, OSError, sqlite3.Error) as exc:
+        prefix = "SQLITE_ERROR" if isinstance(exc, sqlite3.Error) else "RECOVERY_ERROR"
+        print(f"{prefix}: {type(exc).__name__}: {exc}", file=sys.stderr)
+        return 2
+
+
 async def run_once() -> int:
     if not publishing_enabled():
         print("PUBLISH_DISABLED: set IA_LAB_PUBLISH=true to enable publishing.")
@@ -235,12 +255,38 @@ def main() -> None:
         action="store_true",
         help="Run continuous publishing until SIGINT or SIGTERM.",
     )
+    modes.add_argument(
+        "--recover-failed",
+        type=int,
+        metavar="OUTBOX_ID",
+        help="Explicitly requeue one failed Outbox row; does not publish it.",
+    )
+    parser.add_argument(
+        "--operator",
+        help="Required operator identifier for --recover-failed.",
+    )
+    parser.add_argument(
+        "--reason",
+        help="Required reason for --recover-failed; recorded in the local audit table.",
+    )
 
     args = parser.parse_args()
 
-    if args.once:
+    if args.recover_failed is not None:
+        if not args.operator or not args.reason:
+            parser.error("--recover-failed requires both --operator and --reason")
+        result = run_recover_failed(
+            args.recover_failed,
+            operator=args.operator,
+            reason=args.reason,
+        )
+    elif args.once:
+        if args.operator is not None or args.reason is not None:
+            parser.error("--operator and --reason are only valid with --recover-failed")
         result = asyncio.run(run_once())
     else:
+        if args.operator is not None or args.reason is not None:
+            parser.error("--operator and --reason are only valid with --recover-failed")
         result = asyncio.run(run_loop_with_signals())
 
     sys.exit(result)

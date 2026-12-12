@@ -97,3 +97,26 @@ def test_database_path_cannot_alias_memory_or_outbox(tmp_path: Path, monkeypatch
     monkeypatch.setenv("IA_LAB_MEMORY_DB", str(shared))
     with pytest.raises(ValueError, match="separate"):
         SQLiteObservationInbox(shared)
+
+
+
+def test_sqlite_inbox_connector_durably_accepts_and_exposes_pending(tmp_path: Path):
+    from app.agent_connectors.registry import ConnectorRegistry
+    from app.agent_connectors.sqlite_inbox import SQLiteInboxConnector
+
+    inbox = SQLiteObservationInbox(tmp_path / "inbox.sqlite3")
+    connector = SQLiteInboxConnector(
+        connector_id="durable-agent",
+        display_name="Durable Agent",
+        inbox=inbox,
+    )
+    registry = ConnectorRegistry()
+    registry.register(connector)
+
+    receipt = connector.ingest(make_observation())
+    assert receipt.status == "accepted"
+    assert registry.get("durable-agent") is connector
+    assert connector.health() is True
+    assert connector.collect_pending() == (make_observation(),)
+    assert connector.acknowledge(("obs-1",)) == 1
+    assert connector.collect_pending() == ()

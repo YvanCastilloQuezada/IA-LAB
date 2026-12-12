@@ -1,0 +1,228 @@
+"""SQLite-backed durable LO-04 observation inbox.
+
+Raw observations are sanitized and committed here before lifecycle processing.
+This database is intentionally separate from Project Memory and the Event Outbox.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import sqlite3
+from contextlib import closing
+from pathlib import Path
+from typing import Any
+
+from .contracts import AgentIdentity, AgentObservation, AgentSession, EvidenceStatus, ObservationKind
+from .evidence import sanitize_evidence
+from .inbox import ObservationInboxReceipt
+
+MAX_OBSERVATION_BYTES = 64 * 1024
+MAX_EVIDENCE_BYTES = 16 * 1024
+MAX_BATCH_SIZE = 1000
+_BUSY_TIMEOUT_MS = 10_000
+
+
+class ObservationInboxError(RuntimeError):
+    """Base error for durable observation inbox operations."""
+
+
+def _canonical(value: Any) -> str:
+    try:
+        return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("observation must contain finite JSON-compatible values") from exc
+
+
+def _validate_text(value: str, name: str) -> str:
+    if not isinstance(value, str) or not value.strip() or value != value.strip():
+        raise ValueError(f"{name} must be a non-empty string without outer whitespace")
+    return value
+
+
+def _observation_from_dict(value: dict[str, Any]) -> AgentObservation:
+    if not isinstance(value, dict):
+        raise ObservationInboxError("stored observation must be an object")
+    try:
+        return AgentObservation(
+            observation_id=value["observation_id"],
+            kind=ObservationKind(value["kind"]),
+            agent=AgentIdentity(**value["agent"]),
+            session=AgentSession(**value["session"]),
+            occurred_at=value["occurred_at"],
+            evidence_status=EvidenceStatus(value["evidence_status"]),
+            source=value["source"],
+            **{key: value.get(key) for key in (
+                "instruction_id", "tool_name", "operation", "result_status", "evidence_ref",
+                "work_item_id", "correlation_id", "parent_event_id", "tool_invocation_id",
+                "runtime_id", "model_id", "process_pid", "gpu_uuid", "repository", "branch",
+                "git_head", "file_path", "change_kind", "before_sha256", "after_sha256"
+            )},
+            data=value.get("data", {}),
+        )
+    except (KeyError, TypeError, ValueError) as exc:
+        raise ObservationInboxError("stored observation failed schema validation") from exc
+
+
+class SQLiteObservationInbox:
+    """Durable, non-destructive queue keyed by connector and observation identity."""
+
+    def __init__(self, db_path: str | Path | None = None) -> None:
+        configured = os.getenv("IA_LAB_OBSERVATION_INBOX_DB", "").strip()
+        root = Path(__file__).resolve().parents[1]
+        path = Path(db_path).expanduser() if db_path is not None else (
+            Path(configured).expanduser() if configured else root / "data" / "observation_inbox.sqlite3"
+        )
+        self.db_path = path.resolve()
+        memory = Path(os.getenv("IA_LAB_MEMORY_DB", str(root / "data" / "project_memory.sqlite3"))).expanduser().resolve()
+        outbox = Path(os.getenv("IA_LAB_OUTBOX_DB", str(root / "data" / "local_event_outbox.sqlite3"))).expanduser().resolve()
+        if self.db_path in {memory, outbox}:
+            raise ValueError("observation inbox database must be separate from Memory and Event Outbox")
+        self.db_path.parent.mkdir(parents=True, exist_ok=True)
+        self._initialize()
+
+    def _connect(self) -> sqlite3.Connection:
+        db = sqlite3.connect(str(self.db_path), timeout=10.0, isolation_level=None)
+        db.row_factory = sqlite3.Row
+        db.execute("PRAGMA busy_timeout = 10000")
+        db.execute("PRAGMA foreign_keys = ON")
+        return db
+
+    def _initialize(self) -> None:
+        with closing(self._connect()) as db:
+            db.execute("PRAGMA journal_mode = WAL")
+            db.execute("""
+                CREATE TABLE IF NOT EXISTS observation_inbox (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    connector_id TEXT NOT NULL,
+                    observation_id TEXT NOT NULL,
+                    observation_json TEXT NOT NULL,
+                    canonical_sha256 TEXT NOT NULL,
+                    status TEXT NOT NULL CHECK(status IN ('pending','acknowledged')),
+                    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+                    acknowledged_at TEXT,
+                    UNIQUE(connector_id, observation_id)
+                )
+            """)
+            db.execute("""
+                CREATE INDEX IF NOT EXISTS idx_observation_inbox_pending
+                ON observation_inbox(connector_id, status, id)
+            """)
+            db.execute("""
+                CREATE TABLE IF NOT EXISTS observation_inbox_conflicts (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    connector_id TEXT NOT NULL,
+                    observation_id TEXT NOT NULL,
+                    existing_sha256 TEXT NOT NULL,
+                    attempted_sha256 TEXT NOT NULL,
+                    detected_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+                )
+            """)
+
+    @staticmethod
+    def _validate_limit(limit: int) -> None:
+        if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= MAX_BATCH_SIZE:
+            raise ValueError(f"limit must be between 1 and {MAX_BATCH_SIZE}")
+
+    def put(self, *, connector_id: str, observation: AgentObservation) -> ObservationInboxReceipt:
+        _validate_text(connector_id, "connector_id")
+        if not isinstance(observation, AgentObservation):
+            raise TypeError("observation must be an AgentObservation")
+        safe = sanitize_evidence(dict(observation.data), evidence_status=observation.evidence_status, max_bytes=MAX_EVIDENCE_BYTES)
+        record = observation.to_dict()
+        record["data"] = safe.data
+        canonical = _canonical(record)
+        if len(canonical.encode("utf-8")) > MAX_OBSERVATION_BYTES:
+            raise ValueError(f"observation exceeds {MAX_OBSERVATION_BYTES} bytes")
+        digest = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+        with closing(self._connect()) as db:
+            try:
+                db.execute("BEGIN IMMEDIATE")
+                existing = db.execute(
+                    "SELECT canonical_sha256 FROM observation_inbox WHERE connector_id=? AND observation_id=?",
+                    (connector_id, observation.observation_id),
+                ).fetchone()
+                if existing:
+                    if existing["canonical_sha256"] == digest:
+                        db.commit()
+                        return ObservationInboxReceipt(connector_id, observation.observation_id, "duplicate", digest)
+                    db.execute("""
+                        INSERT INTO observation_inbox_conflicts
+                        (connector_id, observation_id, existing_sha256, attempted_sha256)
+                        VALUES (?, ?, ?, ?)
+                    """, (connector_id, observation.observation_id, existing["canonical_sha256"], digest))
+                    db.commit()
+                    return ObservationInboxReceipt(connector_id, observation.observation_id, "conflict", digest)
+                db.execute("""
+                    INSERT INTO observation_inbox
+                    (connector_id, observation_id, observation_json, canonical_sha256, status)
+                    VALUES (?, ?, ?, ?, 'pending')
+                """, (connector_id, observation.observation_id, canonical, digest))
+                db.commit()
+                return ObservationInboxReceipt(connector_id, observation.observation_id, "accepted", digest)
+            except Exception:
+                if db.in_transaction:
+                    db.rollback()
+                raise
+
+    def collect_pending(self, *, connector_id: str, limit: int = 100) -> tuple[AgentObservation, ...]:
+        _validate_text(connector_id, "connector_id")
+        self._validate_limit(limit)
+        with closing(self._connect()) as db:
+            rows = db.execute("""
+                SELECT observation_json FROM observation_inbox
+                WHERE connector_id=? AND status='pending' ORDER BY id LIMIT ?
+            """, (connector_id, limit)).fetchall()
+        result = []
+        for row in rows:
+            try:
+                result.append(_observation_from_dict(json.loads(row["observation_json"])))
+            except (TypeError, json.JSONDecodeError) as exc:
+                raise ObservationInboxError("stored observation JSON is corrupt") from exc
+        return tuple(result)
+
+    def acknowledge(self, *, connector_id: str, observation_ids: tuple[str, ...]) -> int:
+        _validate_text(connector_id, "connector_id")
+        if not isinstance(observation_ids, tuple) or len(observation_ids) > MAX_BATCH_SIZE:
+            raise ValueError("observation_ids must be a tuple of at most 1000 identifiers")
+        for item in observation_ids:
+            _validate_text(item, "observation_id")
+        ids = tuple(dict.fromkeys(observation_ids))
+        if not ids:
+            return 0
+        marks = ",".join("?" for _ in ids)
+        with closing(self._connect()) as db:
+            try:
+                db.execute("BEGIN IMMEDIATE")
+                changed = db.execute(f"""
+                    UPDATE observation_inbox
+                    SET status='acknowledged', acknowledged_at=strftime('%Y-%m-%dT%H:%M:%fZ','now')
+                    WHERE connector_id=? AND status='pending' AND observation_id IN ({marks})
+                """, (connector_id, *ids)).rowcount
+                db.commit()
+                return changed
+            except Exception:
+                if db.in_transaction:
+                    db.rollback()
+                raise
+
+    def get_stats(self, *, connector_id: str | None = None) -> dict[str, int]:
+        if connector_id is not None:
+            _validate_text(connector_id, "connector_id")
+        with closing(self._connect()) as db:
+            if connector_id is None:
+                rows = db.execute("SELECT status, COUNT(*) AS n FROM observation_inbox GROUP BY status").fetchall()
+                conflicts = db.execute("SELECT COUNT(*) FROM observation_inbox_conflicts").fetchone()[0]
+            else:
+                rows = db.execute(
+                    "SELECT status, COUNT(*) AS n FROM observation_inbox WHERE connector_id=? GROUP BY status",
+                    (connector_id,),
+                ).fetchall()
+                conflicts = db.execute(
+                    "SELECT COUNT(*) FROM observation_inbox_conflicts WHERE connector_id=?",
+                    (connector_id,),
+                ).fetchone()[0]
+        stats = {"pending": 0, "acknowledged": 0, "conflict": int(conflicts)}
+        for row in rows:
+            stats[row["status"]] = int(row["n"])
+        return stats

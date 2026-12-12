@@ -931,3 +931,116 @@ def test_publisher_accepts_https_or_loopback_http_urls(tmp_path, url):
         assert publisher.endpoint.startswith(url + "/api/")
     finally:
         asyncio.run(client.aclose())
+
+
+# LO04C_AUDITED_FAILED_EVENT_RECOVERY
+
+def test_manual_recovery_requeues_failed_event_and_audits_operator_action(tmp_path):
+    import json
+
+    outbox = SQLiteEventOutbox(tmp_path / "manual-recovery.sqlite3")
+    receipt = outbox.enqueue(make_event("recover-me"))
+    outbox.mark_failed(
+        "publisher-test",
+        "recover-me",
+        "HTTP 401: credentials rejected",
+        retryable=False,
+    )
+    before = read_row(outbox)
+
+    assert outbox.recover_failed(
+        receipt["outbox_id"],
+        operator="operator-test",
+        reason="Credentials corrected and endpoint independently verified",
+    ) is True
+
+    after = read_row(outbox)
+    assert after["status"] == "pending"
+    assert after["event_json"] == before["event_json"]
+    assert after["fingerprint"] == before["fingerprint"]
+    assert after["idempotency_key"] == before["idempotency_key"]
+    assert after["attempt_count"] == before["attempt_count"]
+    assert after["last_error"] is None
+    assert after["next_attempt_at"] is None
+    assert after["lease_token"] is None
+    assert after["ledger_event_id"] is None
+
+    with sqlite3.connect(outbox.db_path) as db:
+        db.row_factory = sqlite3.Row
+        audit = db.execute(
+            "SELECT * FROM local_event_outbox_recovery_audit WHERE outbox_id = ?",
+            (receipt["outbox_id"],),
+        ).fetchone()
+
+    assert audit is not None
+    assert audit["operator"] == "operator-test"
+    assert audit["reason"] == "Credentials corrected and endpoint independently verified"
+    assert audit["previous_error"] == "HTTP 401: credentials rejected"
+
+
+def test_manual_recovery_is_rejected_for_missing_delivered_or_conflicted_rows(tmp_path):
+    outbox = SQLiteEventOutbox(tmp_path / "recovery-guards.sqlite3")
+
+    delivered = outbox.enqueue(make_event("already-delivered"))
+    outbox.mark_delivered(
+        "publisher-test",
+        "already-delivered",
+        "central-event-already-delivered",
+    )
+
+    conflicted = outbox.enqueue(make_event("already-conflicted"))
+    claimed = outbox.claim_pending(1, lease_seconds=10)
+    assert claimed[0]["idempotency_key"] == "already-conflicted"
+    outbox.mark_conflict(
+        "publisher-test",
+        "already-conflicted",
+        "HTTP 409: idempotency conflict",
+        lease_token=claimed[0]["lease_token"],
+    )
+
+    kwargs = {
+        "operator": "operator-test",
+        "reason": "Manual recovery guard test",
+    }
+    assert outbox.recover_failed(999999, **kwargs) is False
+    assert outbox.recover_failed(delivered["outbox_id"], **kwargs) is False
+    assert outbox.recover_failed(conflicted["outbox_id"], **kwargs) is False
+
+    with sqlite3.connect(outbox.db_path) as db:
+        count = db.execute(
+            "SELECT COUNT(*) FROM local_event_outbox_recovery_audit"
+        ).fetchone()[0]
+    assert count == 0
+
+
+@pytest.mark.parametrize(
+    "operator,reason",
+    [
+        ("", "Valid reason"),
+        (" operator", "Valid reason"),
+        ("operator", ""),
+        ("operator", " reason"),
+        ("x" * 129, "Valid reason"),
+        ("operator", "x" * 1001),
+    ],
+)
+def test_manual_recovery_requires_bounded_audit_metadata(
+    tmp_path, operator, reason
+):
+    outbox = SQLiteEventOutbox(tmp_path / "recovery-validation.sqlite3")
+    receipt = outbox.enqueue(make_event("recovery-validation"))
+    outbox.mark_failed(
+        "publisher-test",
+        "recovery-validation",
+        "permanent rejection",
+        retryable=False,
+    )
+
+    with pytest.raises(ValueError):
+        outbox.recover_failed(
+            receipt["outbox_id"],
+            operator=operator,
+            reason=reason,
+        )
+
+    assert read_row(outbox)["status"] == "failed"

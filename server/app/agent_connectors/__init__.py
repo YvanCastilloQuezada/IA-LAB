@@ -10,9 +10,11 @@ from .contracts import (
 )
 from .normalizer import normalize_observation
 from .registry import ConnectorRegistry, ConnectorRegistryError
+from .lifecycle import ConnectorLifecycle, ConnectorPollResult
 
 __all__ = [
     "AgentConnector", "ConnectorCapabilities", "AgentIdentity", "AgentObservation",
     "AgentSession", "EvidenceStatus", "NormalizedAgentEvent", "ObservationKind",
     "normalize_observation", "ConnectorRegistry", "ConnectorRegistryError",
+    "ConnectorLifecycle", "ConnectorPollResult",
 ]

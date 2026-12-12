@@ -4,10 +4,9 @@ from app.agent_connectors import (
     AgentIdentity,
     ConnectorRegistry,
     EvidenceStatus,
-    GenericAgentConnector,
-    GenericConnectorConfig,
     ObservationKind,
 )
+from app.agent_connectors.adapters.generic import GenericAgentConnector, GenericConnectorConfig
 from app.agent_connectors.ledger_bridge import AgentEventLedgerBridge
 from app.agent_connectors.lifecycle import ConnectorLifecycle
 from app.agent_connectors.sqlite_sink import SQLiteActivityEventSink
@@ -101,22 +100,16 @@ def test_lifecycle_uses_non_destructive_collection_not_legacy_collect(tmp_path):
 
 
 def test_lifecycle_isolates_connector_health_exception(tmp_path):
-    class BrokenHealth(type(make_connector())):
+    class BrokenConnector:
+        connector_id = "broken"
+        display_name = "Broken"
+        capabilities = make_connector().capabilities
+
         def health(self):
             raise RuntimeError("health unavailable")
 
-    connector = BrokenHealth(make_connector()._config) if hasattr(make_connector(), "_config") else None
-    if connector is None:
-        class BrokenConnector:
-            connector_id = "broken"
-            display_name = "Broken"
-            capabilities = make_connector().capabilities
-            def health(self):
-                raise RuntimeError("health unavailable")
-        connector = BrokenConnector()
-
     registry = ConnectorRegistry()
-    registry.register(connector)
+    registry.register(BrokenConnector())
     outbox = SQLiteEventOutbox(tmp_path / "health-outbox.sqlite3")
     lifecycle = ConnectorLifecycle(
         registry,

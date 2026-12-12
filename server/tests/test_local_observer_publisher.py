@@ -789,6 +789,7 @@ def test_run_loop_reports_sqlite_initialization_error(monkeypatch, capsys):
 
     monkeypatch.setenv("IA_LAB_PUBLISH", "true")
     monkeypatch.setenv("IA_LAB_LEDGER_URL", "https://ledger.test")
+    monkeypatch.setenv("IA_LAB_ACTIVITY_INGEST_TOKEN", "t" * 43)
 
     def broken_outbox(*args, **kwargs):
         raise sqlite3.OperationalError("simulated database failure")

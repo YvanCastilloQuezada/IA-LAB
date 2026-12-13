@@ -149,6 +149,10 @@ class ProjectMemoryReader:
         max_events: int = 20,
     ) -> dict[str, Any]:
         """Load authoritative WBS/activity records and assemble a deterministic packet."""
+        if not 1 <= max_wbs_items <= 900:
+            raise ValueError("max_wbs_items must be between 1 and 900")
+        if max_events < 0:
+            raise ValueError("max_events cannot be negative")
         db = self._connect_readonly()
         try:
             tables = self._tables(db)

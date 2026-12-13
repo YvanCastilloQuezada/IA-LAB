@@ -136,6 +136,8 @@ def _verified_evidence(
     allowed_item_ids: set[str], limit: int,
 ) -> list[dict[str, Any]]:
     selected = []
+    if limit == 0:
+        return selected
     for record in records:
         if not isinstance(record, dict):
             continue
@@ -192,7 +194,7 @@ def assemble_task_context(
     allowed_item_ids = set(wbs_ids)
 
     relevant_decisions = []
-    for decision in decisions:
+    for decision in decisions if max_decisions else ():
         if not isinstance(decision, dict):
             continue
         linked_item = decision.get("item_id")
@@ -214,7 +216,7 @@ def assemble_task_context(
         evidence, task_id, executor_id, allowed_item_ids, max_evidence,
     )
     events = []
-    for event in recent_events:
+    for event in recent_events if max_events else ():
         if not isinstance(event, dict):
             continue
         if event.get("task_id") not in (None, task_id) and event.get("item_id") not in allowed_item_ids:

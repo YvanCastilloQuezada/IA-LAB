@@ -114,6 +114,34 @@ def test_workspace_path_allows_scoped_relative_path(tmp_path):
     assert resolved == root / "src" / "module.py"
 
 
+def test_task_path_must_match_exact_contract_scope(tmp_path):
+    gateway, _, root, _ = setup_gateway(tmp_path)
+    allowed = gateway.resolve_task_path("task-1", "server/app/example.py")
+    assert allowed == root / "server" / "app" / "example.py"
+
+    with pytest.raises(GatewayDenied, match="outside the task"):
+        gateway.resolve_task_path("task-1", "server/app/other.py")
+
+
+def test_task_directory_scope_allows_descendants_only(tmp_path):
+    gateway, _, root, _ = setup_gateway(tmp_path)
+    contract = gateway.scheduler.get_contract("task-1")
+    contract["scope"] = ["src/"]
+    gateway.scheduler.get_contract = lambda task_id: contract
+
+    assert gateway.resolve_task_path("task-1", "src/module/file.py") == root / "src/module/file.py"
+    with pytest.raises(GatewayDenied, match="outside the task"):
+        gateway.resolve_task_path("task-1", "src-other/file.py")
+
+
+def test_task_path_rejects_symlink_even_when_target_is_inside_workspace(tmp_path):
+    gateway, _, root, _ = setup_gateway(tmp_path)
+    (root / "real").mkdir()
+    (root / "alias").symlink_to(root / "real", target_is_directory=True)
+    with pytest.raises(GatewayDenied, match="symbolic links"):
+        gateway.resolve_task_path("task-1", "alias/file.py")
+
+
 def test_oversized_payload_is_denied_before_handler(tmp_path):
     gateway, calls, _, lease = setup_gateway(tmp_path)
     gateway.handlers["workspace_read"] = (

@@ -9,7 +9,6 @@ from __future__ import annotations
 import json
 import os
 import sqlite3
-import uuid
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -214,6 +213,7 @@ class ProjectDirectorStore:
         current = now or utc_now()
         stamp = _stamp(current)
         expiry = _stamp(current + timedelta(seconds=ttl_seconds))
+        expired = False
         with self._transaction() as db:
             row = db.execute(
                 "SELECT * FROM pd_resource_leases WHERE lease_id=?", (lease_id,)
@@ -222,18 +222,25 @@ class ProjectDirectorStore:
                 raise SchedulerStoreError("lease not found")
             if row["agent_id"] != agent_id:
                 raise SchedulerStoreError("lease owner mismatch")
-            if row["status"] != ACTIVE or row["expires_at"] <= stamp:
-                if row["status"] == ACTIVE:
-                    db.execute("UPDATE pd_resource_leases SET status='expired' WHERE lease_id=?",
-                               (lease_id,))
+            if row["status"] != ACTIVE:
                 raise SchedulerStoreError("lease is not active")
-            db.execute(
-                """UPDATE pd_resource_leases SET heartbeat_at=?,expires_at=?
-                   WHERE lease_id=? AND status='active'""",
-                (stamp, expiry, lease_id),
-            )
-            self._event(db, lease_id, row["task_id"], "lease_heartbeat",
-                        {"expires_at": expiry}, stamp)
+            if row["expires_at"] <= stamp:
+                db.execute(
+                    "UPDATE pd_resource_leases SET status='expired' WHERE lease_id=?",
+                    (lease_id,),
+                )
+                self._event(db, lease_id, row["task_id"], "lease_expired", {}, stamp)
+                expired = True
+            else:
+                db.execute(
+                    """UPDATE pd_resource_leases SET heartbeat_at=?,expires_at=?
+                       WHERE lease_id=? AND status='active'""",
+                    (stamp, expiry, lease_id),
+                )
+                self._event(db, lease_id, row["task_id"], "lease_heartbeat",
+                            {"expires_at": expiry}, stamp)
+        if expired:
+            raise SchedulerStoreError("lease is not active")
         return expiry
 
     def release(

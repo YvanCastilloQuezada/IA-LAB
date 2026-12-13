@@ -181,7 +181,13 @@ class ProjectDirectorGateway:
             raise GatewayDenied("absolute paths are not accepted")
         if any(part in {"", ".", ".."} for part in candidate.parts):
             raise GatewayDenied("path traversal is not accepted")
-        resolved = (self.workspace_root / candidate).resolve(strict=False)
+        unresolved = self.workspace_root / candidate
+        probe = self.workspace_root
+        for part in candidate.parts:
+            probe = probe / part
+            if probe.is_symlink():
+                raise GatewayDenied("symbolic links are not accepted in workspace paths")
+        resolved = unresolved.resolve(strict=False)
         try:
             relative = resolved.relative_to(self.workspace_root)
         except ValueError as exc:
@@ -192,6 +198,40 @@ class ProjectDirectorGateway:
         if any(normalized == prefix.rstrip("/") or normalized.startswith(prefix)
                for prefix in PROTECTED_PREFIXES):
             raise GatewayDenied("Project Director control-plane path is protected")
+        return resolved
+
+    def resolve_task_path(self, task_id: str, relative_path: str) -> Path:
+        """Resolve a path only when it is covered by this task contract's scope.
+
+        Scope entries are exact relative paths. A directory grant must end in '/'.
+        This is a policy check; host handlers must still use OS-level isolation
+        to eliminate filesystem TOCTOU races.
+        """
+        contract = self.scheduler.get_contract(task_id)
+        if contract is None:
+            raise GatewayDenied("task contract not found")
+        resolved = self.resolve_workspace_path(relative_path)
+        relative = resolved.relative_to(self.workspace_root).as_posix()
+        scopes = contract.get("scope")
+        if not isinstance(scopes, (list, tuple)) or not scopes:
+            raise GatewayDenied("task has no valid write scope")
+        allowed = False
+        for raw_scope in scopes:
+            if not isinstance(raw_scope, str) or not raw_scope.strip():
+                continue
+            scope = raw_scope.strip()
+            if scope.startswith("/") or ".." in Path(scope).parts:
+                continue
+            if scope.endswith("/"):
+                prefix = scope.rstrip("/")
+                if relative == prefix or relative.startswith(prefix + "/"):
+                    allowed = True
+                    break
+            elif relative == scope:
+                allowed = True
+                break
+        if not allowed:
+            raise GatewayDenied("path is outside the task's approved scope")
         return resolved
 
     def execute(

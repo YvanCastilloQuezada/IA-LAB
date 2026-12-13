@@ -161,10 +161,10 @@ class ProjectDirectorGateway:
         except (KeyError, ValueError, TypeError) as exc:
             raise GatewayDenied("contract role is invalid") from exc
         definition = ROLE_CATALOG[role]
-        if tool_name not in definition.allowed_tools:
-            raise GatewayDenied("tool is not allowed for the assigned role")
         if role == Role.PROJECT_DIRECTOR:
             raise GatewayDenied("LLM agents cannot execute as Project Director")
+        if tool_name not in definition.allowed_tools:
+            raise GatewayDenied("tool is not allowed for the assigned role")
         if spec.write_scope:
             if spec.write_scope == "project_control_plane":
                 raise GatewayDenied("control-plane writes are permanently denied")

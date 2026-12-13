@@ -2,9 +2,9 @@ name: IA-LAB validation
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, "feat/project-memory-roadmap"]
   push:
-    branches: [main, "feat/ia-lab-five-panel-frontend"]
+    branches: [main, "feat/ia-lab-five-panel-frontend", "integration/local-observer-publisher"]
 
 jobs:
   frontend:

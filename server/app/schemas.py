@@ -47,6 +47,10 @@ class ChatRequest(BaseModel):
     model: str = "default"
     messages: list[ChatMessage] = Field(min_length=1)
     temperature: float = Field(default=0.2, ge=0, le=2)
+    top_p: float = Field(default=0.95, gt=0, le=1)
+    top_k: int = Field(default=40, ge=0, le=1000)
+    min_p: float = Field(default=0.05, ge=0, le=1)
+    repeat_penalty: float = Field(default=1.0, gt=0, le=2)
     max_tokens: int = Field(default=2048, ge=1, le=131072)
     stream: bool = False
 

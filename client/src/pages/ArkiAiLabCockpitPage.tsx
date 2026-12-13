@@ -1,38 +1,46 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { ApiError, iaLabApi, type AvailableModel, type GpuSnapshot, type RuntimeStatus } from "../lib/api";
+import { ApiError, iaLabApi, type AvailableModel, type GpuSnapshot, type RuntimeStatus, type ProjectMemoryItem } from "../lib/api";
+import { redactActivityText } from "../lib/activityRedaction";
 import "./ArkiAiLabCockpitPage.css";
+import ProjectMemoryWorkspace from "./ProjectMemoryWorkspace";
 
 type Side = "A" | "B";
 type ModuleId =
   | "dashboard" | "model-lab" | "training" | "gpu-runtime"
-  | "evaluation" | "memory" | "experiments" | "benchmark" | "integration";
+  | "evaluation" | "memory" | "experiments" | "benchmark" | "integration" | "project-memory";
 
 type WorkspaceConfig = {
   gpu: string;
   runtime: string;
   model: string;
   temperature: number;
+  topP: number;
+  topK: number;
+  minP: number;
+  repeatPenalty: number;
   context: number;
   maxTokens: number;
   systemPrompt: string;
 };
 
-type ChatMessage = { id: number; role: "user" | "assistant"; text: string; timestamp: string };
+type ChatMessage = { id: number; role: "user" | "assistant"; text: string; timestamp: string; telemetry?: string };
 
-const modules: Array<{ id: ModuleId; label: string; short: string }> = [
-  { id: "dashboard", label: "Dashboard", short: "Inicio" },
-  { id: "model-lab", label: "Model Lab", short: "Modelos" },
-  { id: "training", label: "Training & Fine-Tuning", short: "Training" },
-  { id: "gpu-runtime", label: "GPU & Runtime", short: "GPU" },
-  { id: "evaluation", label: "Evaluation Engine", short: "Evaluación" },
-  { id: "memory", label: "Memory Lab", short: "Memoria" },
-  { id: "experiments", label: "Experiment Management", short: "Experimentos" },
-  { id: "benchmark", label: "Benchmark & Evidence", short: "Benchmark" },
-  { id: "integration", label: "IA-ARE Integration", short: "Integración" },
+const modules: Array<{ id: ModuleId; label: string; short: string; description: string }> = [
+  { id: "dashboard", label: "Dashboard", short: "Inicio", description: "Vista general del laboratorio, accesos y estado de los espacios de trabajo." },
+  { id: "model-lab", label: "Model Lab", short: "Modelos", description: "Catálogo, integridad, compatibilidad y despliegue de modelos locales." },
+  { id: "training", label: "Training & Fine-Tuning", short: "Training", description: "Preparación de datos, fine-tuning, trabajos de entrenamiento y exportación." },
+  { id: "gpu-runtime", label: "GPU & Runtime", short: "GPU", description: "Telemetría y gestión de GPU y runtimes. La selección referencial no reasigna procesos activos." },
+  { id: "evaluation", label: "Evaluation Engine", short: "Evaluación", description: "Baterías, protocolos, ejecuciones, resultados y regresión de modelos." },
+  { id: "memory", label: "Memory Lab", short: "Memoria", description: "Fuentes documentales, ingestión, recuperación semántica y memoria contextual." },
+  { id: "experiments", label: "Experiment Management", short: "Experimentos", description: "Registro, diseño, campañas, ejecuciones y comparación experimental." },
+  { id: "benchmark", label: "Benchmark & Evidence", short: "Benchmark", description: "Medición de rendimiento, recursos, calidad y evidencia reproducible." },
+  { id: "integration", label: "IA-ARE Integration", short: "Integración", description: "Contratos, artefactos aprobados, validación y entrega hacia IA-ARE." },
+  { id: "project-memory", label: "Project Director", short: "Dirección", description: "Dirección y control del proyecto: WBS, cronograma, agentes, sesiones, GPUs, actividad técnica, desviaciones, decisiones y evidencias." },
 ];
 
 const initialConfig = (): WorkspaceConfig => ({
   gpu: "", runtime: "", model: "", temperature: 0.2,
+  topP: 0.95, topK: 40, minP: 0.05, repeatPenalty: 1.0,
   context: 8192, maxTokens: 2048, systemPrompt: "",
 });
 
@@ -85,7 +93,23 @@ function WorkspaceVariables({ side, config, update, gpus, runtimes, models, apiE
         <input type="range" min="0" max="2" step="0.05" value={config.temperature}
           onChange={e => update({ temperature: Number(e.target.value) })} />
       </Field>
-      <Field label="Contexto (tokens)" hint="Parámetro visible; el contrato actual de inferencia aún no lo transmite al runtime.">
+      <Field label={`Top-P · ${config.topP.toFixed(2)}`}>
+        <input type="range" min="0.01" max="1" step="0.01" value={config.topP}
+          onChange={e => update({ topP: Number(e.target.value) })} />
+      </Field>
+      <Field label="Top-K" hint="0 desactiva el límite Top-K en llama.cpp.">
+        <input type="number" min="0" max="1000" step="1" value={config.topK}
+          onChange={e => update({ topK: Math.min(1000, Math.max(0, Math.trunc(Number(e.target.value) || 0))) })} />
+      </Field>
+      <Field label={`Min-P · ${config.minP.toFixed(2)}`}>
+        <input type="range" min="0" max="1" step="0.01" value={config.minP}
+          onChange={e => update({ minP: Number(e.target.value) })} />
+      </Field>
+      <Field label={`Repeat Penalty · ${config.repeatPenalty.toFixed(2)}`}>
+        <input type="number" min="0.01" max="2" step="0.01" value={config.repeatPenalty}
+          onChange={e => update({ repeatPenalty: Math.min(2, Math.max(0.01, Number(e.target.value) || 1)) })} />
+      </Field>
+      <Field label="Contexto (tokens)" hint="Capacidad de contexto configurada al iniciar el runtime; no se modifica por solicitud.">
         <input type="number" min="512" step="512" value={config.context}
           onChange={e => update({ context: Math.max(512, Number(e.target.value) || 512) })} />
       </Field>
@@ -107,11 +131,12 @@ function WorkspaceVariables({ side, config, update, gpus, runtimes, models, apiE
   </aside>;
 }
 
-function HpuWorkspace({ side, config, messages, topPrompt, setTopPrompt, draft, setDraft, onSend, sending, error, connected }: {
+function HpuWorkspace({ side, config, messages, topPrompt, setTopPrompt, draft, setDraft, onSend, sending, error, connected, workItems, workItemId, onWorkItemChange }: {
   side: Side; config: WorkspaceConfig; messages: ChatMessage[];
   topPrompt: string; setTopPrompt: (value: string) => void;
   draft: string; setDraft: (value: string) => void; onSend: () => void;
   sending: boolean; error: string | null; connected: boolean;
+  workItems: ProjectMemoryItem[]; workItemId: string; onWorkItemChange: (value: string) => void;
 }) {
   const ready = Boolean(config.runtime && config.model);
   return <section className="ail-hpu">
@@ -132,11 +157,17 @@ function HpuWorkspace({ side, config, messages, topPrompt, setTopPrompt, draft, 
       </div> : messages.map(message => <article className={`ail-message ail-message-${message.role}`} key={message.id}>
         <div className="ail-message-meta">{message.role === "user" ? "CONSULTA" : "RESPUESTA DEL MODELO"} · {message.timestamp}</div>
         <p>{message.text}</p>
+        {message.telemetry && <small className="ail-message-telemetry">{message.telemetry}</small>}
       </article>)}
       {error && <div className="ail-gpu-alert"><strong>ERROR DE INFERENCIA</strong><p>{error}</p></div>}
       {sending && <div className="ail-message"><div className="ail-message-meta">HPU {side}</div><p>Esperando respuesta del runtime...</p></div>}
     </div>
     <footer className="ail-query-bottom">
+      <label htmlFor={`work-item-${side}`}>ACTIVIDAD DEL CRONOGRAMA</label>
+      <select id={`work-item-${side}`} value={workItemId} onChange={e=>onWorkItemChange(e.target.value)}>
+        <option value="">Sin actividad vinculada</option>
+        {workItems.map(item=><option key={item.item_id} value={item.item_id}>{item.module_id} / {item.section_id} — {item.task}</option>)}
+      </select>
       <label htmlFor={`bottom-query-${side}`}>NUEVA CONSULTA · {config.runtime || "SIN RUNTIME"} · {config.model || "SIN MODELO"}</label>
       <div className="ail-compose">
         <textarea id={`bottom-query-${side}`} rows={2} value={draft}
@@ -231,6 +262,17 @@ const moduleSections: Partial<Record<ModuleId, ModuleSection[]>> = {
     { id:"quality", label:"Quality Benchmark", title:"Quality Benchmark", description:"Medición de calidad junto al rendimiento.", items:["Exactitud y rúbricas","Consistencia de respuestas","Calidad por dimensión","Trade-off calidad / velocidad"] },
     { id:"suites", label:"Benchmark Suites", title:"Benchmark Suites", description:"Definición de suites repetibles y comparables.", items:["Perfiles de carga","Prompts y escenarios","Concurrencia y duración","Repeticiones y control ambiental"] },
     { id:"evidence", label:"Evidence Packages", title:"Evidence Packages", description:"Consolidación de resultados verificables.", items:["Manifiestos y hashes","Logs y métricas originales","Entorno y versiones","Informe reproducible"] },
+  ],
+  "project-memory": [
+    { id:"overview", label:"Centro de dirección", title:"Centro de dirección", description:"Situación global del proyecto, frentes activos, bloqueos y decisiones que requieren intervención.", items:["Estado general y avance","Actividades en curso","Desviaciones y bloqueos","Próximas decisiones"] },
+    { id:"structure", label:"WBS / Estructura", title:"WBS / Estructura del proyecto", description:"Descomposición jerárquica del proyecto en módulos, submódulos, actividades y entregables.", items:["Jerarquía del laboratorio","Módulos y submódulos","Actividades y subactividades","Entregables y criterios de aceptación"] },
+    { id:"roadmap", label:"Actividades y avance", title:"Actividades y avance", description:"Estado de ejecución, responsable, progreso, prioridad y siguiente acción.", items:["Estados de ejecución","Responsables humanos y agentes","Prioridades y bloqueos","Siguiente acción autorizada"] },
+    { id:"schedule", label:"Cronograma / Gantt", title:"Cronograma / Gantt", description:"Planificación temporal, duraciones, dependencias, hitos y comparación entre línea base y avance real.", items:["Fechas y duraciones","Dependencias y ruta crítica","Hitos y entregables","Planificado frente a real"] },
+    { id:"activity", label:"Actividad en vivo", title:"Actividad en vivo", description:"Observación de conversaciones instrumentadas, sesiones de agentes, comandos y cambios locales. No se declara en vivo hasta conectar sus fuentes.", items:["Conversaciones y decisiones","Sesiones y acciones de agentes","Cambios locales sin commit","Desviaciones respecto de la tarea"] },
+    { id:"resources", label:"Agentes y GPUs", title:"Agentes y GPUs", description:"Relación observable entre proyecto, actividad, agente, sesión, modelo, proceso y GPU física.", items:["Agentes y sesiones","Modelos y runtimes","GPU por UUID y procesos","Asignación y consumo de recursos"] },
+    { id:"decisions", label:"Decisiones", title:"Registro de decisiones", description:"Decisiones vigentes, razones, alternativas y cambios de criterio.", items:["Decisiones aprobadas","Justificación","Alternativas descartadas","Historial de decisiones"] },
+    { id:"evidence", label:"Evidencias", title:"Evidencias y trazabilidad", description:"Evidencias observadas y verificadas: archivos, diffs, pruebas, commits, PR, CI e informes.", items:["Cambios y diffs locales","Pruebas y resultados CI","Commits y pull requests","Criterios de verificación y aceptación"] },
+    { id:"continuity", label:"Continuidad e integridad", title:"Continuidad e integridad", description:"Punto de reanudación, historial auditable, persistencia y recuperación segura del trabajo.", items:["Último punto válido","Puntos de recuperación","Historial de eventos","Persistencia y consistencia"] },
   ],
   integration: [
     { id:"contracts", label:"Exchange Contracts", title:"Exchange Contracts", description:"Contratos explícitos para intercambio con IA-ARE.", items:["Esquemas de entrada y salida","Versionado de contratos","Validación de payloads","Compatibilidad hacia atrás"] },
@@ -380,19 +422,26 @@ export default function ArkiAiLabCockpitPage() {
   const [sendingB, setSendingB] = useState(false);
   const [errorA, setErrorA] = useState<string | null>(null);
   const [errorB, setErrorB] = useState<string | null>(null);
+  const [workItems, setWorkItems] = useState<ProjectMemoryItem[]>([]);
+  const [workItemA, setWorkItemA] = useState("");
+  const [workItemB, setWorkItemB] = useState("");
+  const [sessionA] = useState(() => `hpu-a-${Date.now()}-${Math.random().toString(36).slice(2,8)}`);
+  const [sessionB] = useState(() => `hpu-b-${Date.now()}-${Math.random().toString(36).slice(2,8)}`);
 
   const [showModule, setShowModule] = useState(false);
   const [activeSection, setActiveSection] = useState("gpu-monitor");
 
-  const activeLabel = useMemo(() => modules.find(item => item.id === activeModule)?.label ?? "Dashboard", [activeModule]);
+  const activeModuleMeta = useMemo(() => modules.find(item => item.id === activeModule), [activeModule]);
+  const activeSectionMeta = useMemo(() => moduleSections[activeModule]?.find(item => item.id === activeSection), [activeModule, activeSection]);
+  const activeLabel = activeModuleMeta?.label ?? "Dashboard";
   const updateConfigA = (patch: Partial<WorkspaceConfig>) => setConfigA(current => ({ ...current, ...patch }));
   const updateConfigB = (patch: Partial<WorkspaceConfig>) => setConfigB(current => ({ ...current, ...patch }));
 
   useEffect(() => {
     let active = true;
     const refresh = async () => {
-      const [gpuResult, runtimeResult, modelResult] = await Promise.allSettled([
-        iaLabApi.gpus(), iaLabApi.runtimes(), iaLabApi.models(),
+      const [gpuResult, runtimeResult, modelResult, projectResult] = await Promise.allSettled([
+        iaLabApi.gpus(), iaLabApi.runtimes(), iaLabApi.models(), iaLabApi.projectMemory(),
       ]);
       if (!active) return;
       const failures: string[] = [];
@@ -402,6 +451,8 @@ export default function ArkiAiLabCockpitPage() {
       else failures.push(`Runtimes: ${runtimeResult.reason instanceof Error ? runtimeResult.reason.message : "error"}`);
       if (modelResult.status === "fulfilled") setModelList(modelResult.value.models);
       else failures.push(`Modelos: ${modelResult.reason instanceof Error ? modelResult.reason.message : "error"}`);
+      if (projectResult.status === "fulfilled") setWorkItems(projectResult.value.items);
+      else failures.push(`Project Director: ${projectResult.reason instanceof Error ? projectResult.reason.message : "error"}`);
       const connected = runtimeResult.status === "fulfilled" || gpuResult.status === "fulfilled";
       setApiConnected(connected);
       setApiError(failures.length === 3 ? failures.join(" · ") : null);
@@ -420,12 +471,37 @@ export default function ArkiAiLabCockpitPage() {
     const setMessages = side === "A" ? setMessagesA : setMessagesB;
     const setDraft = side === "A" ? setDraftA : setDraftB;
     const currentMessages = side === "A" ? messagesA : messagesB;
+    const sessionId = side === "A" ? sessionA : sessionB;
+    const workItemId = side === "A" ? workItemA : workItemB;
+    const runtime = runtimeList.find(item => item.id === config.runtime);
+    const observedGpuUuid = runtime?.gpu_assignment_status === "matched" ? runtime.observed_gpu_uuid : null;
+    const recordActivity = async (event: {
+      event_type: string; source: string; summary: string; actor_type: string;
+      actor_id: string; session_id: string; runtime_id: string; model_id: string;
+      gpu_uuid: string | null; payload: Record<string, unknown>;
+    }) => {
+      try { await iaLabApi.appendProjectActivityEvent({ ...event, work_item_id: workItemId || null,
+        process_pid: runtime?.gpu_process_pid ?? null, confidence: observedGpuUuid ? 1 : 0.65 }); }
+      catch { /* Activity logging must not break inference; ingestion errors remain non-blocking. */ }
+    };
     setSending(true);
     setError(null);
     const timestamp = () => new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
     const userMessage: ChatMessage = { id: Date.now(), role: "user", text: draft, timestamp: timestamp() };
     setMessages(current => [...current, userMessage]);
     setDraft("");
+    await recordActivity({
+      event_type: "chat_message", source: "hpu_chat", summary: `HPU ${side} · consulta: ${redactActivityText(draft).slice(0, 500)}`,
+      actor_type: "human", actor_id: "workspace-user", session_id: sessionId,
+      runtime_id: config.runtime, model_id: config.model, gpu_uuid: observedGpuUuid,
+      payload: { role: "user", content: redactActivityText(draft).slice(0, 8000), truncated: draft.length > 8000 },
+    });
+    const assignedItem = workItems.find(item => item.item_id === workItemId);
+    if (assignedItem && ["not_started", "planned"].includes(assignedItem.status)) {
+      const today = new Date().toISOString().slice(0, 10);
+      try { await iaLabApi.updateProjectMemoryItem(workItemId, { status: "in_progress", actual_start: today }); }
+      catch { /* Progress tracking must not block the model request. */ }
+    }
     try {
       const messages = [
         ...(config.systemPrompt.trim() ? [{ role: "system" as const, content: config.systemPrompt.trim() }] : []),
@@ -436,21 +512,58 @@ export default function ArkiAiLabCockpitPage() {
       ];
       const result = await iaLabApi.chat({
         runtime_id: config.runtime, model: config.model, messages,
-        temperature: config.temperature, max_tokens: config.maxTokens,
+        temperature: config.temperature, top_p: config.topP, top_k: config.topK,
+        min_p: config.minP, repeat_penalty: config.repeatPenalty, max_tokens: config.maxTokens,
       });
-      const payload = result.response as { choices?: Array<{ message?: { content?: unknown } }> };
+      const payload = result.response as {
+        choices?: Array<{ message?: { content?: unknown }; finish_reason?: unknown }>;
+        usage?: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number };
+        timings?: { predicted_per_second?: number; predicted_n?: number; prompt_n?: number };
+      };
       const answer = payload.choices?.[0]?.message?.content;
+      const finishReason = typeof payload.choices?.[0]?.finish_reason === "string"
+        ? payload.choices[0].finish_reason : "n/d";
       if (typeof answer !== "string" || !answer.trim()) {
-        throw new Error("El runtime respondió, pero no devolvió choices[0].message.content en formato textual.");
+        const reasoning = payload.choices?.[0]?.message &&
+          typeof (payload.choices[0].message as { reasoning_content?: unknown }).reasoning_content === "string"
+          ? " reasoning_content presente" : " sin reasoning_content";
+        const usageSummary = payload.usage?.total_tokens !== undefined
+          ? " · tokens totales: " + payload.usage.total_tokens : "";
+        throw new Error(
+          "El runtime respondió sin contenido final (finish_reason=" + finishReason + ";" + reasoning + usageSummary + "). Aumenta el máximo de salida si el presupuesto se agotó durante el razonamiento."
+        );
       }
+      const usage = payload.usage;
+      const timings = payload.timings;
+      const telemetryParts = [
+        `finish: ${finishReason}`,
+        usage?.total_tokens !== undefined ? `tokens: ${usage.total_tokens}` : null,
+        timings?.predicted_per_second !== undefined
+          ? `generación: ${timings.predicted_per_second.toFixed(1)} tok/s` : null,
+      ].filter(Boolean);
+      const telemetry = telemetryParts.join(" · ");
       setMessages(current => [...current, {
         id: Date.now() + 1, role: "assistant", text: answer, timestamp: timestamp(),
+        ...(telemetry ? { telemetry } : {}),
       }]);
+      await recordActivity({
+        event_type: "chat_message", source: "hpu_chat", summary: `HPU ${side} · respuesta: ${redactActivityText(answer).slice(0, 500)}`,
+        actor_type: "model", actor_id: config.model, session_id: sessionId,
+        runtime_id: config.runtime, model_id: config.model, gpu_uuid: observedGpuUuid,
+        payload: { role: "assistant", content: redactActivityText(answer).slice(0, 8000), truncated: answer.length > 8000, finish_reason: finishReason, usage: usage ?? null, timings: timings ?? null },
+      });
     } catch (error) {
       const message = error instanceof ApiError
         ? `${error.message} (HTTP ${error.status || "sin conexión"})`
         : error instanceof Error ? error.message : "Error desconocido durante la inferencia";
       setError(message);
+      const safeMessage = redactActivityText(message);
+      await recordActivity({
+        event_type: "chat_error", source: "hpu_chat", summary: `HPU ${side} · error de inferencia: ${safeMessage.slice(0, 400)}`,
+        actor_type: "runtime", actor_id: config.runtime, session_id: sessionId,
+        runtime_id: config.runtime, model_id: config.model, gpu_uuid: observedGpuUuid,
+        payload: { error: safeMessage.slice(0, 2000) },
+      });
     } finally {
       setSending(false);
     }
@@ -462,6 +575,7 @@ export default function ArkiAiLabCockpitPage() {
       <div className="ail-brand"><div className="ail-brand-mark">AI</div><div><strong>IA-LAB</strong><small>INDEPENDENT AI RESEARCH LAB</small></div></div>
       <nav className="ail-module-nav" aria-label="Módulos IA-LAB">
         {modules.map(item => <button key={item.id} type="button"
+          title={item.description}
           className={activeModule === item.id ? "active" : ""}
           aria-current={activeModule === item.id ? "page" : undefined}
           onClick={() => { setActiveModule(item.id); setShowModule(item.id !== "dashboard"); setActiveSection(moduleSections[item.id]?.[0]?.id ?? ""); }}>
@@ -476,20 +590,23 @@ export default function ArkiAiLabCockpitPage() {
       <div className="ail-mainbar-right"><span className="ail-pill">A / B INDEPENDIENTES</span><span className="ail-pill ail-pill-muted">API: ESTADO POR MÓDULO</span></div>
     </div>
 
+    <div className="ail-context-tooltip"><span>DESCRIPCIÓN DEL MÓDULO</span><strong>{activeLabel}</strong><p>{activeModuleMeta?.description}</p>{activeSectionMeta && <><span>SUBMÓDULO ACTIVO · {activeSectionMeta.label}</span><p>{activeSectionMeta.description}</p></>}</div>
+
     {showModule && moduleSections[activeModule] && <nav className="ail-submodule-nav" aria-label={`Submódulos de ${activeLabel}`}>
       {moduleSections[activeModule]!.map(section => <button key={section.id} type="button"
         className={activeSection === section.id ? "active" : ""}
         aria-current={activeSection === section.id ? "page" : undefined}
+        title={section.description}
         onClick={() => setActiveSection(section.id)}>{section.label}</button>)}
     </nav>}
 
-    {showModule && activeModule !== "dashboard" ? <div className="ail-module-shell">
+    {showModule && activeModule === "project-memory" ? <div className="ail-module-shell"><button type="button" className="ail-back" onClick={() => { setActiveModule("dashboard"); setShowModule(false); }}>← Volver al cockpit</button><ProjectMemoryWorkspace /></div> : showModule && activeModule !== "dashboard" ? <div className="ail-module-shell">
       <button type="button" className="ail-back" onClick={() => { setActiveModule("dashboard"); setShowModule(false); }}>← Volver al cockpit</button>
       <ModuleWorkspace active={activeModule} sectionId={activeSection} />
     </div> : <div className="ail-five-panel">
       <WorkspaceVariables side="A" config={configA} update={updateConfigA} gpus={gpuSnapshot} runtimes={runtimeList} models={modelList} apiError={apiError} />
-      <HpuWorkspace side="A" config={configA} messages={messagesA} topPrompt={topPromptA} setTopPrompt={setTopPromptA} draft={draftA} setDraft={setDraftA} onSend={() => void sendToRuntime("A")} sending={sendingA} error={errorA} connected={apiConnected} />
-      <HpuWorkspace side="B" config={configB} messages={messagesB} topPrompt={topPromptB} setTopPrompt={setTopPromptB} draft={draftB} setDraft={setDraftB} onSend={() => void sendToRuntime("B")} sending={sendingB} error={errorB} connected={apiConnected} />
+      <HpuWorkspace side="A" config={configA} messages={messagesA} topPrompt={topPromptA} setTopPrompt={setTopPromptA} draft={draftA} setDraft={setDraftA} onSend={() => void sendToRuntime("A")} sending={sendingA} error={errorA} connected={apiConnected} workItems={workItems} workItemId={workItemA} onWorkItemChange={setWorkItemA} />
+      <HpuWorkspace side="B" config={configB} messages={messagesB} topPrompt={topPromptB} setTopPrompt={setTopPromptB} draft={draftB} setDraft={setDraftB} onSend={() => void sendToRuntime("B")} sending={sendingB} error={errorB} connected={apiConnected} workItems={workItems} workItemId={workItemB} onWorkItemChange={setWorkItemB} />
       <WorkspaceVariables side="B" config={configB} update={updateConfigB} gpus={gpuSnapshot} runtimes={runtimeList} models={modelList} apiError={apiError} />
       <CopilotPanel />
     </div>}

@@ -265,22 +265,29 @@ class ProjectDirectorStore:
             self._event(db, lease_id, row["task_id"], "lease_released", {}, stamp)
 
     def get_lease(self, lease_id: str) -> dict | None:
-        with self._connect() as db:
+        db = self._connect()
+        try:
             row = db.execute(
                 "SELECT * FROM pd_resource_leases WHERE lease_id=?", (lease_id,)
             ).fetchone()
             return dict(row) if row else None
+        finally:
+            db.close()
 
     def get_contract(self, task_id: str) -> dict | None:
-        with self._connect() as db:
+        db = self._connect()
+        try:
             row = db.execute(
                 "SELECT contract_json FROM pd_task_contracts WHERE task_id=?",
                 (task_id,),
             ).fetchone()
             return json.loads(row["contract_json"]) if row else None
+        finally:
+            db.close()
 
     def list_events(self, lease_id: str) -> list[dict]:
-        with self._connect() as db:
+        db = self._connect()
+        try:
             rows = db.execute(
                 """SELECT event_type,event_json,created_at FROM pd_scheduler_events
                    WHERE lease_id=? ORDER BY event_id""", (lease_id,)
@@ -288,3 +295,5 @@ class ProjectDirectorStore:
             return [{"event_type": row["event_type"],
                      "payload": json.loads(row["event_json"]),
                      "created_at": row["created_at"]} for row in rows]
+        finally:
+            db.close()

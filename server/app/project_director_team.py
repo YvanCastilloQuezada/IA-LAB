@@ -25,6 +25,7 @@ class Role(str, Enum):
     SRE = "sre"
     DOCUMENTARIAN = "documentarian"
     RELEASE_MANAGER = "release_manager"
+    MARKET_DOMAIN_ANALYST = "market_domain_analyst"
 
 
 class WorkPhase(str, Enum):
@@ -131,6 +132,11 @@ ROLE_CATALOG: dict[Role, RoleDefinition] = {
         frozenset({"release_readiness", "release_notes", "rollback_plan"}),
         frozenset({"read_evidence", "prepare_release"}),
         frozenset({"release_workspace"}), frozenset({WorkPhase.RELEASE}), False, True),
+    Role.MARKET_DOMAIN_ANALYST: RoleDefinition(
+        Role.MARKET_DOMAIN_ANALYST, "Analiza mercado, usuarios, competencia y dominio del problema.",
+        frozenset({"market_research", "domain_analysis", "user_segments", "risk_analysis"}),
+        frozenset({"read_project", "write_research_proposals"}),
+        frozenset({"research_workspace"}), frozenset({WorkPhase.BOOTSTRAP, WorkPhase.DESIGN, WorkPhase.MAINTENANCE})),
 }
 
 
@@ -224,6 +230,7 @@ def choose_resource(
         Role.SECURITY_ENGINEER: ("gpu-rtx-3060", "cpu-ram"),
         Role.DEVOPS_ENGINEER: ("cpu-ram", "gpu-rtx-3060"),
         Role.RELEASE_MANAGER: ("cpu-ram", "gpu-rtx-3060"),
+        Role.MARKET_DOMAIN_ANALYST: ("gpu-rtx-a400", "gpu-rtx-3060", "cpu-ram"),
     }[role]
     rank = {resource_id: index for index, resource_id in enumerate(preferred)}
     return min(candidates, key=lambda item: (rank.get(item.resource_id, len(rank)), item.resource_id))

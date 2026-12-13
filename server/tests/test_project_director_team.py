@@ -1,7 +1,7 @@
 import unittest
 
 from app.project_director_team import (
-    Role, WorkPhase, ResourceKind, TaskState, TeamPolicyError,
+    Role, WorkPhase, ResourceKind, ResourceProfile, TaskState, TeamPolicyError,
     default_resource_profiles, choose_resource, issue_task_contract,
     validate_transition,
 )
@@ -19,8 +19,15 @@ class ProjectDirectorTeamTests(unittest.TestCase):
         selected = choose_resource(Role.BACKEND_DEVELOPER, WorkPhase.IMPLEMENTATION, 60_000, self.resources)
         self.assertEqual(selected.resource_id, "gpu-rtx-3060")
 
-    def test_code_role_falls_back_to_cpu_when_context_exceeds_gpu_profile(self):
-        selected = choose_resource(Role.BACKEND_DEVELOPER, WorkPhase.IMPLEMENTATION, 80_000, self.resources)
+    def test_cpu_fallback_requires_an_explicitly_measured_profile(self):
+        measured_cpu = ResourceProfile(
+            "cpu-ram", ResourceKind.CPU, "cpu-model-tested", 96_000, 1, True,
+            frozenset({"code_generation"}),
+        )
+        selected = choose_resource(
+            Role.BACKEND_DEVELOPER, WorkPhase.IMPLEMENTATION, 80_000,
+            (*self.resources, measured_cpu),
+        )
         self.assertEqual(selected.resource_id, "cpu-ram")
 
     def test_gpu_memory_is_not_combined(self):

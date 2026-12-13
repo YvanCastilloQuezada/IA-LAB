@@ -185,8 +185,8 @@ def default_resource_profiles() -> tuple[ResourceProfile, ...]:
                         frozenset({"coordination", "long_context", "structured_output"})),
         ResourceProfile("gpu-rtx-3060", ResourceKind.GPU, "gemma-4-12b-coder", 64_000, 1, True,
                         frozenset({"code_generation", "code_analysis", "tests"})),
-        ResourceProfile("cpu-ram", ResourceKind.CPU, "ik-llama-cpp-optional", 192_000, 1, True,
-                        frozenset({"persistent_memory", "documentation", "monitoring", "fallback_inference"})),
+        ResourceProfile("cpu-ram", ResourceKind.CPU, None, 0, 1, True,
+                        frozenset({"persistent_memory", "documentation", "monitoring"})),
     )
 
 

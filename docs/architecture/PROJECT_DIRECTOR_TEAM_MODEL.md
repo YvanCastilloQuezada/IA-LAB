@@ -39,7 +39,7 @@ Specialists are callable roles, not permanently running agents. A role is activa
 | Documentarian | Decision records, technical docs and verified project history | Documents verified facts only |
 | Release Manager (cross-functional) | Release readiness, notes, rollback and release dossier | Can prepare; cannot self-authorize release |
 
-Roles are responsibilities, not 12 resident model processes. They may share a model/runtime slot at different times, while identity, permissions, workspace and contract remain distinct.
+Roles are responsibilities, not resident model processes. The initial catalogue is extensible: additional specialists (e.g. data/AI engineering, database engineering, accessibility, legal/regulatory domain expertise) are added as role contracts when justified by a project. A target of 20 specialist profiles does not mean 20 simultaneously loaded models. They may share a model/runtime slot at different times, while identity, permissions, workspace and contract remain distinct.
 
 ## 4. Resource allocation policy
 

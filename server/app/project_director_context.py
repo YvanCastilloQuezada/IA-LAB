@@ -31,7 +31,9 @@ def _plain(value: Any) -> Any:
         return value.value
     if isinstance(value, dict):
         return {str(key): _plain(item) for key, item in value.items()}
-    if isinstance(value, (list, tuple, set, frozenset)):
+    if isinstance(value, (set, frozenset)):
+        return [_plain(item) for item in sorted(value, key=repr)]
+    if isinstance(value, (list, tuple)):
         return [_plain(item) for item in value]
     if value is None or isinstance(value, (str, int, float, bool)):
         return value
@@ -194,7 +196,8 @@ def assemble_task_context(
     allowed_item_ids = set(wbs_ids)
 
     relevant_decisions = []
-    for decision in decisions if max_decisions else ():
+    decision_source = decisions if max_decisions else ()
+    for decision in decision_source:
         if not isinstance(decision, dict):
             continue
         linked_item = decision.get("item_id")
@@ -216,7 +219,8 @@ def assemble_task_context(
         evidence, task_id, executor_id, allowed_item_ids, max_evidence,
     )
     events = []
-    for event in recent_events if max_events else ():
+    event_source = recent_events if max_events else ()
+    for event in event_source:
         if not isinstance(event, dict):
             continue
         if event.get("task_id") not in (None, task_id) and event.get("item_id") not in allowed_item_ids:

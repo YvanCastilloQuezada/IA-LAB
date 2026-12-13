@@ -21,6 +21,9 @@ an explicit handler registry.
   and lease. The lease must be active and unexpired at authorization time.
 - Workspace paths must be relative, remain under the resolved workspace root, and
   must not enter protected control-plane or VCS/environment directories.
+- Host handlers can call `resolve_task_path(task_id, relative_path)` to enforce the
+  contract's exact path grants. Directory grants must end in `/`; broad directory
+  access is therefore explicit. Symbolic-link components are rejected.
 - Optional invocation audit records tool, actor, role, lease, status, timestamps
   and a digest of input. It does not store raw input or handler output.
 
@@ -31,11 +34,12 @@ sandboxing, isolate network access, implement per-file WBS scopes, or authentica
 the caller. The gateway must be called only by a trusted host service; a future
 API must authenticate the caller before reaching it.
 
-The current write-scope policy is role-wide. Before production use, workspace
-handlers must additionally bind every file operation to the task contract's
-approved paths and a dedicated worktree. The path resolver is a policy helper,
-not a complete filesystem sandbox. A malicious concurrent symlink mutation still
-requires OS/container isolation to eliminate TOCTOU risk.
+The current write-scope policy is role-wide, while `resolve_task_path` adds an
+explicit task-contract path check for handlers that use it. The gateway cannot
+force arbitrary registered Python handlers to call that helper. Every production
+file handler must use it and operate in a dedicated worktree. The path resolver
+is a policy helper, not a complete filesystem sandbox. A malicious concurrent
+filesystem mutation still requires OS/container isolation to eliminate TOCTOU risk.
 
 ## Validation
 
